@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/labstack/echo/v4"
@@ -137,6 +138,37 @@ type ApproveDeviceRequest struct {
 	UserCode string `json:"userCode"`
 }
 
+// Attempt defines model for Attempt.
+type Attempt struct {
+	CreatedAt  time.Time `json:"createdAt"`
+	ExerciseId int       `json:"exerciseId"`
+	Id         int       `json:"id"`
+}
+
+// AttemptRequest defines model for AttemptRequest.
+type AttemptRequest struct {
+	// Answers Type-specific answers (chosen options, known cards or checked findings).
+	Answers map[string]any `json:"answers"`
+}
+
+// CheckResult defines model for CheckResult.
+type CheckResult struct {
+	Passed bool `json:"passed"`
+	Tests  []struct {
+		DurationMs *int    `json:"durationMs,omitempty"`
+		Expected   *string `json:"expected,omitempty"`
+		Got        *string `json:"got,omitempty"`
+		Name       string  `json:"name"`
+		Status     any     `json:"status"`
+	} `json:"tests"`
+}
+
+// Completion defines model for Completion.
+type Completion struct {
+	CompletedAt time.Time `json:"completedAt"`
+	LessonId    int       `json:"lessonId"`
+}
+
 // Config defines model for Config.
 type Config struct {
 	Gamification GamificationRules `json:"gamification"`
@@ -149,6 +181,16 @@ type Course struct {
 	Language Language `json:"language"`
 	Project  string   `json:"project"`
 	Title    string   `json:"title"`
+}
+
+// CourseProgress defines model for CourseProgress.
+type CourseProgress struct {
+	CompletedLessons int `json:"completedLessons"`
+	CourseId         int `json:"courseId"`
+
+	// NextLessonId The next lesson to do, or null when the course is finished.
+	NextLessonId *int `json:"nextLessonId"`
+	TotalLessons int  `json:"totalLessons"`
 }
 
 // DeviceAuthorization defines model for DeviceAuthorization.
@@ -247,8 +289,22 @@ type MagicLinkVerifyRequest struct {
 	Token string `json:"token"`
 }
 
+// Me defines model for Me.
+type Me struct {
+	Email openapi_types.Email `json:"email"`
+	Id    int                 `json:"id"`
+}
+
 // OAuthProvider defines model for OAuthProvider.
 type OAuthProvider string
+
+// Progress defines model for Progress.
+type Progress struct {
+	CompletedLessonIds []int `json:"completedLessonIds"`
+
+	// Courses The position of the learner in every course they started.
+	Courses []CourseProgress `json:"courses"`
+}
 
 // RefreshRequest defines model for RefreshRequest.
 type RefreshRequest struct {
@@ -271,6 +327,9 @@ type TokenResponse struct {
 
 // Id defines model for Id.
 type Id = int
+
+// IdempotencyKey defines model for IdempotencyKey.
+type IdempotencyKey = string
 
 // Tokens defines model for Tokens.
 type Tokens = TokenResponse
@@ -296,6 +355,12 @@ type ListExercisesParams struct {
 	Type *ExerciseType `form:"type,omitempty" json:"type,omitempty"`
 }
 
+// CompleteLessonParams defines parameters for CompleteLesson.
+type CompleteLessonParams struct {
+	// IdempotencyKey Client-generated unique key (a UUID) that makes a retry of the request safe.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // ApproveDeviceCodeJSONRequestBody defines body for ApproveDeviceCode for application/json ContentType.
 type ApproveDeviceCodeJSONRequestBody = ApproveDeviceRequest
 
@@ -310,6 +375,12 @@ type RefreshTokensJSONRequestBody = RefreshRequest
 
 // ExchangeDeviceCodeJSONRequestBody defines body for ExchangeDeviceCode for application/json ContentType.
 type ExchangeDeviceCodeJSONRequestBody = TokenRequest
+
+// CreateExerciseAttemptJSONRequestBody defines body for CreateExerciseAttempt for application/json ContentType.
+type CreateExerciseAttemptJSONRequestBody = AttemptRequest
+
+// CompleteLessonJSONRequestBody defines body for CompleteLesson for application/json ContentType.
+type CompleteLessonJSONRequestBody = CheckResult
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -349,12 +420,24 @@ type ServerInterface interface {
 	// ListExercises List the exercises.
 	// (GET /exercises)
 	ListExercises(ctx echo.Context, params ListExercisesParams) error
+	// CreateExerciseAttempt Report an attempt at a quiz, flashcard deck or review.
+	// (POST /exercises/{id}/attempts)
+	CreateExerciseAttempt(ctx echo.Context, id Id) error
 	// GetHealth Report whether the API is up.
 	// (GET /healthz)
 	GetHealth(ctx echo.Context) error
 	// GetLesson Return one lesson.
 	// (GET /lessons/{id})
 	GetLesson(ctx echo.Context, id Id) error
+	// CompleteLesson Report the check result of a lesson.
+	// (POST /lessons/{id}/completions)
+	CompleteLesson(ctx echo.Context, id Id, params CompleteLessonParams) error
+	// GetMe Return the signed-in learner.
+	// (GET /me)
+	GetMe(ctx echo.Context) error
+	// GetMyProgress Return the progress of the signed-in learner.
+	// (GET /me/progress)
+	GetMyProgress(ctx echo.Context) error
 }
 
 // ServerInterfaceWrapper converts echo contexts to parameters.
@@ -534,6 +617,22 @@ func (w *ServerInterfaceWrapper) ListExercises(ctx echo.Context) error {
 	return err
 }
 
+// CreateExerciseAttempt converts echo context to params.
+func (w *ServerInterfaceWrapper) CreateExerciseAttempt(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", ctx.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter id: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.CreateExerciseAttempt(ctx, id)
+	return err
+}
+
 // GetHealth converts echo context to params.
 func (w *ServerInterfaceWrapper) GetHealth(ctx echo.Context) error {
 	var err error
@@ -556,6 +655,62 @@ func (w *ServerInterfaceWrapper) GetLesson(ctx echo.Context) error {
 
 	// Invoke the callback with all the unmarshaled arguments
 	err = w.Handler.GetLesson(ctx, id)
+	return err
+}
+
+// CompleteLesson converts echo context to params.
+func (w *ServerInterfaceWrapper) CompleteLesson(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", ctx.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter id: %s", err))
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CompleteLessonParams
+
+	headers := ctx.Request().Header
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Expected one value for Idempotency-Key, got %d", n))
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter Idempotency-Key: %s", err))
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+	} else {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Header parameter Idempotency-Key is required, but not found"))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.CompleteLesson(ctx, id, params)
+	return err
+}
+
+// GetMe converts echo context to params.
+func (w *ServerInterfaceWrapper) GetMe(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.GetMe(ctx)
+	return err
+}
+
+// GetMyProgress converts echo context to params.
+func (w *ServerInterfaceWrapper) GetMyProgress(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.GetMyProgress(ctx)
 	return err
 }
 
@@ -612,6 +767,10 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 	router.GET(options.BaseURL+"/courses/:id/lessons", wrapper.ListCourseLessons, options.OperationMiddlewares["listCourseLessons"]...)
 	router.GET(options.BaseURL+"/lessons/:id", wrapper.GetLesson, options.OperationMiddlewares["getLesson"]...)
 	router.GET(options.BaseURL+"/exercises", wrapper.ListExercises, options.OperationMiddlewares["listExercises"]...)
+	router.POST(options.BaseURL+"/lessons/:id/completions", wrapper.CompleteLesson, options.OperationMiddlewares["completeLesson"]...)
+	router.POST(options.BaseURL+"/exercises/:id/attempts", wrapper.CreateExerciseAttempt, options.OperationMiddlewares["createExerciseAttempt"]...)
+	router.GET(options.BaseURL+"/me", wrapper.GetMe, options.OperationMiddlewares["getMe"]...)
+	router.GET(options.BaseURL+"/me/progress", wrapper.GetMyProgress, options.OperationMiddlewares["getMyProgress"]...)
 	router.POST(options.BaseURL+"/auth/magic-link", wrapper.RequestMagicLink, options.OperationMiddlewares["requestMagicLink"]...)
 	router.POST(options.BaseURL+"/auth/magic-link/verify", wrapper.VerifyMagicLink, options.OperationMiddlewares["verifyMagicLink"]...)
 	router.GET(options.BaseURL+"/auth/oauth/:provider", wrapper.StartOAuth, options.OperationMiddlewares["startOAuth"]...)
@@ -1195,6 +1354,57 @@ func (response ListExercises401JSONResponse) VisitListExercisesResponse(w http.R
 	return err
 }
 
+type CreateExerciseAttemptRequestObject struct {
+	Id   Id `json:"id"`
+	Body *CreateExerciseAttemptJSONRequestBody
+}
+
+type CreateExerciseAttemptResponseObject interface {
+	VisitCreateExerciseAttemptResponse(w http.ResponseWriter) error
+}
+
+type CreateExerciseAttempt201JSONResponse Attempt
+
+func (response CreateExerciseAttempt201JSONResponse) VisitCreateExerciseAttemptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExerciseAttempt401JSONResponse struct{ ErrorJSONResponse }
+
+func (response CreateExerciseAttempt401JSONResponse) VisitCreateExerciseAttemptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExerciseAttempt404JSONResponse Error
+
+func (response CreateExerciseAttempt404JSONResponse) VisitCreateExerciseAttemptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetHealthRequestObject struct {
 }
 
@@ -1266,6 +1476,156 @@ func (response GetLesson404JSONResponse) VisitGetLessonResponse(w http.ResponseW
 	return err
 }
 
+type CompleteLessonRequestObject struct {
+	Id     Id `json:"id"`
+	Params CompleteLessonParams
+	Body   *CompleteLessonJSONRequestBody
+}
+
+type CompleteLessonResponseObject interface {
+	VisitCompleteLessonResponse(w http.ResponseWriter) error
+}
+
+type CompleteLesson200JSONResponse Completion
+
+func (response CompleteLesson200JSONResponse) VisitCompleteLessonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteLesson201JSONResponse Completion
+
+func (response CompleteLesson201JSONResponse) VisitCompleteLessonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteLesson401JSONResponse struct{ ErrorJSONResponse }
+
+func (response CompleteLesson401JSONResponse) VisitCompleteLessonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteLesson404JSONResponse Error
+
+func (response CompleteLesson404JSONResponse) VisitCompleteLessonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteLesson409JSONResponse Error
+
+func (response CompleteLesson409JSONResponse) VisitCompleteLessonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMeRequestObject struct {
+}
+
+type GetMeResponseObject interface {
+	VisitGetMeResponse(w http.ResponseWriter) error
+}
+
+type GetMe200JSONResponse Me
+
+func (response GetMe200JSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMe401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetMe401JSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMyProgressRequestObject struct {
+}
+
+type GetMyProgressResponseObject interface {
+	VisitGetMyProgressResponse(w http.ResponseWriter) error
+}
+
+type GetMyProgress200JSONResponse Progress
+
+func (response GetMyProgress200JSONResponse) VisitGetMyProgressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMyProgress401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetMyProgress401JSONResponse) VisitGetMyProgressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// StartDeviceAuthorization Start the device-code sign-in.
@@ -1304,12 +1664,24 @@ type StrictServerInterface interface {
 	// ListExercises List the exercises.
 	// (GET /exercises)
 	ListExercises(ctx context.Context, request ListExercisesRequestObject) (ListExercisesResponseObject, error)
+	// CreateExerciseAttempt Report an attempt at a quiz, flashcard deck or review.
+	// (POST /exercises/{id}/attempts)
+	CreateExerciseAttempt(ctx context.Context, request CreateExerciseAttemptRequestObject) (CreateExerciseAttemptResponseObject, error)
 	// GetHealth Report whether the API is up.
 	// (GET /healthz)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
 	// GetLesson Return one lesson.
 	// (GET /lessons/{id})
 	GetLesson(ctx context.Context, request GetLessonRequestObject) (GetLessonResponseObject, error)
+	// CompleteLesson Report the check result of a lesson.
+	// (POST /lessons/{id}/completions)
+	CompleteLesson(ctx context.Context, request CompleteLessonRequestObject) (CompleteLessonResponseObject, error)
+	// GetMe Return the signed-in learner.
+	// (GET /me)
+	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// GetMyProgress Return the progress of the signed-in learner.
+	// (GET /me/progress)
+	GetMyProgress(ctx context.Context, request GetMyProgressRequestObject) (GetMyProgressResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -1727,6 +2099,54 @@ func (sh *strictHandler) ListExercises(ctx echo.Context, params ListExercisesPar
 	return nil
 }
 
+// CreateExerciseAttempt operation middleware
+func (sh *strictHandler) CreateExerciseAttempt(ctx echo.Context, id Id) error {
+	var request CreateExerciseAttemptRequestObject
+
+	request.Id = id
+
+	var body CreateExerciseAttemptJSONRequestBody
+	var err error
+	if binder, ok := ctx.Echo().Binder.(*echo.DefaultBinder); ok {
+		// A request validator built on kin-openapi's openapi3filter with
+		// KeepValidatedValue leaves the value it validated on the body. Bind
+		// that value, matching member names exactly, so the handler receives
+		// what was validated instead of a second, case-insensitive decode.
+		// Otherwise bind only the request body, so that path and query
+		// parameters are not also bound into the body struct.
+		if vb, ok := ctx.Request().Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+			err = binder.BindBody(ctx, &body)
+		}
+	} else {
+		// A custom binder is installed on the Echo instance; defer to it
+		// entirely, since echo.Binder does not expose body-only binding and
+		// the binder may do more than decode (for example call ctx.Validate).
+		err = ctx.Bind(&body)
+	}
+	if err != nil {
+		return err
+	}
+	request.Body = &body
+
+	handler := func(ctx echo.Context, request any) (any, error) {
+		return sh.ssi.CreateExerciseAttempt(ctx.Request().Context(), request.(CreateExerciseAttemptRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateExerciseAttempt")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(CreateExerciseAttemptResponseObject); ok {
+		return validResponse.VisitCreateExerciseAttemptResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
 // GetHealth operation middleware
 func (sh *strictHandler) GetHealth(ctx echo.Context) error {
 	var request GetHealthRequestObject
@@ -1775,65 +2195,175 @@ func (sh *strictHandler) GetLesson(ctx echo.Context, id Id) error {
 	return nil
 }
 
+// CompleteLesson operation middleware
+func (sh *strictHandler) CompleteLesson(ctx echo.Context, id Id, params CompleteLessonParams) error {
+	var request CompleteLessonRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	var body CompleteLessonJSONRequestBody
+	var err error
+	if binder, ok := ctx.Echo().Binder.(*echo.DefaultBinder); ok {
+		// A request validator built on kin-openapi's openapi3filter with
+		// KeepValidatedValue leaves the value it validated on the body. Bind
+		// that value, matching member names exactly, so the handler receives
+		// what was validated instead of a second, case-insensitive decode.
+		// Otherwise bind only the request body, so that path and query
+		// parameters are not also bound into the body struct.
+		if vb, ok := ctx.Request().Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+			err = binder.BindBody(ctx, &body)
+		}
+	} else {
+		// A custom binder is installed on the Echo instance; defer to it
+		// entirely, since echo.Binder does not expose body-only binding and
+		// the binder may do more than decode (for example call ctx.Validate).
+		err = ctx.Bind(&body)
+	}
+	if err != nil {
+		return err
+	}
+	request.Body = &body
+
+	handler := func(ctx echo.Context, request any) (any, error) {
+		return sh.ssi.CompleteLesson(ctx.Request().Context(), request.(CompleteLessonRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompleteLesson")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(CompleteLessonResponseObject); ok {
+		return validResponse.VisitCompleteLessonResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
+// GetMe operation middleware
+func (sh *strictHandler) GetMe(ctx echo.Context) error {
+	var request GetMeRequestObject
+
+	handler := func(ctx echo.Context, request any) (any, error) {
+		return sh.ssi.GetMe(ctx.Request().Context(), request.(GetMeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMe")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(GetMeResponseObject); ok {
+		return validResponse.VisitGetMeResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
+// GetMyProgress operation middleware
+func (sh *strictHandler) GetMyProgress(ctx echo.Context) error {
+	var request GetMyProgressRequestObject
+
+	handler := func(ctx echo.Context, request any) (any, error) {
+		return sh.ssi.GetMyProgress(ctx.Request().Context(), request.(GetMyProgressRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMyProgress")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(GetMyProgressResponseObject); ok {
+		return validResponse.VisitGetMyProgressResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"mhmX69R98UMq9cyXP84WKNv77X8DAAD//w==",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
