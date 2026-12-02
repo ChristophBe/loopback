@@ -4,7 +4,8 @@ import { Route, Routes } from 'react-router'
 import { RequireAuth } from './RequireAuth'
 import { Home } from './pages/Home'
 import { CoursePage } from './pages/CoursePage'
-import { AuthCallback, Device, Login, NotFound, Profile } from './pages/Placeholder'
+import { Profile } from './pages/Profile'
+import { AuthCallback, Device, Login, NotFound } from './pages/Placeholder'
 
 const ComponentsPage = import.meta.env.DEV
   ? lazy(() => import('./ComponentsPage').then((m) => ({ default: m.ComponentsPage })))

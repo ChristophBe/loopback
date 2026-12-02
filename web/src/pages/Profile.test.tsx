@@ -1,0 +1,79 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+
+import { App } from '../App'
+import { AuthProvider, refreshTokenKey } from '../auth'
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+const stats = {
+  xp: 340,
+  level: 3,
+  xpIntoLevel: 120,
+  xpForNextLevel: 500,
+  streakDays: 7,
+  dailyGoal: { done: 1, target: 2 },
+}
+
+function setup(handler: (path: string) => Response) {
+  localStorage.setItem(refreshTokenKey, 'refresh-0')
+  const fetchImpl = async (input: RequestInfo | URL) => {
+    const path = new URL((input as Request).url).pathname
+    if (path.endsWith('/auth/refresh'))
+      return json({ accessToken: 'a', refreshToken: 'refresh-1', expiresIn: 900 })
+    return handler(path)
+  }
+  render(
+    <MemoryRouter initialEntries={['/profile']}>
+      <AuthProvider baseUrl="http://localhost/api/v1" fetchImpl={fetchImpl as typeof fetch}>
+        <App />
+      </AuthProvider>
+    </MemoryRouter>,
+  )
+}
+
+beforeEach(() => localStorage.clear())
+
+describe('profile page', () => {
+  it('shows the email, level, xp, streak and daily goal', async () => {
+    setup((path) =>
+      path.endsWith('/me/stats') ? json(stats) : json({ id: 1, email: 'ada@example.com' }),
+    )
+
+    expect(await screen.findByText('ada@example.com')).toBeInTheDocument()
+    expect(screen.getByText('level 3')).toBeInTheDocument()
+    expect(screen.getByText('340 xp total')).toBeInTheDocument()
+    expect(screen.getByText('120 / 500 xp')).toBeInTheDocument()
+    expect(screen.getByText('7-day streak')).toBeInTheDocument()
+    expect(screen.getByText('daily goal 1 / 2 lessons')).toBeInTheDocument()
+  })
+
+  it('marks a reached daily goal', async () => {
+    setup((path) =>
+      path.endsWith('/me/stats')
+        ? json({ ...stats, dailyGoal: { done: 2, target: 2 } })
+        : json({ id: 1, email: 'ada@example.com' }),
+    )
+
+    expect(await screen.findByText('✓ daily goal 2 / 2 lessons')).toBeInTheDocument()
+  })
+
+  it('shows a failure when the API fails', async () => {
+    setup(() => new Response('down', { status: 500 }))
+
+    expect(await screen.findByText(/✗ fail/)).toBeInTheDocument()
+  })
+
+  it('signs out, clears the session and goes to the login page', async () => {
+    setup((path) =>
+      path.endsWith('/me/stats') ? json(stats) : json({ id: 1, email: 'ada@example.com' }),
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: 'sign out' }))
+
+    expect(await screen.findByRole('heading', { name: 'login' })).toBeInTheDocument()
+    await waitFor(() => expect(localStorage.getItem(refreshTokenKey)).toBeNull())
+  })
+})
