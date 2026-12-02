@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useId, type ReactNode } from 'react'
 
 const NONE: ReadonlySet<number> = new Set()
 const NO_NOTES: Readonly<Record<number, string>> = {}
@@ -29,6 +29,7 @@ export function CodeBlock({
   renderLine = (text) => text,
   label = 'code',
 }: CodeBlockProps) {
+  const base = useId()
   return (
     // focusable so a keyboard user can scroll long lines; selectable lines are buttons already
     <pre className="lb-code" role="region" tabIndex={selectable ? undefined : 0} aria-label={label}>
@@ -51,7 +52,9 @@ export function CodeBlock({
             const cells = (
               <>
                 <span className="lb-code__no">{no}</span>
-                <span className="lb-code__src">{renderLine(text)}</span>
+                <span className="lb-code__src" id={`${base}-${no}`}>
+                  {renderLine(text)}
+                </span>
               </>
             )
             return (
@@ -61,6 +64,7 @@ export function CodeBlock({
                     type="button"
                     className={className}
                     aria-label={`line ${no}`}
+                    aria-describedby={`${base}-${no}`}
                     aria-pressed={on}
                     onClick={() => onToggle?.(no)}
                   >
