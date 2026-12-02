@@ -17,12 +17,16 @@ class ToolchainBanner(
     private val detector: ToolchainDetector = ToolchainDetector(),
 ) : JPanel(BorderLayout()) {
     private var language: Language? = null
+    private var generation = 0
     private val pane =
         JEditorPane().apply {
             isEditable = false
             editorKit = HTMLEditorKitBuilder().withoutContentCss().build()
             addHyperlinkListener {
-                if (it.eventType == HyperlinkEvent.EventType.ACTIVATED) BrowserUtil.browse(it.url.toString())
+                val url = it.url
+                if (it.eventType == HyperlinkEvent.EventType.ACTIVATED && url != null) {
+                    BrowserUtil.browse(url.toString())
+                }
             }
         }
     private val recheck = JButton("re-check").apply { addActionListener { language?.let(::check) } }
@@ -36,13 +40,18 @@ class ToolchainBanner(
     /** Detects off the UI thread and shows or hides the banner. */
     fun check(language: Language) {
         this.language = language
+        val mine = ++generation
+        recheck.isEnabled = false
         ApplicationManager.getApplication().executeOnPooledThread {
             val status = detector.detect(language)
-            SwingUtilities.invokeLater { show(status) }
+            SwingUtilities.invokeLater {
+                if (mine == generation) show(status)
+            }
         }
     }
 
     private fun show(status: ToolchainStatus) {
+        recheck.isEnabled = true
         isVisible = status is ToolchainStatus.Missing
         if (status is ToolchainStatus.Missing) {
             pane.background = JBColor.PanelBackground

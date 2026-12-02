@@ -53,10 +53,10 @@ class ToolchainDetectorTest {
     }
 
     @Test
-    fun `keeps an empty version when the version command fails`() {
+    fun `treats an executable whose version command fails as missing`() {
         val go = File("/fake/bin/go")
         val status = detector(mapOf("go" to go), ProcessOutput(1, "", "boom")).detect(Language.go)
-        assertEquals(ToolchainStatus.Found(go, ""), status)
+        assertEquals(ToolchainStatus.Missing(Language.go, "go"), status)
     }
 
     @Test

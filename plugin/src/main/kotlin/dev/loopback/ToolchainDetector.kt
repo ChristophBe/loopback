@@ -38,13 +38,13 @@ class PathExecutableLookup(
 
 /** What detection found for one language. */
 sealed interface ToolchainStatus {
-    /** The executable [executable] was found and reported [version]; the version is empty if it could not be read. */
+    /** The executable [executable] was found and reported [version]. */
     data class Found(
         val executable: File,
         val version: String,
     ) : ToolchainStatus
 
-    /** The executable [command] is not available. */
+    /** The executable [command] is not available or does not run. */
     data class Missing(
         val language: Language,
         val command: String,
@@ -70,26 +70,31 @@ class ToolchainDetector(
         }
     }
 
-    /** The first line of the version output, empty if the command fails, or null if it cannot be started. */
+    /** The first line of the version output, or null if the command cannot be started or exits with an error. */
     private fun readVersion(
         executable: File,
         language: Language,
     ): String? =
-        runCatching { executor.execute(listOf(executable.path, versionArg(language)), File(".")) }
-            .map { out ->
-                if (out.exitCode == 0) {
-                    out.stdout
-                        .lineSequence()
-                        .firstOrNull { it.isNotBlank() }
-                        ?.trim()
-                        .orEmpty()
-                } else {
-                    ""
-                }
-            }.getOrNull()
+        try {
+            val out = executor.execute(listOf(executable.path, versionArg(language)), File(WORK_DIR))
+            if (out.exitCode == 0) {
+                out.stdout
+                    .lineSequence()
+                    .firstOrNull { it.isNotBlank() }
+                    ?.trim()
+                    .orEmpty()
+            } else {
+                null
+            }
+        } catch (
+            @Suppress("SwallowedException") e: java.io.IOException,
+        ) {
+            null
+        }
 
     companion object {
         private const val VERSION_TIMEOUT_SECONDS = 10L
+        private val WORK_DIR = System.getProperty("java.io.tmpdir")
 
         fun command(language: Language) = if (language == Language.go) "go" else "cargo"
 
