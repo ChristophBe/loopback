@@ -28,7 +28,8 @@ export function Dashboard() {
       if (!stats.data || !progress.data || !courses.data) return { status: 'error' }
       const started = progress.data.courses
       const next = started.find((c) => c.nextLessonId !== null)
-      if (!next) {
+      const nextLessonId = next?.nextLessonId
+      if (!next || nextLessonId == null) {
         return {
           status: 'ready',
           stats: stats.data,
@@ -37,7 +38,7 @@ export function Dashboard() {
       }
       const course = courses.data.find((c) => c.id === next.courseId)
       const lesson = await api.GET('/lessons/{id}', {
-        params: { path: { id: next.nextLessonId! } },
+        params: { path: { id: nextLessonId } },
       })
       if (!course || !lesson.data) return { status: 'error' }
       return { status: 'ready', stats: stats.data, today: { course, lesson: lesson.data } }

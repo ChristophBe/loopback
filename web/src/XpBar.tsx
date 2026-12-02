@@ -26,7 +26,7 @@ export function XpBar({ level, xp, target, streak, goalDone, goalTarget }: XpBar
         </span>
         <span>{streak}-day streak</span>
         <span>
-          {goalDone >= goalTarget ? '✓ ' : ''}daily goal {goalDone} / {goalTarget}
+          {goalTarget > 0 && goalDone >= goalTarget ? '✓ ' : ''}daily goal {goalDone} / {goalTarget}
         </span>
       </div>
     </div>
