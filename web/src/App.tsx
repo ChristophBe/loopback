@@ -1,8 +1,14 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 
 import { RequireAuth } from './RequireAuth'
 import { Home } from './pages/Home'
-import { AuthCallback, Course, Device, Login, NotFound, Profile } from './pages/Placeholder'
+import { CoursePage } from './pages/CoursePage'
+import { AuthCallback, Device, Login, NotFound, Profile } from './pages/Placeholder'
+
+const ComponentsPage = import.meta.env.DEV
+  ? lazy(() => import('./ComponentsPage').then((m) => ({ default: m.ComponentsPage })))
+  : undefined
 
 export function App() {
   return (
@@ -12,9 +18,19 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route path="/" element={<Home />} />
         <Route path="/device" element={<Device />} />
-        <Route path="/course/:id" element={<Course />} />
+        <Route path="/course/:id" element={<CoursePage />} />
         <Route path="/profile" element={<Profile />} />
       </Route>
+      {ComponentsPage && (
+        <Route
+          path="/dev/components"
+          element={
+            <Suspense fallback={null}>
+              <ComponentsPage />
+            </Suspense>
+          }
+        />
+      )}
       <Route path="*" element={<NotFound />} />
     </Routes>
   )

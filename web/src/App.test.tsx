@@ -135,3 +135,11 @@ describe('auth', () => {
     expect(await screen.findByText(/✗ fail/)).toBeInTheDocument()
   })
 })
+
+describe('dev routes', () => {
+  it('serves the components page at /dev/components in development', async () => {
+    setup('/dev/components', () => json({}))
+
+    expect(await screen.findByRole('heading', { name: 'components' })).toBeInTheDocument()
+  })
+})
