@@ -47,6 +47,13 @@ describe('CodeBlock', () => {
     expect(container.querySelector('.lb-code__src .syn-k')).toHaveTextContent('fn')
   })
 
+  it('ignores a trailing newline and CRLF', () => {
+    const { container } = render(<CodeBlock code={'a\r\nb\r\n'} />)
+
+    expect(container.querySelectorAll('.lb-code__no')).toHaveLength(2)
+    expect(container.querySelectorAll('.lb-code__src')[0].textContent).toBe('a')
+  })
+
   it('has no buttons unless selectable', () => {
     render(<CodeBlock code={code} />)
 

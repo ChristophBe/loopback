@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 
 const NONE: ReadonlySet<number> = new Set()
+const NO_NOTES: Readonly<Record<number, string>> = {}
 
 export type CodeBlockProps = {
   /** Source as plain text; React escapes it. Lines are split on `\n`. */
@@ -21,7 +22,7 @@ export type CodeBlockProps = {
 /** Shows code with a line-number gutter, flagged lines with notes and optional line selection. */
 export function CodeBlock({
   code,
-  flagged = {},
+  flagged = NO_NOTES,
   selectable = false,
   selected = NONE,
   onToggle,
@@ -30,44 +31,47 @@ export function CodeBlock({
 }: CodeBlockProps) {
   return (
     // focusable so a keyboard user can scroll long lines; selectable lines are buttons already
-    <pre className="lb-code" tabIndex={selectable ? undefined : 0} aria-label={label}>
+    <pre className="lb-code" role="region" tabIndex={selectable ? undefined : 0} aria-label={label}>
       <code>
-        {code.split('\n').map((text, i) => {
-          const no = i + 1
-          const note = flagged[no]
-          const on = selected.has(no)
-          const className = [
-            'lb-code__line',
-            note !== undefined && 'lb-code__line--flag',
-            selectable && 'lb-code__line--selectable',
-            on && 'lb-code__line--selected',
-          ]
-            .filter(Boolean)
-            .join(' ')
-          const cells = (
-            <>
-              <span className="lb-code__no">{no}</span>
-              <span className="lb-code__src">{renderLine(text)}</span>
-            </>
-          )
-          return (
-            <Fragment key={no}>
-              {selectable ? (
-                <button
-                  type="button"
-                  className={className}
-                  aria-pressed={on}
-                  onClick={() => onToggle?.(no)}
-                >
-                  {cells}
-                </button>
-              ) : (
-                <span className={className}>{cells}</span>
-              )}
-              {note !== undefined && <span className="lb-code__note">{note}</span>}
-            </Fragment>
-          )
-        })}
+        {code
+          .replace(/\r?\n$/, '')
+          .split(/\r?\n/)
+          .map((text, i) => {
+            const no = i + 1
+            const note = flagged[no]
+            const on = selected.has(no)
+            const className = [
+              'lb-code__line',
+              note !== undefined && 'lb-code__line--flag',
+              selectable && 'lb-code__line--selectable',
+              on && 'lb-code__line--selected',
+            ]
+              .filter(Boolean)
+              .join(' ')
+            const cells = (
+              <>
+                <span className="lb-code__no">{no}</span>
+                <span className="lb-code__src">{renderLine(text)}</span>
+              </>
+            )
+            return (
+              <Fragment key={no}>
+                {selectable ? (
+                  <button
+                    type="button"
+                    className={className}
+                    aria-pressed={on}
+                    onClick={() => onToggle?.(no)}
+                  >
+                    {cells}
+                  </button>
+                ) : (
+                  <span className={className}>{cells}</span>
+                )}
+                {note !== undefined && <span className="lb-code__note">{note}</span>}
+              </Fragment>
+            )
+          })}
       </code>
     </pre>
   )
