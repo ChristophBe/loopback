@@ -1,42 +1,21 @@
-import { useEffect, useState } from 'react'
+import { Route, Routes } from 'react-router'
 
-import { createApi } from './api'
-import type { components } from './gen/api'
+import { RequireAuth } from './RequireAuth'
+import { Home } from './pages/Home'
+import { AuthCallback, Course, Device, Login, NotFound, Profile } from './pages/Placeholder'
 
-type Config = components['schemas']['Config']
-
-type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; config: Config }
-
-export function App({ api = createApi() }: { api?: ReturnType<typeof createApi> }) {
-  const [state, setState] = useState<State>({ status: 'loading' })
-
-  useEffect(() => {
-    let active = true
-    api
-      .GET('/config')
-      .then(({ data }) => {
-        if (active) setState(data ? { status: 'ready', config: data } : { status: 'error' })
-      })
-      .catch(() => {
-        if (active) setState({ status: 'error' })
-      })
-    return () => {
-      active = false
-    }
-  }, [api])
-
+export function App() {
   return (
-    <main className="page">
-      <p className="label">dashboard</p>
-      <h1>loopback</h1>
-      {state.status === 'loading' && <p>$ loading</p>}
-      {state.status === 'error' && <p className="fail">✗ fail: could not reach the API</p>}
-      {state.status === 'ready' && (
-        <p>
-          {state.config.gamification.xpPerLesson} xp per lesson · daily goal{' '}
-          {state.config.gamification.dailyGoalLessons}
-        </p>
-      )}
-    </main>
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/auth/callback" element={<AuthCallback />} />
+      <Route element={<RequireAuth />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/device" element={<Device />} />
+        <Route path="/course/:id" element={<Course />} />
+        <Route path="/profile" element={<Profile />} />
+      </Route>
+      <Route path="*" element={<NotFound />} />
+    </Routes>
   )
 }
