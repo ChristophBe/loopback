@@ -5,6 +5,7 @@ import (
 	"io"
 	nethttp "net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -29,7 +30,7 @@ func newServerWithToken() (nethttp.Handler, string) {
 	if err != nil {
 		panic(err)
 	}
-	e, err := http.New("test", gamification.Rules{XpPerLesson: 50, XpPerLevel: 500, DailyGoalLessons: 1}, log, svc, nil)
+	e, err := http.New("test", gamification.Rules{XpPerLesson: 50, LevelXp: []int{500, 600}, DailyGoalLessons: 1}, log, svc, nil)
 	if err != nil {
 		panic(err)
 	}
@@ -69,6 +70,9 @@ func TestConfig(t *testing.T) {
 	}
 	if got.Version != "test" || got.Gamification.XpPerLesson != 50 {
 		t.Errorf("config = %+v", got)
+	}
+	if !slices.Equal(got.Gamification.LevelXp, []int{500, 600}) {
+		t.Errorf("levelXp = %v, want [500 600]", got.Gamification.LevelXp)
 	}
 }
 

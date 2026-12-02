@@ -22,7 +22,7 @@ import com.google.gson.annotations.SerializedName
  * 
  *
  * @param xpPerLesson 
- * @param xpPerLevel 
+ * @param levelXp XP needed to leave each level, starting at level 1. The first entry takes level 1 to level 2, the second level 2 to level 3, and so on. The last entry applies to every later level.
  * @param dailyGoalLessons 
  */
 
@@ -32,8 +32,9 @@ data class GamificationRules (
     @SerializedName("xpPerLesson")
     val xpPerLesson: kotlin.Int,
 
-    @SerializedName("xpPerLevel")
-    val xpPerLevel: kotlin.Int,
+    /* XP needed to leave each level, starting at level 1. The first entry takes level 1 to level 2, the second level 2 to level 3, and so on. The last entry applies to every later level. */
+    @SerializedName("levelXp")
+    val levelXp: kotlin.collections.List<kotlin.Int>,
 
     @SerializedName("dailyGoalLessons")
     val dailyGoalLessons: kotlin.Int
