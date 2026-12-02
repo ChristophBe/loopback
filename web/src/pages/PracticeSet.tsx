@@ -7,9 +7,14 @@ type SetType = 'quiz' | 'flashcard'
 
 /** Placeholder for the quiz and flashcard views: resolves the set and shows its title. */
 export function PracticeSet({ type }: { type: SetType }) {
-  const { id } = useParams()
   const [attempt, setAttempt] = useState(0)
-  const { sets, failed } = useSets(type, attempt)
+  // The key starts a fresh load for every type and every retry.
+  return <SetView key={`${type}-${attempt}`} type={type} retry={() => setAttempt((n) => n + 1)} />
+}
+
+function SetView({ type, retry }: { type: SetType; retry: () => void }) {
+  const { id } = useParams()
+  const { sets, failed } = useSets(type)
   const set = /^[1-9]\d*$/.test(id ?? '') ? sets?.find((s) => s.id === Number(id)) : undefined
 
   return (
@@ -19,7 +24,7 @@ export function PracticeSet({ type }: { type: SetType }) {
         <>
           <h1>{type}</h1>
           <p className="fail">✗ fail: could not reach the API</p>
-          <button type="button" className="lb-btn" onClick={() => setAttempt((n) => n + 1)}>
+          <button type="button" className="lb-btn" onClick={retry}>
             retry
           </button>
         </>
