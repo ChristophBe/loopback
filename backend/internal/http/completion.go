@@ -2,6 +2,10 @@ package http
 
 import (
 	"context"
+	"database/sql"
+	"errors"
+
+	"github.com/lib/pq"
 
 	"github.com/ChristophBe/loopback/backend/ent"
 	"github.com/ChristophBe/loopback/backend/ent/completion"
@@ -31,7 +35,30 @@ func (s *Server) CompleteLesson(ctx context.Context, req gen.CompleteLessonReque
 		return gen.CompleteLesson400JSONResponse{ErrorJSONResponse: gen.ErrorJSONResponse{Error: gen.InvalidRequest}}, nil
 	}
 
-	tx, err := s.db.Tx(ctx)
+	// Serializable isolation keeps two concurrent reports of one learner from
+	// both seeing "not yet completed" and awarding XP twice. The loser fails
+	// with a serialization or unique violation and runs again, which then
+	// sees the winner's row.
+	for attempt := 1; ; attempt++ {
+		res, err := s.storeCompletion(ctx, userID, target, string(req.Params.IdempotencyKey))
+		if err != nil && attempt < maxCompletionAttempts && isRetryable(err) {
+			continue
+		}
+		return res, err
+	}
+}
+
+const maxCompletionAttempts = 10
+
+// isRetryable reports whether err is a Postgres serialization failure or a
+// unique violation, both of which a concurrent request causes.
+func isRetryable(err error) bool {
+	var pqErr *pq.Error
+	return errors.As(err, &pqErr) && (pqErr.Code == "40001" || pqErr.Code == "23505")
+}
+
+func (s *Server) storeCompletion(ctx context.Context, userID int, target *ent.Lesson, key string) (gen.CompleteLessonResponseObject, error) {
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
 	if err != nil {
 		return nil, err
 	}
@@ -41,7 +68,7 @@ func (s *Server) CompleteLesson(ctx context.Context, req gen.CompleteLessonReque
 	// A retry with the same key returns the stored completion. The same key
 	// for another lesson is a client bug.
 	replay, err := tx.Completion.Query().
-		Where(owner, completion.IdempotencyKey(string(req.Params.IdempotencyKey))).
+		Where(owner, completion.IdempotencyKey(key)).
 		WithLesson().Only(ctx)
 	switch {
 	case err == nil:
@@ -68,7 +95,7 @@ func (s *Server) CompleteLesson(ctx context.Context, req gen.CompleteLessonReque
 	}
 
 	created, err := tx.Completion.Create().
-		SetIdempotencyKey(string(req.Params.IdempotencyKey)).
+		SetIdempotencyKey(key).
 		SetAwarded(!redo).
 		SetUserID(userID).
 		SetLessonID(target.ID).

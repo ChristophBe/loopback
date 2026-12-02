@@ -6,6 +6,7 @@ import (
 	nethttp "net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -212,5 +213,59 @@ func TestCompleteLessonReplaysTheSameKey(t *testing.T) {
 	}
 	if n := f.count(t); n != 1 {
 		t.Errorf("stored %d completions, want 1", n)
+	}
+}
+
+func TestCompleteLessonConcurrentReportsAwardOnce(t *testing.T) {
+	f := newCompletionFixture(t)
+	const n = 6
+	codes := make(chan int, n)
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			codes <- f.complete(f.lessons[0].ID, fmt.Sprintf("k%d", i), greenBody).Code
+		}()
+	}
+	wg.Wait()
+	close(codes)
+	for code := range codes {
+		if code != nethttp.StatusCreated {
+			t.Errorf("status = %d, want 201", code)
+		}
+	}
+	awarded := f.db.Completion.Query().Where(f.mine(), completion.Awarded(true)).CountX(t.Context())
+	if awarded != 1 || f.count(t) != n {
+		t.Errorf("awarded %d of %d completions, want 1 of %d", awarded, f.count(t), n)
+	}
+}
+
+func TestCompleteLessonConcurrentRetryReplays(t *testing.T) {
+	f := newCompletionFixture(t)
+	const n = 4
+	codes := make(chan int, n)
+	var wg sync.WaitGroup
+	for range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			codes <- f.complete(f.lessons[0].ID, "same", greenBody).Code
+		}()
+	}
+	wg.Wait()
+	close(codes)
+	created := 0
+	for code := range codes {
+		switch code {
+		case nethttp.StatusCreated:
+			created++
+		case nethttp.StatusOK:
+		default:
+			t.Errorf("status = %d, want 201 or 200", code)
+		}
+	}
+	if created != 1 || f.count(t) != 1 {
+		t.Errorf("created %d, stored %d, want 1 and 1", created, f.count(t))
 	}
 }
