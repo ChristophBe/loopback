@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonParseException
 import dev.loopback.api.model.CheckResult
 import java.io.IOException
+import java.io.UncheckedIOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -41,7 +42,7 @@ class ReportQueue(
         if (rest.size != current.size) write(rest)
     }
 
-    /** A missing, corrupt or incomplete file reads as an empty queue. */
+    /** A missing, corrupt or incomplete file reads as an empty queue; an unreadable one throws. */
     private fun read(): List<PendingReport> =
         try {
             if (!Files.exists(file)) {
@@ -54,15 +55,20 @@ class ReportQueue(
             }
         } catch (_: JsonParseException) {
             emptyList()
-        } catch (_: IOException) {
-            emptyList()
+        } catch (e: IOException) {
+            // Never read an unreadable file as empty: the next write would destroy the queued reports.
+            throw UncheckedIOException(e)
         }
 
     /** Writes to a temporary file first, so a crash never leaves a half-written queue. */
     private fun write(reports: List<PendingReport>) {
-        Files.createDirectories(file.toAbsolutePath().parent)
-        val tmp = file.resolveSibling(file.fileName.toString() + ".tmp")
-        Files.writeString(tmp, gson.toJson(reports))
-        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        try {
+            Files.createDirectories(file.toAbsolutePath().parent)
+            val tmp = file.resolveSibling(file.fileName.toString() + ".tmp")
+            Files.writeString(tmp, gson.toJson(reports))
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } catch (e: IOException) {
+            throw UncheckedIOException(e)
+        }
     }
 }

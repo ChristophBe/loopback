@@ -32,8 +32,9 @@ class QueuedCompletionReporter(
      * Sends what is queued, oldest first, and tells [onEvent] about each settled report.
      * Stops at the first report that cannot be settled now.
      */
-    @Synchronized
-    fun flush(): List<FlushEvent> {
+    fun flush(): List<FlushEvent> = synchronized(queue) { flushLocked() }
+
+    private fun flushLocked(): List<FlushEvent> {
         val events = mutableListOf<FlushEvent>()
         for (pending in queue.all()) {
             val event = settle(pending) ?: break
@@ -48,17 +49,20 @@ class QueuedCompletionReporter(
      * Reports [result] after the queue is flushed, so the order of the runs is kept. An unreachable server
      * queues the report and returns [ReportOutcome.Offline]. Null when [result] did not pass.
      */
-    @Synchronized
     fun report(
         lessonId: Int,
         result: CheckResult,
-    ): ReportOutcome? {
-        if (!result.passed) return null
+    ): ReportOutcome? = if (result.passed) synchronized(queue) { reportLocked(lessonId, result) } else null
+
+    private fun reportLocked(
+        lessonId: Int,
+        result: CheckResult,
+    ): ReportOutcome {
         val pending = PendingReport(lessonId, newKey(), result)
-        flush()
+        flushLocked()
         val outcome =
             if (queue.isEmpty()) {
-                reporter.report(lessonId, result, pending.idempotencyKey)
+                reporter.report(lessonId, result, pending.idempotencyKey) ?: ReportOutcome.Failed("not passed")
             } else {
                 ReportOutcome.Offline("queued behind earlier reports")
             }
