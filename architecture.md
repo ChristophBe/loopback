@@ -150,6 +150,27 @@ Design rules that keep this working:
 - **Metrics:** `make report` runs the queries in `backend/reports/` against the stack's database (start it with `make up`) and prints completions per day and per lesson, sign-ins per day and the learners with a streak of 2 or more days. The queries select counts only, never email addresses.
 - **Code generation:** `make gen` runs in a `tools` container image that pins `oapi-codegen`, `ent`, `atlas`, `openapi-generator` and `openapi-typescript`, so every developer and CI produce identical output.
 
+## Deployment
+
+**Decision:** the MVP runs on a single VPS. It runs `docker compose --profile prod` from `deploy/compose.yaml` behind a reverse proxy with TLS (for example Caddy). Postgres stores its data on a volume and is dumped daily.
+
+**Reasons:**
+
+- **Simple:** one machine and one Compose file, with no orchestrator and no managed services to learn.
+- **Same stack as local:** the images and the environment variables are the ones described in [Running locally](#running-locally), so what runs in production has already run on every developer machine.
+
+**What is operated:**
+
+- **Reverse proxy and TLS:** the proxy terminates TLS and forwards `/api` to the `api` service and everything else to the production `web` image, so the SPA and the API share one origin (see Web app URLs above). Certificate issuance and renewal are handled by the proxy. The domain name is not decided.
+- **Postgres backups and restore:** the `db` volume holds the data, and a daily dump of the database is taken. A restore loads a dump into a fresh `db` volume and then starts the stack. The dump target (where the dumps are stored) and the retention period are not decided.
+- **Secrets:** configuration is environment variables, as in [Cross-cutting](#cross-cutting). On the VPS they are set in an `.env` file that is not in the repository. It holds the database credentials and the OAuth client credentials, and it replaces the local defaults of `deploy/.env.example`. `AUTH_DEV_LOGIN` stays off. How the file is stored and rotated is not decided.
+- **Updating the images:** a new version is deployed by building or pulling the images and re-running `docker compose --profile prod up -d`. The `migrate` and `import` services run before the `api` starts. Whether images come from a registry or are built on the VPS is not decided.
+
+**Not decided for the MVP:**
+
+- **Monitoring:** only the logs and `/healthz` from [Cross-cutting](#cross-cutting) exist. Uptime checks and alerting are not decided.
+- **Scaling:** there is one instance of each service on one machine. Horizontal scaling, a managed database and high availability are not decided.
+
 ## Cross-cutting
 
 - **Versioning:** the API is `v1`. Content is versioned by git SHA. The plugin sends its version, and the backend can reject versions below a minimum.
