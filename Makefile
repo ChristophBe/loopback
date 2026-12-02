@@ -2,7 +2,7 @@
 COMPOSE := docker compose -f deploy/compose.yaml --env-file .env
 
 .PHONY: help gen check-gen lint lint-go lint-web lint-plugin lint-docs lint-specs lint-content \
-	test test-go test-web test-plugin test-content replay record-fixtures up down reset import codegraph
+	test test-go test-web test-plugin test-content replay record-fixtures up down reset import report codegraph
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -82,3 +82,9 @@ import: .env ## Re-run the content import
 codegraph: ## Build or update the CodeGraph code index
 	@command -v codegraph >/dev/null || (echo "codegraph is not installed"; exit 1)
 	@if [ -d .codegraph ]; then codegraph sync; else codegraph init -y; fi
+
+report: .env ## Print the MVP metrics from the local stack's database (needs make up)
+	@set -e; for f in backend/reports/*.sql; do \
+		echo "== $$(basename $$f .sql)"; \
+		$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < $$f; \
+	done
