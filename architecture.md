@@ -152,19 +152,21 @@ Design rules that keep this working:
 
 ## Deployment
 
-**Decision:** the MVP runs on a single VPS. It runs `docker compose --profile prod` from `deploy/compose.yaml` behind a reverse proxy with TLS (for example Caddy). Postgres stores its data on a volume and is dumped daily.
+**Decision:** the MVP runs on a single VPS. It runs `docker compose --profile prod` behind a reverse proxy with TLS (for example Caddy). Postgres stores its data on a volume and is dumped daily.
 
 **Reasons:**
 
 - **Simple:** one machine and one Compose file, with no orchestrator and no managed services to learn.
-- **Same stack as local:** the images and the environment variables are the ones described in [Running locally](#running-locally), so what runs in production has already run on every developer machine.
+- **Same stack as local:** the services, images and environment variables are the ones described in [Running locally](#running-locally). Production uses the production image stages, the proxy, real SMTP and real OAuth credentials, which local runs do not exercise.
 
 **What is operated:**
 
-- **Reverse proxy and TLS:** the proxy terminates TLS and forwards `/api` to the `api` service and everything else to the production `web` image, so the SPA and the API share one origin (see Web app URLs above). Certificate issuance and renewal are handled by the proxy. The domain name is not decided.
+- **Reverse proxy and TLS:** the proxy terminates TLS and forwards `/api` to the `api` service and the other paths to the production `web` image, so the SPA and the API share one origin (see Web app URLs above). Certificate issuance and renewal are handled by the proxy. The domain name, the routing of `/healthz` and the SPA fallback routing are not decided.
 - **Postgres backups and restore:** the `db` volume holds the data, and a daily dump of the database is taken. A restore loads a dump into a fresh `db` volume and then starts the stack. The dump target (where the dumps are stored) and the retention period are not decided.
-- **Secrets:** configuration is environment variables, as in [Cross-cutting](#cross-cutting). On the VPS they are set in an `.env` file that is not in the repository. It holds the database credentials and the OAuth client credentials, and it replaces the local defaults of `deploy/.env.example`. `AUTH_DEV_LOGIN` stays off. How the file is stored and rotated is not decided.
-- **Updating the images:** a new version is deployed by building or pulling the images and re-running `docker compose --profile prod up -d`. The `migrate` and `import` services run before the `api` starts. Whether images come from a registry or are built on the VPS is not decided.
+- **Secrets:** configuration is environment variables, as in [Cross-cutting](#cross-cutting). On the VPS they are set in an `.env` file that is not in the repository. It replaces the local defaults of `deploy/.env.example` and holds at least the database credentials, `JWT_SECRET` (generated, never the example value), the SMTP settings, `WEB_BASE_URL`, `OAUTH_BASE_URL` and the OAuth client credentials. `AUTH_DEV_LOGIN` must be off. How the file is stored and rotated is not decided.
+- **Updating the images:** a new version is deployed by building or pulling the images and re-running `docker compose --profile prod up -d`. The `migrate` and `import` services must complete before the `api` starts. Whether images come from a registry or are built on the VPS, how the `content` directory and `CONTENT_SHA` reach the VPS, and how a failed migration or import is handled are not decided.
+
+**Not yet implemented:** `deploy/compose.yaml` does not have the `prod` profile yet. Today it starts the dev stages, sets `AUTH_DEV_LOGIN` to `true`, publishes the ports of `db`, `api` and `mailpit` on the host, and `api` depends on `mailpit`. The profile must use the production stages, turn dev sign-in off, publish no ports except through the proxy and drop `mailpit`. This is separate work and is not part of this decision.
 
 **Not decided for the MVP:**
 
