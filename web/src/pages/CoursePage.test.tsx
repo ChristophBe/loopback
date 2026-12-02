@@ -97,6 +97,19 @@ describe('course page', () => {
     expect(screen.getByText('4 more lessons to come')).toBeInTheDocument()
   })
 
+  it('falls back to the first open lesson when progress names an unknown lesson', async () => {
+    setup('/course/7', {
+      progress: {
+        courses: [{ courseId: 7, nextLessonId: 999, completedLessons: 1, totalLessons: 5 }],
+        completedLessonIds: [11],
+      },
+    })
+
+    await screen.findByRole('heading', { name: 'Build redis-lite' })
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByText('3 more lessons to come')).toBeInTheDocument()
+  })
+
   it('shows every lesson and no upcoming count for a finished course', async () => {
     setup('/course/7', {
       progress: {
