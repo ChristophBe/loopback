@@ -34,7 +34,6 @@ object CheckResultHtml {
         when {
             row.status == Status.pass -> null
             row.expected == null -> row.got?.let { "<div class=\"detail\">${block(it)}</div>" }
-            row.expected == null -> "<div class=\"detail\">${block(row.got.orEmpty())}</div>"
             else ->
                 "<div class=\"detail\">expected: ${block(row.expected)}<br>got:" +
                     "&nbsp;&nbsp;&nbsp;&nbsp;${block(row.got.orEmpty())}</div>"
