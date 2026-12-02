@@ -83,3 +83,21 @@ func TestProgressSingleEntry(t *testing.T) {
 		t.Errorf("got %d, %d, %d; want 3, 50, 100", level, into, forLevel)
 	}
 }
+
+func TestProgressWithoutLevels(t *testing.T) {
+	level, into, forLevel := gamification.Rules{}.Progress(10)
+	if level != 1 || into != 0 || forLevel != 0 {
+		t.Errorf("got %d, %d, %d; want 1, 0, 0", level, into, forLevel)
+	}
+}
+
+func TestLoadRejectsUnknownKey(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rules.yaml")
+	content := "xpPerLesson: 1\nxpPerLevel: 500\nlevelXp: [1]\ndailyGoalLessons: 1\n"
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := gamification.Load(path); err == nil {
+		t.Fatal("want an error for the unknown key xpPerLevel")
+	}
+}
