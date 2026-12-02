@@ -6,6 +6,7 @@
     <depends>com.intellij.modules.platform</depends>
     <extensions defaultExtensionNs="com.intellij">
         <toolWindow id="loopback" anchor="right" factoryClass="dev.loopback.LoopbackToolWindowFactory"/>
+        <postStartupActivity implementation="dev.loopback.ReportQueueStartup"/>
         <notificationGroup id="loopback" displayType="BALLOON"/>
     </extensions>
     <actions>

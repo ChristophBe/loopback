@@ -18,6 +18,16 @@ sealed interface ReportOutcome {
         val message: String,
     ) : ReportOutcome
 
+    /** The server could not be reached, even after the retries. */
+    data class Offline(
+        val message: String,
+    ) : ReportOutcome
+
+    /** The lesson is unknown to the server. */
+    data class LessonNotFound(
+        val message: String,
+    ) : ReportOutcome
+
     data class Failed(
         val message: String,
     ) : ReportOutcome
@@ -32,13 +42,16 @@ class CompletionReporter(
     private val newKey: () -> String = { UUID.randomUUID().toString() },
     private val maxAttempts: Int = MAX_ATTEMPTS,
 ) {
-    /** Null when [result] did not pass: a failed run is not a completion. */
+    /**
+     * Null when [result] did not pass: a failed run is not a completion.
+     * A retry of a stored report passes its original [key].
+     */
     fun report(
         lessonId: Int,
         result: CheckResult,
+        key: String = newKey(),
     ): ReportOutcome? {
         if (!result.passed) return null
-        val key = newKey()
         var response = client.report(lessonId, result, key)
         var attempt = 1
         while (attempt < maxAttempts && retryable(response)) {
@@ -49,6 +62,8 @@ class CompletionReporter(
             is ContentResult.Success -> ReportOutcome.Reported(response.value)
             is ContentResult.Unauthorized -> ReportOutcome.SignInRequired
             is ContentResult.Conflict -> ReportOutcome.EarlierLessonUnfinished(response.message)
+            is ContentResult.Offline -> ReportOutcome.Offline(response.message)
+            is ContentResult.NotFound -> ReportOutcome.LessonNotFound(response.message)
             is ContentResult.Failure -> ReportOutcome.Failed(response.message)
         }
     }
