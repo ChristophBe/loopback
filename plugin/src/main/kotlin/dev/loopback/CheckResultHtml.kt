@@ -7,7 +7,11 @@ object CheckResultHtml {
     fun render(feedback: Feedback): String {
         val rows = feedback.rows.sortedBy { if (it.status == Status.fail) 0 else 1 }
         val next =
-            if (feedback.passed) "all checks pass." else "fix the failing tests, then run checks again."
+            when {
+                feedback.passed -> "all checks pass."
+                feedback.rows.any { it.name == CheckRunners.SETUP_ROW } -> "fix the project setup, then run again."
+                else -> "fix the failing tests, then run checks again."
+            }
         return "<h2>checks</h2>${rows.joinToString("") { row(it) }}<p class=\"muted\">→ $next</p>"
     }
 
@@ -53,6 +57,6 @@ object CheckResultHtml {
         table.pass td.tag { color: ${p.accent}; }
         table.fail td.tag { color: ${p.fail}; }
         table.warn td.tag, b.warn { color: ${p.warn}; }
-        div.detail { font-size: ${BrandTokens.CODE_SIZE}px; margin-top: ${BrandTokens.SPACE_1}px; }
+        div.detail { font-family: '${BrandTokens.FONT_MONO}', monospace; font-size: ${BrandTokens.CODE_SIZE}px; margin-top: ${BrandTokens.SPACE_1}px; }
         """.trimIndent()
 }

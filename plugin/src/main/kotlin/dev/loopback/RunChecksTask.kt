@@ -21,7 +21,8 @@ class RunChecksTask(
     }
 
     override fun onSuccess() {
-        feedback?.let { panel.showFeedback(lesson, it) }
+        // The panel may show another lesson or a message by now; keep that view.
+        feedback?.takeIf { panel.lesson === lesson }?.let { panel.showFeedback(lesson, it) }
         panel.setRunning(false)
     }
 
