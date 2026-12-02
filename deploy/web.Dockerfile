@@ -1,4 +1,5 @@
 FROM node:24 AS dev
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /app
 CMD ["sh", "-c", "pnpm install --frozen-lockfile && pnpm run dev"]

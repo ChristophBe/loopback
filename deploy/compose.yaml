@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
-    ports: ["5432:5432"]
+    ports: ["${DB_PORT:-5432}:5432"]
     volumes: [db-data:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
@@ -43,7 +43,7 @@ services:
       OAUTH_GITHUB_CLIENT_SECRET: ${OAUTH_GITHUB_CLIENT_SECRET:-}
       OAUTH_GOOGLE_CLIENT_ID: ${OAUTH_GOOGLE_CLIENT_ID:-}
       OAUTH_GOOGLE_CLIENT_SECRET: ${OAUTH_GOOGLE_CLIENT_SECRET:-}
-    ports: ["8080:8080"]
+    ports: ["${API_PORT:-8080}:8080"]
     volumes:
       - ../backend:/src/backend
       - ../api:/src/api:ro
@@ -53,7 +53,7 @@ services:
       import: {condition: service_completed_successfully}
       mailpit: {condition: service_started}
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/api/v1/healthz"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -91,16 +91,22 @@ services:
     working_dir: /app
     environment:
       API_PROXY_TARGET: http://api:8080
-    ports: ["5173:5173"]
+    ports: ["${WEB_PORT:-5173}:5173"]
     volumes:
       - ../web:/app
       - web-node-modules:/app/node_modules
+    # pnpm install runs before vite starts, so a cold start takes minutes.
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:5173/"]
+      interval: 3s
+      timeout: 3s
+      retries: 200
     depends_on:
       api: {condition: service_healthy}
 
   mailpit:
     image: axllent/mailpit
-    ports: ["8025:8025", "1025:1025"]
+    ports: ["${MAILPIT_UI_PORT:-8025}:8025", "${MAILPIT_SMTP_PORT:-1025}:1025"]
 
 volumes:
   db-data:
