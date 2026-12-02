@@ -2,6 +2,7 @@ package gamification
 
 import (
 	"time"
+	_ "time/tzdata" // the distroless image has no zoneinfo, so embed the IANA database
 )
 
 // Location returns the time zone for an X-Time-Zone header value. A missing
@@ -29,21 +30,24 @@ func LocalDate(t time.Time, loc *time.Location) time.Time {
 // duplicates allowed. A streak whose last day is older than yesterday is
 // broken and counts 0.
 func Streak(days []time.Time, today time.Time) int {
-	have := make(map[time.Time]bool, len(days))
+	have := make(map[string]bool, len(days))
 	for _, d := range days {
-		have[d] = true
+		have[key(d)] = true
 	}
 	day := today
-	if !have[day] {
+	if !have[key(day)] {
 		day = day.AddDate(0, 0, -1)
 	}
 	n := 0
-	for have[day] {
+	for have[key(day)] {
 		n++
 		day = day.AddDate(0, 0, -1)
 	}
 	return n
 }
+
+// key identifies a date regardless of the Location a database driver attached.
+func key(d time.Time) string { return d.Format(time.DateOnly) }
 
 // DailyGoal is the state of the daily goal.
 type DailyGoal struct {
