@@ -612,6 +612,8 @@ export interface components {
         Id: number;
         /** @description Client-generated unique key (a UUID) that makes a retry of the request safe. */
         IdempotencyKey: string;
+        /** @description IANA name of the learner's time zone, for example Europe/Berlin. The server counts the days of the streak and the daily goal in this zone. A missing or invalid value means UTC. */
+        TimeZone: string;
     };
     requestBodies: never;
     headers: never;
@@ -763,6 +765,8 @@ export interface operations {
             header: {
                 /** @description Client-generated unique key (a UUID) that makes a retry of the request safe. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description IANA name of the learner's time zone, for example Europe/Berlin. The server counts the days of the streak and the daily goal in this zone. A missing or invalid value means UTC. */
+                "X-Time-Zone"?: components["parameters"]["TimeZone"];
             };
             path: {
                 /** @description Numeric id. */
