@@ -7,6 +7,7 @@ import dev.loopback.api.model.Course
 import dev.loopback.api.model.Exercise
 import dev.loopback.api.model.ExerciseType
 import dev.loopback.api.model.Lesson
+import dev.loopback.api.model.Progress
 import java.io.IOException
 import java.net.URI
 import java.net.URLEncoder
@@ -21,6 +22,7 @@ fun interface TokenProvider {
 }
 
 /** Reads courses, lessons and exercises from the loopback API using the generated models. */
+@Suppress("TooManyFunctions")
 class ContentService(
     private val baseUrl: () -> String,
     private val tokens: TokenProvider,
@@ -33,6 +35,8 @@ class ContentService(
     fun listLessons(courseId: Int): ContentResult<List<Lesson>> = get<List<Lesson>>("/courses/$courseId/lessons")
 
     fun getLesson(id: Int): ContentResult<Lesson> = get<Lesson>("/lessons/$id")
+
+    fun getMyProgress(): ContentResult<Progress> = get<Progress>("/me/progress")
 
     fun listExercises(
         courseId: Int? = null,

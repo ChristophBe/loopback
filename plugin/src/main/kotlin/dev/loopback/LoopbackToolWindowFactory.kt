@@ -18,9 +18,15 @@ class LoopbackToolWindowFactory :
     ) {
         val panel = LessonPanel(toolWindow.disposable)
         val banner = ToolchainBanner()
-        val root =
+        val navigator = LessonNavigator(project, panel)
+        val top =
             JPanel(BorderLayout()).apply {
                 add(banner, BorderLayout.NORTH)
+                add(navigator, BorderLayout.CENTER)
+            }
+        val root =
+            JPanel(BorderLayout()).apply {
+                add(top, BorderLayout.NORTH)
                 add(panel, BorderLayout.CENTER)
             }
         val content = ContentFactory.getInstance().createContent(root, "", false)
@@ -28,41 +34,14 @@ class LoopbackToolWindowFactory :
         panel.onRunChecks { RunChecksTask.start(project, panel) }
         ApplicationManager.getApplication().executeOnPooledThread {
             try {
-                loadFirstLesson(panel, banner)
+                val baseUrl = { LoopbackSettings.getInstance().apiBaseUrl }
+                val tokens = StoredTokenProvider(PasswordSafeTokenStore(), AuthClient(baseUrl))
+                navigator.load(ContentService(baseUrl, tokens), banner)
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: RuntimeException,
             ) {
                 panel.showMessage(e.message ?: "could not load the lesson")
             }
-        }
-    }
-
-    /** Placeholder until the daily lesson is chosen elsewhere: the first lesson of the first course. */
-    private fun loadFirstLesson(
-        panel: LessonPanel,
-        banner: ToolchainBanner,
-    ) {
-        val baseUrl = { LoopbackSettings.getInstance().apiBaseUrl }
-        val content = ContentService(baseUrl, StoredTokenProvider(PasswordSafeTokenStore(), AuthClient(baseUrl)))
-        val lesson =
-            when (val courses = content.listCourses()) {
-                is ContentResult.Failure -> return panel.showMessage(courses.message)
-                is ContentResult.Success ->
-                    courses.value.firstOrNull()?.let {
-                        banner.check(it.language)
-                        content.listLessons(it.id)
-                    }
-            }
-        when (lesson) {
-            null -> panel.showMessage("no courses yet")
-            is ContentResult.Failure -> panel.showMessage(lesson.message)
-            is ContentResult.Success ->
-                lesson.value.firstOrNull()?.let { first ->
-                    when (val full = content.getLesson(first.id)) {
-                        is ContentResult.Failure -> panel.showMessage(full.message)
-                        is ContentResult.Success -> panel.showLesson(full.value)
-                    }
-                } ?: panel.showMessage("no lessons yet")
         }
     }
 }
