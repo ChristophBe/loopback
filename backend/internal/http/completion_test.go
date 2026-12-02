@@ -67,7 +67,7 @@ func newCompletionFixture(t *testing.T) *completionFixture {
 	return f
 }
 
-const passingBody = `{"passed":true,"tests":[{"name":"TestA","status":"pass"}]}`
+const greenBody = `{"passed":true,"tests":[{"name":"TestA","status":"pass"}]}`
 
 func (f *completionFixture) complete(lessonID int, key, body string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(nethttp.MethodPost, fmt.Sprintf("/api/v1/lessons/%d/completions", lessonID), strings.NewReader(body))
@@ -98,7 +98,7 @@ func (f *completionFixture) awarded(t *testing.T, key string) bool {
 func TestCompleteLessonStoresPassingResult(t *testing.T) {
 	f := newCompletionFixture(t)
 	first := f.lessons[0]
-	got := decode[gen.Completion](t, f.complete(first.ID, "k1", passingBody), nethttp.StatusCreated)
+	got := decode[gen.Completion](t, f.complete(first.ID, "k1", greenBody), nethttp.StatusCreated)
 	if got.LessonId != first.ID || got.CompletedAt.IsZero() {
 		t.Errorf("completion = %+v", got)
 	}
@@ -113,31 +113,31 @@ func TestCompleteLessonStoresPassingResult(t *testing.T) {
 func TestCompleteLessonEnforcesTheFixedPath(t *testing.T) {
 	f := newCompletionFixture(t)
 	l := f.lessons
-	if rec := f.complete(l[1].ID, "k1", passingBody); rec.Code != nethttp.StatusConflict {
+	if rec := f.complete(l[1].ID, "k1", greenBody); rec.Code != nethttp.StatusConflict {
 		t.Fatalf("lesson 2 first = %d, want 409: %s", rec.Code, rec.Body.String())
 	}
-	if rec := f.complete(l[2].ID, "k2", passingBody); rec.Code != nethttp.StatusConflict {
+	if rec := f.complete(l[2].ID, "k2", greenBody); rec.Code != nethttp.StatusConflict {
 		t.Fatalf("lesson 3 first = %d, want 409", rec.Code)
 	}
 	if n := f.count(t); n != 0 {
 		t.Fatalf("a rejected completion was stored (%d)", n)
 	}
 	// Another course starts at its own first lesson.
-	decode[gen.Completion](t, f.complete(f.other.ID, "k3", passingBody), nethttp.StatusCreated)
+	decode[gen.Completion](t, f.complete(f.other.ID, "k3", greenBody), nethttp.StatusCreated)
 	// In order the whole path works; skipping one still fails.
-	decode[gen.Completion](t, f.complete(l[0].ID, "k4", passingBody), nethttp.StatusCreated)
-	if rec := f.complete(l[2].ID, "k5", passingBody); rec.Code != nethttp.StatusConflict {
+	decode[gen.Completion](t, f.complete(l[0].ID, "k4", greenBody), nethttp.StatusCreated)
+	if rec := f.complete(l[2].ID, "k5", greenBody); rec.Code != nethttp.StatusConflict {
 		t.Fatalf("skipping lesson 2 = %d, want 409", rec.Code)
 	}
-	decode[gen.Completion](t, f.complete(l[1].ID, "k6", passingBody), nethttp.StatusCreated)
-	decode[gen.Completion](t, f.complete(l[2].ID, "k7", passingBody), nethttp.StatusCreated)
+	decode[gen.Completion](t, f.complete(l[1].ID, "k6", greenBody), nethttp.StatusCreated)
+	decode[gen.Completion](t, f.complete(l[2].ID, "k7", greenBody), nethttp.StatusCreated)
 }
 
 func TestCompleteLessonOnlyCountsOwnCompletions(t *testing.T) {
 	f := newCompletionFixture(t)
 	stranger := f.db.User.Create().SetEmail("stranger" + f.user.Email).SaveX(t.Context())
 	f.db.Completion.Create().SetIdempotencyKey("theirs").SetUser(stranger).SetLesson(f.lessons[0]).SaveX(t.Context())
-	if rec := f.complete(f.lessons[1].ID, "k1", passingBody); rec.Code != nethttp.StatusConflict {
+	if rec := f.complete(f.lessons[1].ID, "k1", greenBody); rec.Code != nethttp.StatusConflict {
 		t.Fatalf("status = %d, want 409", rec.Code)
 	}
 }
@@ -145,8 +145,8 @@ func TestCompleteLessonOnlyCountsOwnCompletions(t *testing.T) {
 func TestCompleteLessonRedoIsStoredWithoutXP(t *testing.T) {
 	f := newCompletionFixture(t)
 	first := f.lessons[0]
-	decode[gen.Completion](t, f.complete(first.ID, "k1", passingBody), nethttp.StatusCreated)
-	decode[gen.Completion](t, f.complete(first.ID, "k2", passingBody), nethttp.StatusCreated)
+	decode[gen.Completion](t, f.complete(first.ID, "k1", greenBody), nethttp.StatusCreated)
+	decode[gen.Completion](t, f.complete(first.ID, "k2", greenBody), nethttp.StatusCreated)
 	if !f.awarded(t, "k1") || f.awarded(t, "k2") {
 		t.Error("only the first completion may be awarded")
 	}
@@ -154,8 +154,8 @@ func TestCompleteLessonRedoIsStoredWithoutXP(t *testing.T) {
 		t.Errorf("stored %d completions, want 2", n)
 	}
 	// Redoing an earlier lesson does not depend on the order check.
-	decode[gen.Completion](t, f.complete(f.lessons[1].ID, "k3", passingBody), nethttp.StatusCreated)
-	decode[gen.Completion](t, f.complete(first.ID, "k4", passingBody), nethttp.StatusCreated)
+	decode[gen.Completion](t, f.complete(f.lessons[1].ID, "k3", greenBody), nethttp.StatusCreated)
+	decode[gen.Completion](t, f.complete(first.ID, "k4", greenBody), nethttp.StatusCreated)
 	if f.awarded(t, "k4") {
 		t.Error("redo must not be awarded")
 	}
@@ -171,10 +171,10 @@ func TestCompleteLessonErrors(t *testing.T) {
 		body     string
 		want     int
 	}{
-		{"unknown lesson", first + 100000, "k", passingBody, nethttp.StatusNotFound},
+		{"unknown lesson", first + 100000, "k", greenBody, nethttp.StatusNotFound},
 		{"failing result", first, "k", `{"passed":false,"tests":[{"name":"TestA","status":"fail"}]}`, nethttp.StatusBadRequest},
 		{"malformed body", first, "k", `{"passed":`, nethttp.StatusBadRequest},
-		{"missing key", first, "", passingBody, nethttp.StatusBadRequest},
+		{"missing key", first, "", greenBody, nethttp.StatusBadRequest},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -190,7 +190,7 @@ func TestCompleteLessonErrors(t *testing.T) {
 
 func TestCompleteLessonRequiresAuth(t *testing.T) {
 	f := newCompletionFixture(t)
-	req := httptest.NewRequest(nethttp.MethodPost, fmt.Sprintf("/api/v1/lessons/%d/completions", f.lessons[0].ID), strings.NewReader(passingBody))
+	req := httptest.NewRequest(nethttp.MethodPost, fmt.Sprintf("/api/v1/lessons/%d/completions", f.lessons[0].ID), strings.NewReader(greenBody))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Idempotency-Key", "k")
 	rec := httptest.NewRecorder()
@@ -202,12 +202,12 @@ func TestCompleteLessonRequiresAuth(t *testing.T) {
 
 func TestCompleteLessonReplaysTheSameKey(t *testing.T) {
 	f := newCompletionFixture(t)
-	first := decode[gen.Completion](t, f.complete(f.lessons[0].ID, "k1", passingBody), nethttp.StatusCreated)
-	again := decode[gen.Completion](t, f.complete(f.lessons[0].ID, "k1", passingBody), nethttp.StatusOK)
+	first := decode[gen.Completion](t, f.complete(f.lessons[0].ID, "k1", greenBody), nethttp.StatusCreated)
+	again := decode[gen.Completion](t, f.complete(f.lessons[0].ID, "k1", greenBody), nethttp.StatusOK)
 	if !again.CompletedAt.Equal(first.CompletedAt) {
 		t.Errorf("replay = %+v, want %+v", again, first)
 	}
-	if rec := f.complete(f.other.ID, "k1", passingBody); rec.Code != nethttp.StatusConflict {
+	if rec := f.complete(f.other.ID, "k1", greenBody); rec.Code != nethttp.StatusConflict {
 		t.Errorf("same key for another lesson = %d, want 409", rec.Code)
 	}
 	if n := f.count(t); n != 1 {
