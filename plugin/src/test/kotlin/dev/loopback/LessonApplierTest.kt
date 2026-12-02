@@ -85,4 +85,28 @@ class LessonApplierTest {
         Files.createDirectory(dir.resolve("a.go"))
         assertIs<ApplyResult.Refused>(LessonApplier.apply(lesson(listOf("a.go"), mapOf("a.go" to "x")), dir))
     }
+
+    @Test
+    fun testFileWinsOverStarterFileForTheSamePath() {
+        val dir = Files.createTempDirectory("loopback-apply")
+        LessonApplier.apply(lesson(listOf("a.go"), mapOf("a.go" to "starter"), mapOf("a.go" to "test")), dir)
+        assertEquals("test", Files.readString(dir.resolve("a.go")))
+    }
+
+    @Test
+    fun rejectsSymlinkLeadingOutOfProject() {
+        val outside = Files.createTempDirectory("loopback-outside")
+        val dir = Files.createTempDirectory("loopback-apply")
+        Files.createSymbolicLink(dir.resolve("link"), outside)
+        val result = LessonApplier.apply(lesson(listOf("link/x.go"), mapOf("link/x.go" to "y")), dir)
+        assertIs<ApplyResult.Refused>(result)
+        assertFalse(Files.exists(outside.resolve("x.go")))
+    }
+
+    @Test
+    fun refusesInvalidPathInsteadOfThrowing() {
+        val dir = Files.createTempDirectory("loopback-apply")
+        val bad = "a\u0000.go"
+        assertIs<ApplyResult.Refused>(LessonApplier.apply(lesson(listOf(bad), mapOf(bad to "y")), dir))
+    }
 }
