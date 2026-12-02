@@ -309,7 +309,38 @@
   content: '✗ ';
 }
 
+.lb-code__line--selectable {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lb-radius-none);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lb-code__line--selectable:hover {
+  background: var(--lb-surface-2);
+}
+
+.lb-code__line--selected,
+.lb-code__line--selected:hover {
+  background: var(--lb-accent-subtle);
+}
+
+.lb-code__line--selected .lb-code__no {
+  color: var(--lb-accent);
+}
+
+.lb-code__line--selected .lb-code__no::before {
+  content: '> ';
+}
+
 .lb-code__note {
+  display: block;
   min-width: max-content;
   padding: var(--lb-space-1) var(--lb-space-3) var(--lb-space-1) 5ch;
   background: var(--lb-fail-subtle);

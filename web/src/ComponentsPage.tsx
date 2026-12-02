@@ -1,4 +1,69 @@
+import { useState } from 'react'
+
+import { CodeBlock } from './CodeBlock'
 import { XpBar } from './XpBar'
+
+const SAMPLE = [
+  '// parse +OK\\r\\n',
+  'fn parse(input: &str) -> Result<&str, Error> {',
+  '    let end = 2; // "+"',
+  '    Ok(&input[1..end])',
+  '}',
+].join('\n')
+
+const LONG_LINE =
+  'let reply = format!("+{}\\r\\n", store.get(&key).unwrap_or_default().trim().to_owned());'
+
+/** Colors a few tokens of the sample with the `syn-*` classes. */
+function highlight(text: string) {
+  return text.split(/(\/\/.*|"[^"]*"|\bfn\b|\blet\b|\b\d+\b)/).map((part, i) => {
+    if (part.startsWith('//'))
+      return (
+        <span key={i} className="syn-c">
+          {part}
+        </span>
+      )
+    if (part.startsWith('"'))
+      return (
+        <span key={i} className="syn-s">
+          {part}
+        </span>
+      )
+    if (part === 'fn' || part === 'let')
+      return (
+        <span key={i} className="syn-k">
+          {part}
+        </span>
+      )
+    if (/^\d+$/.test(part))
+      return (
+        <span key={i} className="syn-n">
+          {part}
+        </span>
+      )
+    return part
+  })
+}
+
+function SelectableDemo() {
+  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set([3]))
+  const toggle = (line: number) =>
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(line)) next.add(line)
+      return next
+    })
+  return (
+    <CodeBlock
+      label="selectable lines"
+      code={SAMPLE}
+      selectable
+      selected={selected}
+      onToggle={toggle}
+      renderLine={highlight}
+    />
+  )
+}
 
 /**
  * Shows every `lb-` component of brand/README.md. Development only: mount it
@@ -109,35 +174,16 @@ export function ComponentsPage() {
 
       <section aria-labelledby="c-code">
         <h2 id="c-code">code block</h2>
-        <pre className="lb-code">
-          <code>
-            <span className="lb-code__line">
-              <span className="lb-code__no">1</span>
-              <span className="lb-code__src">
-                <span className="syn-c">{'// parse +OK\\r\\n'}</span>
-              </span>
-            </span>
-            <span className="lb-code__line">
-              <span className="lb-code__no">2</span>
-              <span className="lb-code__src">
-                <span className="syn-k">fn</span> <span className="syn-f">parse</span>(input: &amp;
-                <span className="syn-f">str</span>) -&gt; <span className="syn-f">Result</span>
-              </span>
-            </span>
-            <span className="lb-code__line lb-code__line--flag">
-              <span className="lb-code__no">3</span>
-              <span className="lb-code__src">
-                {'    let end = '}
-                <span className="syn-n">2</span>
-                {'; '}
-                <span className="syn-s">&quot;+&quot;</span>
-              </span>
-            </span>
-            <span className="lb-code__note">
-              the end index is hard-coded. Search for the line break instead.
-            </span>
-          </code>
-        </pre>
+        <CodeBlock
+          label="flagged review"
+          code={SAMPLE}
+          flagged={{ 3: 'the end index is hard-coded. Search for the line break instead.' }}
+          renderLine={highlight}
+        />
+        <p className="lb-label">select lines</p>
+        <SelectableDemo />
+        <p className="lb-label">long line scrolls</p>
+        <CodeBlock label="long line" code={LONG_LINE} />
       </section>
     </main>
   )
