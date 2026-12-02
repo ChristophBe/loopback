@@ -243,8 +243,12 @@ paths:
     get:
       operationId: getMyStats
       summary: Return the gamification stats of the signed-in learner.
-      description: Returns XP, level, XP toward the next level, the streak and the daily goal state.
+      description: >-
+        Returns XP, level, XP toward the next level, the streak and the daily goal state. The
+        streak and the daily goal count days in the time zone of the X-Time-Zone header.
       tags: [gamification]
+      parameters:
+        - $ref: "#/components/parameters/TimeZone"
       responses:
         "200":
           description: The stats.

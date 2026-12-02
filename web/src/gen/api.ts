@@ -213,7 +213,7 @@ export interface paths {
         };
         /**
          * Return the gamification stats of the signed-in learner.
-         * @description Returns XP, level, XP toward the next level, the streak and the daily goal state.
+         * @description Returns XP, level, XP toward the next level, the streak and the daily goal state. The streak and the daily goal count days in the time zone of the X-Time-Zone header.
          */
         get: operations["getMyStats"];
         put?: never;
@@ -879,7 +879,10 @@ export interface operations {
     getMyStats: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description IANA name of the learner's time zone, for example Europe/Berlin. The server counts the days of the streak and the daily goal in this zone. A missing or invalid value means UTC. */
+                "X-Time-Zone"?: components["parameters"]["TimeZone"];
+            };
             path?: never;
             cookie?: never;
         };
