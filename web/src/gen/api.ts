@@ -313,11 +313,31 @@ export interface paths {
         };
         /**
          * Finish the OAuth sign-in with a provider.
-         * @description The provider redirects the browser here. The state parameter must match the signed state of the flow and the oauth_state cookie. The response creates or links the Identity and returns a new token pair. A provider account is linked to the user with the same email only when that user's email is verified, or a new user is created. For a user with an unverified email the response is 409. Every response after the state check clears the oauth_state cookie, so the state works once. A 404 or an invalid state keeps it.
+         * @description The provider redirects the browser here. The state parameter must match the signed state of the flow and the oauth_state cookie. The response creates or links the Identity and redirects to the web app at WEB_BASE_URL/auth/callback?code=<code> with a one-time code that lives 60 seconds; the app trades it for a token pair with POST /auth/oauth/exchange, so tokens never appear in a URL. A provider account is linked to the user with the same email only when that user's email is verified, or a new user is created. A failure redirects to the same page with error=<code>: invalid_request for an invalid state, invalid_grant when the provider rejects the code, access_denied when the provider gives no verified email, conflict for a user with an unverified email. Every redirect after the state check clears the oauth_state cookie, so the state works once. A 404 for an unknown provider keeps it, and so does a redirect for an invalid state.
          */
         get: operations["finishOAuth"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/oauth/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trade the one-time code of an OAuth sign-in for a token pair.
+         * @description The callback redirects the browser to the web app with the code; the app sends it here. The code lives 60 seconds and works once; a used, expired or unknown code yields 401 invalid_grant.
+         */
+        post: operations["exchangeOAuthCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -424,6 +444,10 @@ export interface components {
         MagicLinkVerifyRequest: {
             /** @description The token from the emailed link. */
             token: string;
+        };
+        OAuthExchangeRequest: {
+            /** @description The one-time code from the redirect of the OAuth callback. */
+            code: string;
         };
         /** @enum {string} */
         OAuthProvider: "github" | "google";
@@ -1008,40 +1032,36 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description A new access and refresh token. */
-            200: {
+            /** @description Redirect to the web app with a one-time code or an error code. */
+            302: {
                 headers: {
-                    /** @description Clears the oauth_state cookie, so that the state works once. */
+                    /** @description WEB_BASE_URL/auth/callback?code=<code> or WEB_BASE_URL/auth/callback?error=<code>. */
+                    Location?: string;
+                    /** @description Clears the oauth_state cookie, so that the state works once. Absent after an invalid state. */
                     "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["TokenResponse"];
-                };
-            };
-            /** @description The request failed. */
-            400: {
-                headers: {
-                    /** @description Clears the oauth_state cookie, so that the state works once. */
-                    "Set-Cookie"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
+                content?: never;
             };
             404: components["responses"]["Error"];
-            /** @description A user with the same email exists, but its email is not verified. The provider account is not linked. */
-            409: {
-                headers: {
-                    /** @description Clears the oauth_state cookie, so that the state works once. */
-                    "Set-Cookie"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
+        };
+    };
+    exchangeOAuthCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthExchangeRequest"];
             };
+        };
+        responses: {
+            200: components["responses"]["Tokens"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
         };
     };
     startDeviceAuthorization: {

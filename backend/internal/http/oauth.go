@@ -21,39 +21,55 @@ func (s *Server) StartOAuth(_ context.Context, req gen.StartOAuthRequestObject) 
 	return gen.StartOAuth302Response{Headers: gen.StartOAuth302ResponseHeaders{Location: &url, SetCookie: &setCookie}}, nil
 }
 
-// FinishOAuth checks the state, signs the provider account in and returns tokens.
-// Every answer after the state check clears the state cookie, so a state works once. A
-// forged or mismatching state keeps the cookie, so that it cannot delete the cookie of another flow.
+// FinishOAuth checks the state, signs the provider account in and redirects to the web app
+// with a one-time code, or with an error code. Every redirect after the state check clears the
+// state cookie, so a state works once. A forged or mismatching state keeps the cookie, so that
+// it cannot delete the cookie of another flow.
 func (s *Server) FinishOAuth(ctx context.Context, req gen.FinishOAuthRequestObject) (gen.FinishOAuthResponseObject, error) {
 	var cookieNonce string
 	if req.Params.OauthState != nil {
 		cookieNonce = *req.Params.OauthState
 	}
-	tokens, err := s.auth.FinishOAuth(ctx, string(req.Provider), req.Params.Code, req.Params.State, cookieNonce)
+	code, err := s.auth.FinishOAuth(ctx, string(req.Provider), req.Params.Code, req.Params.State, cookieNonce)
 	clearCookie := s.auth.ClearOAuthStateCookie().String()
-	badRequest := func(code gen.ErrorError) gen.FinishOAuthResponseObject {
-		return gen.FinishOAuth400JSONResponse{Body: gen.Error{Error: code}, Headers: gen.FinishOAuth400ResponseHeaders{SetCookie: &clearCookie}}
+	redirect := func(location string, cookie *string) (gen.FinishOAuthResponseObject, error) {
+		return gen.FinishOAuth302Response{Headers: gen.FinishOAuth302ResponseHeaders{Location: &location, SetCookie: cookie}}, nil
+	}
+	failure := func(code gen.ErrorError, cookie *string) (gen.FinishOAuthResponseObject, error) {
+		return redirect(s.auth.WebCallbackURL("", string(code)), cookie)
 	}
 	switch {
 	case errors.Is(err, auth.ErrUnknownProvider):
 		return gen.FinishOAuth404JSONResponse{ErrorJSONResponse: gen.ErrorJSONResponse{Error: gen.NotFound}}, nil
 	case errors.Is(err, auth.ErrInvalidState):
-		return gen.FinishOAuth400JSONResponse{Body: gen.Error{Error: gen.InvalidRequest}}, nil
+		return failure(gen.InvalidRequest, nil)
 	case errors.Is(err, auth.ErrOAuthExchange):
-		return badRequest(gen.InvalidGrant), nil
+		return failure(gen.InvalidGrant, &clearCookie)
 	case errors.Is(err, auth.ErrEmailUnverified):
-		return badRequest(gen.AccessDenied), nil
+		return failure(gen.AccessDenied, &clearCookie)
 	case errors.Is(err, auth.ErrUnverifiedAccount):
-		return gen.FinishOAuth409JSONResponse{Body: gen.Error{Error: gen.Conflict}, Headers: gen.FinishOAuth409ResponseHeaders{SetCookie: &clearCookie}}, nil
+		return failure(gen.Conflict, &clearCookie)
 	case err != nil:
 		return nil, err
 	}
-	return gen.FinishOAuth200JSONResponse{
-		Body: gen.TokenResponse{
-			AccessToken:  tokens.AccessToken,
-			RefreshToken: tokens.RefreshToken,
-			ExpiresIn:    int(tokens.ExpiresIn.Seconds()),
-		},
-		Headers: gen.FinishOAuth200ResponseHeaders{SetCookie: &clearCookie},
-	}, nil
+	return redirect(s.auth.WebCallbackURL(code, ""), &clearCookie)
+}
+
+// ExchangeOAuthCode trades the one-time code of the callback redirect for a token pair.
+func (s *Server) ExchangeOAuthCode(ctx context.Context, req gen.ExchangeOAuthCodeRequestObject) (gen.ExchangeOAuthCodeResponseObject, error) {
+	if req.Body == nil || req.Body.Code == "" {
+		return gen.ExchangeOAuthCode400JSONResponse{ErrorJSONResponse: gen.ErrorJSONResponse{Error: gen.InvalidRequest}}, nil
+	}
+	tokens, err := s.auth.ExchangeOAuthCode(ctx, req.Body.Code)
+	if errors.Is(err, auth.ErrInvalidToken) {
+		return gen.ExchangeOAuthCode401JSONResponse{Error: gen.InvalidGrant}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return gen.ExchangeOAuthCode200JSONResponse{TokensJSONResponse: gen.TokensJSONResponse{
+		AccessToken:  tokens.AccessToken,
+		RefreshToken: tokens.RefreshToken,
+		ExpiresIn:    int(tokens.ExpiresIn.Seconds()),
+	}}, nil
 }
