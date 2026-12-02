@@ -22,6 +22,10 @@ h1 {
   line-height: var(--lb-type-title-line);
 }
 
+a.lb-btn {
+  text-decoration: none;
+}
+
 .login-row {
   display: flex;
   flex-wrap: wrap;
