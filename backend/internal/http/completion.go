@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"time"
 
 	"github.com/lib/pq"
 
@@ -130,5 +131,6 @@ func previousLessonOpen(ctx context.Context, tx *ent.Tx, userID int, target *ent
 }
 
 func toCompletion(c *ent.Completion) gen.Completion {
-	return gen.Completion{LessonId: c.Edges.Lesson.ID, CompletedAt: c.CreatedAt}
+	// Postgres keeps microseconds, so round here to make the 201 and a replayed 200 carry the same time.
+	return gen.Completion{LessonId: c.Edges.Lesson.ID, CompletedAt: c.CreatedAt.Round(time.Microsecond)}
 }
