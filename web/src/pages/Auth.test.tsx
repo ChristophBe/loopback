@@ -9,10 +9,6 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
 const tokens = { accessToken: 'access-1', refreshToken: 'refresh-1', expiresIn: 900 }
-const config = {
-  version: 'test',
-  gamification: { xpPerLesson: 50, levelXp: [500, 600], dailyGoalLessons: 1 },
-}
 
 type Call = { method: string; path: string; body: string }
 
@@ -40,7 +36,8 @@ function setup(path: string, handler: (call: Call) => Response, signedIn = false
   return calls
 }
 
-const home = (call: Call) => (call.path === '/config' ? json(config) : json({}))
+// The dashboard heading renders in every state, so empty answers are enough to land on it.
+const home = () => json({})
 
 beforeEach(() => localStorage.clear())
 afterEach(() => vi.unstubAllEnvs())
@@ -83,12 +80,12 @@ describe('login', () => {
 
   it('signs in with dev login and goes to the dashboard', async () => {
     const calls = setup('/login', (call) =>
-      call.path === '/auth/dev-login' ? json(tokens) : home(call),
+      call.path === '/auth/dev-login' ? json(tokens) : home(),
     )
 
     await userEvent.click(await screen.findByRole('button', { name: 'dev login' }))
 
-    expect(await screen.findByText(/50 xp per lesson/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'today' })).toBeInTheDocument()
     expect(calls.find((c) => c.path === '/auth/dev-login')!.method).toBe('POST')
     expect(localStorage.getItem(refreshTokenKey)).toBe('refresh-1')
   })
@@ -112,17 +109,17 @@ describe('login', () => {
   it('redirects a signed-in learner away from the login page', async () => {
     setup('/login', home, true)
 
-    expect(await screen.findByText(/50 xp per lesson/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'today' })).toBeInTheDocument()
   })
 })
 
 describe('auth callback', () => {
   it('exchanges the one-time code once, stores the session and goes home', async () => {
     const calls = setup('/auth/callback?code=abc.def', (call) =>
-      call.path === '/auth/oauth/exchange' ? json(tokens) : home(call),
+      call.path === '/auth/oauth/exchange' ? json(tokens) : home(),
     )
 
-    expect(await screen.findByText(/50 xp per lesson/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'today' })).toBeInTheDocument()
     const exchanges = calls.filter((c) => c.path === '/auth/oauth/exchange')
     expect(exchanges).toHaveLength(1)
     expect(JSON.parse(exchanges[0].body)).toEqual({ code: 'abc.def' })
@@ -131,10 +128,10 @@ describe('auth callback', () => {
 
   it('verifies the magic-link token from the emailed link', async () => {
     const calls = setup('/auth/verify?token=tok', (call) =>
-      call.path === '/auth/magic-link/verify' ? json(tokens) : home(call),
+      call.path === '/auth/magic-link/verify' ? json(tokens) : home(),
     )
 
-    expect(await screen.findByText(/50 xp per lesson/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'today' })).toBeInTheDocument()
     const call = calls.find((c) => c.path === '/auth/magic-link/verify')!
     expect(JSON.parse(call.body)).toEqual({ token: 'tok' })
   })
@@ -177,7 +174,7 @@ describe('device', () => {
     const calls = setup(
       '/device',
       (call) =>
-        call.path === '/auth/device/approve' ? new Response(null, { status: 204 }) : home(call),
+        call.path === '/auth/device/approve' ? new Response(null, { status: 204 }) : home(),
       true,
     )
 
@@ -199,7 +196,7 @@ describe('device', () => {
     setup(
       '/device',
       (call) =>
-        call.path === '/auth/device/approve' ? json({ error: 'invalid_grant' }, 404) : home(call),
+        call.path === '/auth/device/approve' ? json({ error: 'invalid_grant' }, 404) : home(),
       true,
     )
 
