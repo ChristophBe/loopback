@@ -106,6 +106,8 @@ func TestProgressEndpointsNotImplemented(t *testing.T) {
 	}{
 		{nethttp.MethodPost, "/api/v1/lessons/1/completions", `{"passed":true,"tests":[{"name":"TestX","status":"pass"}]}`},
 		{nethttp.MethodPost, "/api/v1/exercises/1/attempts", `{"answers":{}}`},
+		{nethttp.MethodGet, "/api/v1/me/stats", ""},
+		{nethttp.MethodGet, "/api/v1/me/xp-events", ""},
 	}
 	srv, token := newServerWithToken()
 	for _, tt := range tests {
@@ -125,7 +127,7 @@ func TestProgressEndpointsNotImplemented(t *testing.T) {
 }
 
 func TestProgressEndpointsRequireToken(t *testing.T) {
-	for _, path := range []string{"/api/v1/me", "/api/v1/me/progress"} {
+	for _, path := range []string{"/api/v1/me", "/api/v1/me/progress", "/api/v1/me/stats", "/api/v1/me/xp-events"} {
 		rec := httptest.NewRecorder()
 		newServer().ServeHTTP(rec, httptest.NewRequest(nethttp.MethodGet, path, nil))
 		if rec.Code != nethttp.StatusUnauthorized {
