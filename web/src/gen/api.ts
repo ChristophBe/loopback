@@ -204,6 +204,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return the gamification stats of the signed-in learner.
+         * @description Returns XP, level, XP toward the next level, the streak and the daily goal state.
+         */
+        get: operations["getMyStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/xp-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the XP ledger of the signed-in learner.
+         * @description Returns the XP ledger entries, newest first.
+         */
+        get: operations["listMyXpEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/magic-link": {
         parameters: {
             query?: never;
@@ -509,6 +549,30 @@ export interface components {
             completedLessons: number;
             totalLessons: number;
         };
+        Stats: {
+            /** @description Total XP. */
+            xp: number;
+            level: number;
+            /** @description XP earned toward the next level. */
+            xpIntoLevel: number;
+            /** @description XP that one level needs. */
+            xpForNextLevel: number;
+            streakDays: number;
+            dailyGoal: components["schemas"]["DailyGoal"];
+        };
+        DailyGoal: {
+            /** @description Lessons completed today. */
+            done: number;
+            /** @description Lessons per day that reach the goal. */
+            target: number;
+        };
+        XpEvent: {
+            id: number;
+            lessonId: number;
+            xp: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
         CheckResult: components["schemas"]["check-result.schema"];
         /** Check result */
         "check-result.schema": {
@@ -803,6 +867,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Progress"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    getMyStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stats. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stats"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    listMyXpEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ledger entries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XpEvent"][];
                 };
             };
             401: components["responses"]["Error"];

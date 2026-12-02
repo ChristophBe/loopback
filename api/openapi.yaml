@@ -238,6 +238,38 @@ paths:
                 $ref: "#/components/schemas/Progress"
         "401":
           $ref: "#/components/responses/Error"
+  /me/stats:
+    get:
+      operationId: getMyStats
+      summary: Return the gamification stats of the signed-in learner.
+      description: Returns XP, level, XP toward the next level, the streak and the daily goal state.
+      tags: [gamification]
+      responses:
+        "200":
+          description: The stats.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+        "401":
+          $ref: "#/components/responses/Error"
+  /me/xp-events:
+    get:
+      operationId: listMyXpEvents
+      summary: List the XP ledger of the signed-in learner.
+      description: Returns the XP ledger entries, newest first.
+      tags: [gamification]
+      responses:
+        "200":
+          description: The ledger entries.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/XpEvent"
+        "401":
+          $ref: "#/components/responses/Error"
   /auth/magic-link:
     post:
       operationId: requestMagicLink
@@ -775,5 +807,55 @@ components:
         totalLessons:
           type: integer
           minimum: 0
+    Stats:
+      type: object
+      required: [xp, level, xpIntoLevel, xpForNextLevel, streakDays, dailyGoal]
+      properties:
+        xp:
+          type: integer
+          minimum: 0
+          description: Total XP.
+        level:
+          type: integer
+          minimum: 1
+        xpIntoLevel:
+          type: integer
+          minimum: 0
+          description: XP earned toward the next level.
+        xpForNextLevel:
+          type: integer
+          minimum: 1
+          description: XP that one level needs.
+        streakDays:
+          type: integer
+          minimum: 0
+        dailyGoal:
+          $ref: "#/components/schemas/DailyGoal"
+    DailyGoal:
+      type: object
+      required: [done, target]
+      properties:
+        done:
+          type: integer
+          minimum: 0
+          description: Lessons completed today.
+        target:
+          type: integer
+          minimum: 1
+          description: Lessons per day that reach the goal.
+    XpEvent:
+      type: object
+      required: [id, lessonId, xp, createdAt]
+      properties:
+        id:
+          type: integer
+        lessonId:
+          type: integer
+        xp:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
     CheckResult:
       $ref: "schemas/check-result.schema.json"
