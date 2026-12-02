@@ -102,8 +102,6 @@ func TestProgressEndpointsNotImplemented(t *testing.T) {
 	}{
 		{nethttp.MethodPost, "/api/v1/lessons/1/completions", `{"passed":true,"tests":[{"name":"TestX","status":"pass"}]}`},
 		{nethttp.MethodPost, "/api/v1/exercises/1/attempts", `{"answers":{}}`},
-		{nethttp.MethodGet, "/api/v1/me", ""},
-		{nethttp.MethodGet, "/api/v1/me/progress", ""},
 	}
 	srv, token := newServerWithToken()
 	for _, tt := range tests {
