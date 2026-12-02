@@ -7,7 +7,7 @@ type Card = FlashcardExercise['cards'][number]
 
 /** Reads the cards from the payload of a flashcard set, or undefined when it is malformed. */
 export function readCards(payload: components['schemas']['Exercise']['payload']) {
-  const { cards } = payload
+  const cards = payload?.cards
   const valid =
     Array.isArray(cards) &&
     cards.length > 0 &&
@@ -18,13 +18,13 @@ export function readCards(payload: components['schemas']['Exercise']['payload'])
 /** One card at a time: reveal the answer, then mark the card known or not known. */
 export function FlashcardView({ set }: { set: components['schemas']['Exercise'] }) {
   const all = readCards(set.payload)
-  // The deck of the current round: all cards first, then only the not-known ones.
-  const [deck, setDeck] = useState(all)
+  // The repeat round holds only the not-known cards; the first round uses all of them.
+  const [repeat, setRepeat] = useState<Card[]>()
   const [index, setIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
   const [missed, setMissed] = useState<Card[]>([])
 
-  if (!all || !deck) {
+  if (!all) {
     return (
       <>
         <p className="lb-label">practice · flashcard</p>
@@ -34,9 +34,10 @@ export function FlashcardView({ set }: { set: components['schemas']['Exercise'] 
     )
   }
 
+  const deck = repeat ?? all
   const done = index >= deck.length
-  const start = (next: Card[]) => {
-    setDeck(next)
+  const start = (next?: Card[]) => {
+    setRepeat(next)
     setIndex(0)
     setRevealed(false)
     setMissed([])
@@ -71,7 +72,7 @@ export function FlashcardView({ set }: { set: components['schemas']['Exercise'] 
                 repeat not known
               </button>
             )}
-            <button type="button" className="lb-btn" onClick={() => start(all)}>
+            <button type="button" className="lb-btn" onClick={() => start()}>
               start over
             </button>
           </div>

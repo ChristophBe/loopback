@@ -33,7 +33,7 @@ function SetView({ type, retry }: { type: SetType; retry: () => void }) {
       ) : !sets ? (
         <p>$ loading</p>
       ) : set && type === 'flashcard' ? (
-        <FlashcardView set={set} />
+        <FlashcardView key={set.id} set={set} />
       ) : set ? (
         type === 'quiz' ? (
           <QuizView key={set.id} title={set.title} payload={set.payload} />
