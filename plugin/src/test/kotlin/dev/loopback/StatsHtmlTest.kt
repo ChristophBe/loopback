@@ -28,6 +28,7 @@ class StatsHtmlTest {
         assertEquals(0, StatsHtml.filledSegments(stats(0, 100)))
         assertEquals(20, StatsHtml.filledSegments(stats(500, 500)))
         assertEquals(0, StatsHtml.filledSegments(stats(5, 0)))
+        assertEquals(19, StatsHtml.filledSegments(stats(99, 100)))
         val body = StatsHtml.body(stats(40, 100))
         assertEquals(8, Regex("class=\"on\"").findAll(body).count())
         assertEquals(12, Regex("class=\"off\"").findAll(body).count())
@@ -47,6 +48,11 @@ class StatsHtmlTest {
     @Test
     fun `marks a reached daily goal`() {
         assertTrue("✓ daily goal 2 / 2" in StatsHtml.body(stats(done = 2)))
+    }
+
+    @Test
+    fun `no checkmark for a zero target`() {
+        assertFalse("✓" in StatsHtml.body(stats(done = 0, target = 0)))
     }
 
     @Test

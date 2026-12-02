@@ -5,6 +5,7 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.ui.JBColor
 import com.intellij.util.ui.HTMLEditorKitBuilder
+import dev.loopback.api.model.Stats
 import java.awt.BorderLayout
 import javax.swing.JEditorPane
 import javax.swing.JPanel
@@ -26,6 +27,7 @@ class StatsPanel(
 
     /** Bumped per request so a slow, older answer never overwrites a newer one. */
     private var generation = 0
+    private val lock = Any()
 
     init {
         add(pane, BorderLayout.CENTER)
@@ -39,24 +41,21 @@ class StatsPanel(
 
     /** Fetches the stats in the background and shows them; safe to call from any thread. */
     fun refresh() {
-        val mine = synchronized(this) { ++generation }
+        val mine = synchronized(lock) { ++generation }
         ApplicationManager.getApplication().executeOnPooledThread {
             val result =
                 try {
-                    fetch()
+                    content().getMyStats()
                 } catch (
                     @Suppress("TooGenericExceptionCaught") e: RuntimeException,
                 ) {
                     ContentResult.ServerError(0, e.message ?: "could not load stats")
                 }
-            val show = synchronized(this) { mine == generation }
-            if (show) show(result)
+            synchronized(lock) { if (mine == generation) show(result) }
         }
     }
 
-    private fun fetch(): ContentResult<dev.loopback.api.model.Stats> = content().getMyStats()
-
-    private fun show(result: ContentResult<dev.loopback.api.model.Stats>) {
+    private fun show(result: ContentResult<Stats>) {
         view =
             when (result) {
                 is ContentResult.Success -> { dark -> StatsHtml.render(result.value, dark) }
