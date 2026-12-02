@@ -147,6 +147,7 @@ Design rules that keep this working:
 - **Production images:** the `backend` Dockerfile is multi-stage and produces a static binary. The `web` Dockerfile builds the SPA and serves it with a static server. The Compose file uses the dev stages by default and `docker compose --profile prod` builds the production stages, which tests that the images start.
 - **Client-only work:** `docker compose --profile mock up web mock` runs Prism from `openapi.yaml` instead of the backend, so the web app can be built against a spec before the backend exists.
 - **Reset:** `make reset` removes the database volume and re-runs migrations and import.
+- **Metrics:** `make report` runs the queries in `backend/reports/` against the stack's database (start it with `make up`) and prints completions per day and per lesson, sign-ins per day and the learners with a streak of 2 or more days. The queries select counts only, never email addresses.
 - **Code generation:** `make gen` runs in a `tools` container image that pins `oapi-codegen`, `ent`, `atlas`, `openapi-generator` and `openapi-typescript`, so every developer and CI produce identical output.
 
 ## Cross-cutting
