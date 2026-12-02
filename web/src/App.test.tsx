@@ -1,29 +1,128 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 
 import { App } from './App'
-import { createApi } from './api'
+import { AuthProvider, refreshTokenKey } from './auth'
 
-function apiReturning(response: Response) {
-  return createApi('http://localhost/api/v1', () => Promise.resolve(response))
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+const config = {
+  version: 'test',
+  gamification: { xpPerLesson: 50, levelXp: [500, 600], dailyGoalLessons: 1 },
+}
+const tokens = (n: number) => ({
+  accessToken: `access-${n}`,
+  refreshToken: `refresh-${n}`,
+  expiresIn: 900,
+})
+
+type Call = { path: string; auth: string | null; zone: string | null }
+
+function setup(path: string, handler: (call: Call, body: string) => Response) {
+  const calls: Call[] = []
+  const fetchImpl = async (input: RequestInfo | URL) => {
+    const request = input as Request
+    const call = {
+      path: new URL(request.url).pathname,
+      auth: request.headers.get('Authorization'),
+      zone: request.headers.get('X-Time-Zone'),
+    }
+    calls.push(call)
+    return handler(call, await request.text())
+  }
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider baseUrl="http://localhost/api/v1" fetchImpl={fetchImpl as typeof fetch}>
+        <App />
+      </AuthProvider>
+    </MemoryRouter>,
+  )
+  return calls
 }
 
-describe('App', () => {
-  it('shows the gamification rules from the API', async () => {
-    const body = {
-      version: 'test',
-      gamification: { xpPerLesson: 50, levelXp: [500, 600], dailyGoalLessons: 1 },
-    }
-    const response = new Response(JSON.stringify(body), {
-      headers: { 'Content-Type': 'application/json' },
-    })
+beforeEach(() => localStorage.clear())
 
-    render(<App api={apiReturning(response)} />)
+describe('routes', () => {
+  it('redirects a protected route to the login page when signed out', async () => {
+    const calls = setup('/profile', () => json({}))
+
+    expect(await screen.findByRole('heading', { name: 'login' })).toBeInTheDocument()
+    expect(calls).toHaveLength(0)
+  })
+
+  it('shows a not-found page for an unknown path', async () => {
+    setup('/nope', () => json({}))
+
+    expect(await screen.findByRole('heading', { name: 'not found' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['/login', 'login'],
+    ['/auth/callback', 'auth callback'],
+  ])('shows %s without a session', async (path, title) => {
+    setup(path, () => json({}))
+
+    expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument()
+  })
+})
+
+describe('auth', () => {
+  it('exchanges the stored refresh token and sends bearer and time zone', async () => {
+    localStorage.setItem(refreshTokenKey, 'refresh-0')
+    const calls = setup('/', ({ path }) =>
+      path.endsWith('/auth/refresh') ? json(tokens(1)) : json(config),
+    )
 
     expect(await screen.findByText(/50 xp per lesson/)).toBeInTheDocument()
+    expect(localStorage.getItem(refreshTokenKey)).toBe('refresh-1')
+    const get = calls.find((c) => c.path.endsWith('/config'))!
+    expect(get.auth).toBe('Bearer access-1')
+    expect(get.zone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone)
+  })
+
+  it('refreshes on a 401 and repeats the request with the new token', async () => {
+    localStorage.setItem(refreshTokenKey, 'refresh-0')
+    const calls = setup('/', ({ path, auth }) => {
+      if (path.endsWith('/auth/refresh'))
+        return json(tokens(calls.filter((c) => c.path.endsWith('/auth/refresh')).length))
+      return auth === 'Bearer access-2' ? json(config) : json({ error: 'unauthorized' }, 401)
+    })
+
+    expect(await screen.findByText(/50 xp per lesson/)).toBeInTheDocument()
+    expect(localStorage.getItem(refreshTokenKey)).toBe('refresh-2')
+    expect(calls.filter((c) => c.path.endsWith('/config'))).toHaveLength(2)
+  })
+
+  it('signs out and redirects when the refresh fails', async () => {
+    localStorage.setItem(refreshTokenKey, 'refresh-0')
+    setup('/', () => json({ error: 'invalid_grant' }, 401))
+
+    expect(await screen.findByRole('heading', { name: 'login' })).toBeInTheDocument()
+    await waitFor(() => expect(localStorage.getItem(refreshTokenKey)).toBeNull())
+  })
+
+  it('signs out when a 401 cannot be refreshed', async () => {
+    localStorage.setItem(refreshTokenKey, 'refresh-0')
+    let refreshed = false
+    setup('/', ({ path }) => {
+      if (path.endsWith('/auth/refresh')) {
+        const ok = !refreshed
+        refreshed = true
+        return ok ? json(tokens(1)) : json({ error: 'invalid_grant' }, 401)
+      }
+      return json({ error: 'unauthorized' }, 401)
+    })
+
+    expect(await screen.findByRole('heading', { name: 'login' })).toBeInTheDocument()
+    expect(localStorage.getItem(refreshTokenKey)).toBeNull()
   })
 
   it('shows a failure when the API is not reachable', async () => {
-    render(<App api={apiReturning(new Response('nope', { status: 500 }))} />)
+    localStorage.setItem(refreshTokenKey, 'refresh-0')
+    setup('/', ({ path }) =>
+      path.endsWith('/auth/refresh') ? json(tokens(1)) : new Response('nope', { status: 500 }),
+    )
 
     expect(await screen.findByText(/✗ fail/)).toBeInTheDocument()
   })

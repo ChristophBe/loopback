@@ -2,6 +2,47 @@ import createClient from 'openapi-fetch'
 
 import type { paths } from './gen/api'
 
-export function createApi(baseUrl = '/api/v1', fetch?: typeof globalThis.fetch) {
+export type Session = {
+  getAccessToken: () => string | undefined
+  refresh: () => Promise<boolean>
+}
+
+const refreshPath = '/auth/refresh'
+
+/**
+ * The one place that talks to the generated client. Every request carries the
+ * X-Time-Zone header. With a session it also sends the bearer token and, on a
+ * 401, refreshes the tokens and repeats the request once.
+ */
+export function createApi(
+  baseUrl = '/api/v1',
+  fetchImpl?: typeof globalThis.fetch,
+  session?: Session,
+) {
+  const send = (request: Request) => (fetchImpl ?? globalThis.fetch)(request)
+
+  const fetch = async (request: Request) => {
+    const retry = request.clone()
+    request.headers.set('X-Time-Zone', Intl.DateTimeFormat().resolvedOptions().timeZone)
+    const token = session?.getAccessToken()
+    if (token) request.headers.set('Authorization', `Bearer ${token}`)
+
+    const response = await send(request)
+    if (
+      response.status !== 401 ||
+      !session ||
+      new URL(request.url).pathname.endsWith(refreshPath)
+    ) {
+      return response
+    }
+    if (!(await session.refresh())) return response
+
+    retry.headers.set('X-Time-Zone', request.headers.get('X-Time-Zone')!)
+    retry.headers.set('Authorization', `Bearer ${session.getAccessToken()}`)
+    return send(retry)
+  }
+
   return createClient<paths>({ baseUrl, fetch })
 }
+
+export type Api = ReturnType<typeof createApi>
