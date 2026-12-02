@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 import { ComponentsPage } from './ComponentsPage'
 
@@ -37,5 +38,15 @@ describe('ComponentsPage', () => {
     expect(screen.getByLabelText('answer')).toBeInTheDocument()
     expect(screen.getByText(/✗ fail TestParseSimpleString/)).toBeInTheDocument()
     expect(screen.getByText(/! hint/)).toBeInTheDocument()
+  })
+
+  it('toggles lines in the selectable code block demo', async () => {
+    render(<ComponentsPage />)
+    const demo = screen.getByLabelText('selectable lines')
+    const first = demo.querySelector('button') as HTMLElement
+
+    expect(first).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(first)
+    expect(first).toHaveAttribute('aria-pressed', 'true')
   })
 })
