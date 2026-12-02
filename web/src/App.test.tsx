@@ -102,6 +102,14 @@ describe('auth', () => {
     await waitFor(() => expect(localStorage.getItem(refreshTokenKey)).toBeNull())
   })
 
+  it('keeps the refresh token when the API fails during the refresh', async () => {
+    localStorage.setItem(refreshTokenKey, 'refresh-0')
+    setup('/', () => new Response('down', { status: 503 }))
+
+    expect(await screen.findByRole('heading', { name: 'login' })).toBeInTheDocument()
+    expect(localStorage.getItem(refreshTokenKey)).toBe('refresh-0')
+  })
+
   it('signs out when a 401 cannot be refreshed', async () => {
     localStorage.setItem(refreshTokenKey, 'refresh-0')
     let refreshed = false

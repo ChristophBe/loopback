@@ -108,17 +108,23 @@ export function AuthProvider({
           return false
         }
         try {
-          const { data } = await createApi(baseUrl, fetchImpl).POST('/auth/refresh', {
+          const { data, response } = await createApi(baseUrl, fetchImpl).POST('/auth/refresh', {
             body: { refreshToken },
           })
           if (data) {
             signIn(data)
             return true
           }
+          // Only a rejected token ends the session for good.
+          if (response.status === 400 || response.status === 401) {
+            signOut()
+            return false
+          }
         } catch {
-          // Treated like a rejected token below.
+          // Offline: keep the token for the next visit.
         }
-        signOut()
+        session.setAccessToken(undefined)
+        setStatus('signedOut')
         return false
       })(),
     )

@@ -31,6 +31,7 @@ export function createApi(
   const fetch = async (request: Request) => {
     // The body can be sent once, so keep a copy for the repeat after a refresh.
     const retry = session ? request.clone() : undefined
+    const sent = session?.getAccessToken()
     const response = await send(prepare(request))
     if (
       !session ||
@@ -40,7 +41,8 @@ export function createApi(
     ) {
       return response
     }
-    if (!(await session.refresh())) return response
+    // Another request may have refreshed the tokens while this one was in flight.
+    if (session.getAccessToken() === sent && !(await session.refresh())) return response
     return send(prepare(retry))
   }
 
