@@ -1,7 +1,9 @@
 const XP_SEGMENTS = 20
 
-function XpBar({ level, xp, target, streak, done }: Record<string, number | boolean>) {
-  const on = Math.round((Number(xp) / Number(target)) * XP_SEGMENTS)
+type XpBarProps = { level: number; xp: number; target: number; streak: number; done: boolean }
+
+function XpBar({ level, xp, target, streak, done }: XpBarProps) {
+  const on = Math.round((xp / target) * XP_SEGMENTS)
   return (
     <div className="lb-xp">
       <span className="lb-label">level {level}</span>
