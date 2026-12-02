@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { useAuth } from '../auth'
-import { authErrorMessage, errorCode } from './authErrors'
+import { authErrorMessage, errorCode, unreachable } from './authErrors'
 
 type Result = { kind: 'approved' } | { kind: 'error'; text: string }
 
@@ -30,7 +30,7 @@ export function Device() {
           text: response.status === 404 ? notFound : authErrorMessage(errorCode(error)),
         })
     } catch {
-      setResult({ kind: 'error', text: authErrorMessage(undefined) })
+      setResult({ kind: 'error', text: unreachable })
     } finally {
       setBusy(false)
     }

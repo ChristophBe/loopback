@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { Navigate, useLocation, type Location } from 'react-router'
 
 import { apiBaseUrl } from '../api'
 import { useAuth, type Tokens } from '../auth'
-import { authErrorMessage, errorCode } from './authErrors'
+import { authErrorMessage, errorCode, unreachable } from './authErrors'
 
 const providers = ['github', 'google']
 
@@ -14,7 +14,7 @@ type DevLoginClient = {
 
 type Notice = { kind: 'sent' | 'error'; text: string }
 
-const unreachable: Notice = { kind: 'error', text: `✗ fail: ${authErrorMessage(undefined)}` }
+const unreachableNotice: Notice = { kind: 'error', text: `✗ fail: ${unreachable}` }
 
 export function Login() {
   const { status, api, signIn } = useAuth()
@@ -27,8 +27,8 @@ export function Login() {
   const [devLogin, setDevLogin] = useState(import.meta.env.DEV)
 
   if (status === 'signedIn') {
-    const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname
-    return <Navigate to={from ?? '/'} replace />
+    const from = (location.state as { from?: Location } | null)?.from
+    return <Navigate to={from ? from.pathname + from.search : '/'} replace />
   }
 
   async function requestLink(event: FormEvent) {
@@ -43,7 +43,7 @@ export function Login() {
           : { kind: 'error', text: `✗ fail: ${authErrorMessage(errorCode(error))}` },
       )
     } catch {
-      setNotice(unreachable)
+      setNotice(unreachableNotice)
     } finally {
       setBusy(false)
     }
@@ -56,9 +56,9 @@ export function Login() {
       const { data, response } = await (api as unknown as DevLoginClient).POST('/auth/dev-login')
       if (data) signIn(data)
       else if (response.status === 404) setDevLogin(false)
-      else setNotice(unreachable)
+      else setNotice({ kind: 'error', text: `✗ fail: ${authErrorMessage(undefined)}` })
     } catch {
-      setNotice(unreachable)
+      setNotice(unreachableNotice)
     } finally {
       setBusy(false)
     }

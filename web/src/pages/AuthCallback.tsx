@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 
 import { useAuth } from '../auth'
-import { authErrorMessage, errorCode } from './authErrors'
+import { authErrorMessage, errorCode, unreachable } from './authErrors'
 
 /**
  * Finishes a sign-in. The OAuth redirect brings `code` (or `error`), the emailed
@@ -29,7 +29,7 @@ export function AuthCallback() {
         if (data) signIn(data)
         else setFailure(authErrorMessage(errorCode(error)))
       } catch {
-        setFailure(authErrorMessage(undefined))
+        setFailure(unreachable)
       }
     })()
   }, [api, signIn, code, token, errorParam])
