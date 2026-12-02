@@ -294,19 +294,8 @@
 }
 
 .lb-code__src {
+  min-height: 1lh;
   white-space: pre;
-}
-
-.lb-code__line--flag {
-  background: var(--lb-fail-subtle);
-}
-
-.lb-code__line--flag .lb-code__no {
-  color: var(--lb-fail);
-}
-
-.lb-code__line--flag .lb-code__no::before {
-  content: '✗ ';
 }
 
 .lb-code__line--selectable {
@@ -337,6 +326,30 @@
 
 .lb-code__line--selected .lb-code__no::before {
   content: '> ';
+}
+
+.lb-code__line--flag.lb-code__line--selected {
+  background: var(--lb-fail-subtle);
+}
+
+.lb-code__line--flag.lb-code__line--selected .lb-code__no {
+  color: var(--lb-fail);
+}
+
+.lb-code__line--flag.lb-code__line--selected .lb-code__no::before {
+  content: '✗> ';
+}
+
+.lb-code__line--flag {
+  background: var(--lb-fail-subtle);
+}
+
+.lb-code__line--flag .lb-code__no {
+  color: var(--lb-fail);
+}
+
+.lb-code__line--flag .lb-code__no::before {
+  content: '✗ ';
 }
 
 .lb-code__note {
