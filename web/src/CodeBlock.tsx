@@ -60,6 +60,7 @@ export function CodeBlock({
                   <button
                     type="button"
                     className={className}
+                    aria-label={`line ${no}`}
                     aria-pressed={on}
                     onClick={() => onToggle?.(no)}
                   >

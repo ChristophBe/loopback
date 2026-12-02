@@ -6,7 +6,7 @@ import type { components } from '../gen/api'
 
 type Course = components['schemas']['Course']
 type Exercise = components['schemas']['Exercise']
-type SetType = 'quiz' | 'flashcard'
+type SetType = 'quiz' | 'flashcard' | 'review'
 
 type State =
   | { status: 'loading' }

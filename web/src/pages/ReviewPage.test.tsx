@@ -1,0 +1,93 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+
+import { App } from '../App'
+import { AuthProvider, refreshTokenKey } from '../auth'
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+const review = {
+  id: 40,
+  courseId: 7,
+  slug: 'leaky-handler',
+  type: 'review',
+  title: 'leaky handler',
+  payload: {
+    id: 'leaky-handler',
+    type: 'review',
+    code: { language: 'go', source: 'a := 1\nb := 2\nc := 3\n' },
+    flaggedLines: [
+      { line: 2, note: 'b leaks' },
+      { line: 3, note: 'c leaks' },
+    ],
+  },
+}
+
+function setup(path: string, { failing = false, list = [review] } = {}) {
+  localStorage.setItem(refreshTokenKey, 'r')
+  const requests: URL[] = []
+  const fetchImpl = async (input: RequestInfo | URL) => {
+    const url = new URL((input as Request).url)
+    if (url.pathname.endsWith('/auth/refresh')) {
+      return json({ accessToken: 'a', refreshToken: 'r2', expiresIn: 900 })
+    }
+    requests.push(url)
+    if (failing) return json({ error: 'internal' }, 500)
+    if (url.pathname.endsWith('/exercises')) return json(list)
+    return json({}, 404)
+  }
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider baseUrl="http://localhost/api/v1" fetchImpl={fetchImpl as typeof fetch}>
+        <App />
+      </AuthProvider>
+    </MemoryRouter>,
+  )
+  return requests
+}
+
+beforeEach(() => localStorage.clear())
+
+describe('review page', () => {
+  it('loads the review from the exercise list and shows its code', async () => {
+    const requests = setup('/review/40')
+
+    expect(await screen.findByRole('heading', { name: 'leaky handler' })).toBeInTheDocument()
+    expect(requests[0].searchParams.get('type')).toBe('review')
+    expect(screen.getAllByRole('button', { name: /^line \d$/ })).toHaveLength(3)
+    expect(screen.getByRole('button', { name: 'line 2' })).toHaveTextContent('b := 2')
+  })
+
+  it('toggles lines on and off', async () => {
+    setup('/review/40')
+    const line = await screen.findByRole('button', { name: 'line 2' })
+
+    await userEvent.click(line)
+    expect(line).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(line)
+    expect(line).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('locks the lines after submit', async () => {
+    setup('/review/40')
+    await userEvent.click(await screen.findByRole('button', { name: 'line 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'submit' }))
+
+    expect(screen.getByText('✓ submitted')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'submit' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'line 1' })).toBeNull()
+  })
+
+  it.each(['/review/99', '/review/abc'])('says so when %s does not exist', async (path) => {
+    setup(path)
+    expect(await screen.findByRole('heading', { name: 'review not found' })).toBeInTheDocument()
+  })
+
+  it('offers a retry when the API fails', async () => {
+    setup('/review/40', { failing: true })
+    expect(await screen.findByText('✗ fail: could not reach the API')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'retry' })).toBeInTheDocument()
+  })
+})
