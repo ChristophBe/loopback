@@ -10,7 +10,10 @@ object StatsHtml {
     /** Segments filled for the share of XP earned in the level: round(xp / next-level xp * 20). */
     fun filledSegments(stats: Stats): Int {
         if (stats.xpForNextLevel <= 0) return 0
-        return (stats.xpIntoLevel.toDouble() / stats.xpForNextLevel * SEGMENTS).roundToInt().coerceIn(0, SEGMENTS)
+        val rounded = (stats.xpIntoLevel.toDouble() / stats.xpForNextLevel * SEGMENTS).roundToInt()
+        // Only a finished level fills every segment.
+        val most = if (stats.xpIntoLevel < stats.xpForNextLevel) SEGMENTS - 1 else SEGMENTS
+        return rounded.coerceIn(0, most)
     }
 
     fun render(
@@ -28,7 +31,7 @@ object StatsHtml {
         val on = filledSegments(stats)
         val cells = (0 until SEGMENTS).joinToString("") { "<td class=\"${if (it < on) "on" else "off"}\">&nbsp;</td>" }
         val goal = stats.dailyGoal
-        val goalMark = if (goal.done >= goal.target) "✓ " else ""
+        val goalMark = if (goal.target > 0 && goal.done >= goal.target) "✓ " else ""
         return "<div class=\"label\">level ${stats.level}</div>" +
             "<table class=\"bar\" cellspacing=\"2\" cellpadding=\"0\"><tr>$cells</tr></table>" +
             "<div>${stats.xpIntoLevel} / ${stats.xpForNextLevel} xp · ${stats.xp} total</div>" +
