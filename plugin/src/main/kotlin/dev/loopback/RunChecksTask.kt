@@ -32,8 +32,7 @@ class RunChecksTask(
         ApplicationManager.getApplication().executeOnPooledThread {
             val outcome =
                 try {
-                    val tokens = StoredTokenProvider(PasswordSafeTokenStore(), AuthClient(baseUrl))
-                    CompletionReporter(CompletionClient(baseUrl, tokens)).report(lesson.id, result)
+                    CompletionReporting.create(project, baseUrl).report(lesson.id, result)
                 } catch (
                     @Suppress("TooGenericExceptionCaught") e: RuntimeException,
                 ) {
@@ -54,6 +53,10 @@ class RunChecksTask(
             is ReportOutcome.Reported -> notify("Lesson complete.", NotificationType.INFORMATION)
             is ReportOutcome.EarlierLessonUnfinished ->
                 notify("Finish the earlier lesson first (${outcome.message}).", NotificationType.WARNING)
+            is ReportOutcome.Offline ->
+                notify("Offline: the result is sent when the server is reachable.", NotificationType.INFORMATION)
+            is ReportOutcome.LessonNotFound ->
+                notify("The checks passed but the lesson is unknown: ${outcome.message}", NotificationType.WARNING)
             is ReportOutcome.Failed ->
                 notify("The checks passed but could not be reported: ${outcome.message}", NotificationType.WARNING)
             ReportOutcome.SignInRequired -> {
