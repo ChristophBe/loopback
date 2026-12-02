@@ -2,6 +2,7 @@
 package gamification
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"slices"
@@ -25,7 +26,9 @@ func Load(path string) (Rules, error) {
 		return Rules{}, fmt.Errorf("read rules: %w", err)
 	}
 	var r Rules
-	if err := yaml.Unmarshal(data, &r); err != nil {
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(&r); err != nil {
 		return Rules{}, fmt.Errorf("parse rules: %w", err)
 	}
 	if r.XpPerLesson < 1 || r.DailyGoalLessons < 1 || len(r.LevelXp) == 0 ||
@@ -40,6 +43,9 @@ func Load(path string) (Rules, error) {
 // A negative total counts as zero.
 func (r Rules) Progress(totalXP int) (level, xpIntoLevel, xpForLevel int) {
 	level = 1
+	if len(r.LevelXp) == 0 {
+		return level, 0, 0
+	}
 	remaining := max(totalXP, 0)
 	for _, need := range r.LevelXp[:len(r.LevelXp)-1] {
 		if remaining < need {

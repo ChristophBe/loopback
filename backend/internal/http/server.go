@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/labstack/echo/v4"
@@ -70,7 +71,7 @@ func (s *Server) GetConfig(context.Context, gen.GetConfigRequestObject) (gen.Get
 		Version: s.version,
 		Gamification: gen.GamificationRules{
 			XpPerLesson:      s.rules.XpPerLesson,
-			LevelXp:          s.rules.LevelXp,
+			LevelXp:          slices.Clone(s.rules.LevelXp),
 			DailyGoalLessons: s.rules.DailyGoalLessons,
 		},
 	}, nil
