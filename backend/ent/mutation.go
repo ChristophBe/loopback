@@ -20,7 +20,9 @@ import (
 	"github.com/ChristophBe/loopback/backend/ent/lesson"
 	"github.com/ChristophBe/loopback/backend/ent/predicate"
 	"github.com/ChristophBe/loopback/backend/ent/session"
+	"github.com/ChristophBe/loopback/backend/ent/streakday"
 	"github.com/ChristophBe/loopback/backend/ent/user"
+	"github.com/ChristophBe/loopback/backend/ent/xpevent"
 )
 
 const (
@@ -40,7 +42,9 @@ const (
 	TypeIdentity       = "Identity"
 	TypeLesson         = "Lesson"
 	TypeSession        = "Session"
+	TypeStreakDay      = "StreakDay"
 	TypeUser           = "User"
+	TypeXpEvent        = "XpEvent"
 )
 
 // AttemptMutation represents an operation that mutates the Attempt nodes in the graph.
@@ -5247,6 +5251,489 @@ func (m *SessionMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Session edge %s", name)
 }
 
+// StreakDayMutation represents an operation that mutates the StreakDay nodes in the graph.
+type StreakDayMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *int
+	date           *time.Time
+	completions    *int
+	addcompletions *int
+	clearedFields  map[string]struct{}
+	user           *int
+	cleareduser    bool
+	done           bool
+	oldValue       func(context.Context) (*StreakDay, error)
+	predicates     []predicate.StreakDay
+}
+
+var _ ent.Mutation = (*StreakDayMutation)(nil)
+
+// streakdayOption allows management of the mutation configuration using functional options.
+type streakdayOption func(*StreakDayMutation)
+
+// newStreakDayMutation creates new mutation for the StreakDay entity.
+func newStreakDayMutation(c config, op Op, opts ...streakdayOption) *StreakDayMutation {
+	m := &StreakDayMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeStreakDay,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withStreakDayID sets the ID field of the mutation.
+func withStreakDayID(id int) streakdayOption {
+	return func(m *StreakDayMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *StreakDay
+		)
+		m.oldValue = func(ctx context.Context) (*StreakDay, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().StreakDay.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withStreakDay sets the old StreakDay of the mutation.
+func withStreakDay(node *StreakDay) streakdayOption {
+	return func(m *StreakDayMutation) {
+		m.oldValue = func(context.Context) (*StreakDay, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m StreakDayMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m StreakDayMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *StreakDayMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *StreakDayMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().StreakDay.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetDate sets the "date" field.
+func (m *StreakDayMutation) SetDate(t time.Time) {
+	m.date = &t
+}
+
+// Date returns the value of the "date" field in the mutation.
+func (m *StreakDayMutation) Date() (r time.Time, exists bool) {
+	v := m.date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDate returns the old "date" field's value of the StreakDay entity.
+// If the StreakDay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StreakDayMutation) OldDate(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDate: %w", err)
+	}
+	return oldValue.Date, nil
+}
+
+// ResetDate resets all changes to the "date" field.
+func (m *StreakDayMutation) ResetDate() {
+	m.date = nil
+}
+
+// SetCompletions sets the "completions" field.
+func (m *StreakDayMutation) SetCompletions(i int) {
+	m.completions = &i
+	m.addcompletions = nil
+}
+
+// Completions returns the value of the "completions" field in the mutation.
+func (m *StreakDayMutation) Completions() (r int, exists bool) {
+	v := m.completions
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompletions returns the old "completions" field's value of the StreakDay entity.
+// If the StreakDay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StreakDayMutation) OldCompletions(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompletions is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompletions requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompletions: %w", err)
+	}
+	return oldValue.Completions, nil
+}
+
+// AddCompletions adds i to the "completions" field.
+func (m *StreakDayMutation) AddCompletions(i int) {
+	if m.addcompletions != nil {
+		*m.addcompletions += i
+	} else {
+		m.addcompletions = &i
+	}
+}
+
+// AddedCompletions returns the value that was added to the "completions" field in this mutation.
+func (m *StreakDayMutation) AddedCompletions() (r int, exists bool) {
+	v := m.addcompletions
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCompletions resets all changes to the "completions" field.
+func (m *StreakDayMutation) ResetCompletions() {
+	m.completions = nil
+	m.addcompletions = nil
+}
+
+// SetUserID sets the "user" edge to the User entity by id.
+func (m *StreakDayMutation) SetUserID(id int) {
+	m.user = &id
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *StreakDayMutation) ClearUser() {
+	m.cleareduser = true
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *StreakDayMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserID returns the "user" edge ID in the mutation.
+func (m *StreakDayMutation) UserID() (id int, exists bool) {
+	if m.user != nil {
+		return *m.user, true
+	}
+	return
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *StreakDayMutation) UserIDs() (ids []int) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *StreakDayMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// Where appends a list predicates to the StreakDayMutation builder.
+func (m *StreakDayMutation) Where(ps ...predicate.StreakDay) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the StreakDayMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *StreakDayMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.StreakDay, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *StreakDayMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *StreakDayMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (StreakDay).
+func (m *StreakDayMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *StreakDayMutation) Fields() []string {
+	fields := make([]string, 0, 2)
+	if m.date != nil {
+		fields = append(fields, streakday.FieldDate)
+	}
+	if m.completions != nil {
+		fields = append(fields, streakday.FieldCompletions)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *StreakDayMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case streakday.FieldDate:
+		return m.Date()
+	case streakday.FieldCompletions:
+		return m.Completions()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *StreakDayMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case streakday.FieldDate:
+		return m.OldDate(ctx)
+	case streakday.FieldCompletions:
+		return m.OldCompletions(ctx)
+	}
+	return nil, fmt.Errorf("unknown StreakDay field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *StreakDayMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case streakday.FieldDate:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDate(v)
+		return nil
+	case streakday.FieldCompletions:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompletions(v)
+		return nil
+	}
+	return fmt.Errorf("unknown StreakDay field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *StreakDayMutation) AddedFields() []string {
+	var fields []string
+	if m.addcompletions != nil {
+		fields = append(fields, streakday.FieldCompletions)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *StreakDayMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case streakday.FieldCompletions:
+		return m.AddedCompletions()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *StreakDayMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case streakday.FieldCompletions:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCompletions(v)
+		return nil
+	}
+	return fmt.Errorf("unknown StreakDay numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *StreakDayMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *StreakDayMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *StreakDayMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown StreakDay nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *StreakDayMutation) ResetField(name string) error {
+	switch name {
+	case streakday.FieldDate:
+		m.ResetDate()
+		return nil
+	case streakday.FieldCompletions:
+		m.ResetCompletions()
+		return nil
+	}
+	return fmt.Errorf("unknown StreakDay field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *StreakDayMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.user != nil {
+		edges = append(edges, streakday.EdgeUser)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *StreakDayMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case streakday.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *StreakDayMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *StreakDayMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *StreakDayMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.cleareduser {
+		edges = append(edges, streakday.EdgeUser)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *StreakDayMutation) EdgeCleared(name string) bool {
+	switch name {
+	case streakday.EdgeUser:
+		return m.cleareduser
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *StreakDayMutation) ClearEdge(name string) error {
+	switch name {
+	case streakday.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
+	return fmt.Errorf("unknown StreakDay unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *StreakDayMutation) ResetEdge(name string) error {
+	switch name {
+	case streakday.EdgeUser:
+		m.ResetUser()
+		return nil
+	}
+	return fmt.Errorf("unknown StreakDay edge %s", name)
+}
+
 // UserMutation represents an operation that mutates the User nodes in the graph.
 type UserMutation struct {
 	config
@@ -5269,6 +5756,12 @@ type UserMutation struct {
 	attempts           map[int]struct{}
 	removedattempts    map[int]struct{}
 	clearedattempts    bool
+	xp_events          map[int]struct{}
+	removedxp_events   map[int]struct{}
+	clearedxp_events   bool
+	streak_days        map[int]struct{}
+	removedstreak_days map[int]struct{}
+	clearedstreak_days bool
 	done               bool
 	oldValue           func(context.Context) (*User, error)
 	predicates         []predicate.User
@@ -5696,6 +6189,114 @@ func (m *UserMutation) ResetAttempts() {
 	m.removedattempts = nil
 }
 
+// AddXpEventIDs adds the "xp_events" edge to the XpEvent entity by ids.
+func (m *UserMutation) AddXpEventIDs(ids ...int) {
+	if m.xp_events == nil {
+		m.xp_events = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.xp_events[ids[i]] = struct{}{}
+	}
+}
+
+// ClearXpEvents clears the "xp_events" edge to the XpEvent entity.
+func (m *UserMutation) ClearXpEvents() {
+	m.clearedxp_events = true
+}
+
+// XpEventsCleared reports if the "xp_events" edge to the XpEvent entity was cleared.
+func (m *UserMutation) XpEventsCleared() bool {
+	return m.clearedxp_events
+}
+
+// RemoveXpEventIDs removes the "xp_events" edge to the XpEvent entity by IDs.
+func (m *UserMutation) RemoveXpEventIDs(ids ...int) {
+	if m.removedxp_events == nil {
+		m.removedxp_events = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.xp_events, ids[i])
+		m.removedxp_events[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedXpEvents returns the removed IDs of the "xp_events" edge to the XpEvent entity.
+func (m *UserMutation) RemovedXpEventsIDs() (ids []int) {
+	for id := range m.removedxp_events {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// XpEventsIDs returns the "xp_events" edge IDs in the mutation.
+func (m *UserMutation) XpEventsIDs() (ids []int) {
+	for id := range m.xp_events {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetXpEvents resets all changes to the "xp_events" edge.
+func (m *UserMutation) ResetXpEvents() {
+	m.xp_events = nil
+	m.clearedxp_events = false
+	m.removedxp_events = nil
+}
+
+// AddStreakDayIDs adds the "streak_days" edge to the StreakDay entity by ids.
+func (m *UserMutation) AddStreakDayIDs(ids ...int) {
+	if m.streak_days == nil {
+		m.streak_days = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.streak_days[ids[i]] = struct{}{}
+	}
+}
+
+// ClearStreakDays clears the "streak_days" edge to the StreakDay entity.
+func (m *UserMutation) ClearStreakDays() {
+	m.clearedstreak_days = true
+}
+
+// StreakDaysCleared reports if the "streak_days" edge to the StreakDay entity was cleared.
+func (m *UserMutation) StreakDaysCleared() bool {
+	return m.clearedstreak_days
+}
+
+// RemoveStreakDayIDs removes the "streak_days" edge to the StreakDay entity by IDs.
+func (m *UserMutation) RemoveStreakDayIDs(ids ...int) {
+	if m.removedstreak_days == nil {
+		m.removedstreak_days = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.streak_days, ids[i])
+		m.removedstreak_days[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedStreakDays returns the removed IDs of the "streak_days" edge to the StreakDay entity.
+func (m *UserMutation) RemovedStreakDaysIDs() (ids []int) {
+	for id := range m.removedstreak_days {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// StreakDaysIDs returns the "streak_days" edge IDs in the mutation.
+func (m *UserMutation) StreakDaysIDs() (ids []int) {
+	for id := range m.streak_days {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetStreakDays resets all changes to the "streak_days" edge.
+func (m *UserMutation) ResetStreakDays() {
+	m.streak_days = nil
+	m.clearedstreak_days = false
+	m.removedstreak_days = nil
+}
+
 // Where appends a list predicates to the UserMutation builder.
 func (m *UserMutation) Where(ps ...predicate.User) {
 	m.predicates = append(m.predicates, ps...)
@@ -5863,7 +6464,7 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 6)
 	if m.identities != nil {
 		edges = append(edges, user.EdgeIdentities)
 	}
@@ -5875,6 +6476,12 @@ func (m *UserMutation) AddedEdges() []string {
 	}
 	if m.attempts != nil {
 		edges = append(edges, user.EdgeAttempts)
+	}
+	if m.xp_events != nil {
+		edges = append(edges, user.EdgeXpEvents)
+	}
+	if m.streak_days != nil {
+		edges = append(edges, user.EdgeStreakDays)
 	}
 	return edges
 }
@@ -5907,13 +6514,25 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeXpEvents:
+		ids := make([]ent.Value, 0, len(m.xp_events))
+		for id := range m.xp_events {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeStreakDays:
+		ids := make([]ent.Value, 0, len(m.streak_days))
+		for id := range m.streak_days {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 6)
 	if m.removedidentities != nil {
 		edges = append(edges, user.EdgeIdentities)
 	}
@@ -5925,6 +6544,12 @@ func (m *UserMutation) RemovedEdges() []string {
 	}
 	if m.removedattempts != nil {
 		edges = append(edges, user.EdgeAttempts)
+	}
+	if m.removedxp_events != nil {
+		edges = append(edges, user.EdgeXpEvents)
+	}
+	if m.removedstreak_days != nil {
+		edges = append(edges, user.EdgeStreakDays)
 	}
 	return edges
 }
@@ -5957,13 +6582,25 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeXpEvents:
+		ids := make([]ent.Value, 0, len(m.removedxp_events))
+		for id := range m.removedxp_events {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeStreakDays:
+		ids := make([]ent.Value, 0, len(m.removedstreak_days))
+		for id := range m.removedstreak_days {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 6)
 	if m.clearedidentities {
 		edges = append(edges, user.EdgeIdentities)
 	}
@@ -5975,6 +6612,12 @@ func (m *UserMutation) ClearedEdges() []string {
 	}
 	if m.clearedattempts {
 		edges = append(edges, user.EdgeAttempts)
+	}
+	if m.clearedxp_events {
+		edges = append(edges, user.EdgeXpEvents)
+	}
+	if m.clearedstreak_days {
+		edges = append(edges, user.EdgeStreakDays)
 	}
 	return edges
 }
@@ -5991,6 +6634,10 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedcompletions
 	case user.EdgeAttempts:
 		return m.clearedattempts
+	case user.EdgeXpEvents:
+		return m.clearedxp_events
+	case user.EdgeStreakDays:
+		return m.clearedstreak_days
 	}
 	return false
 }
@@ -6019,6 +6666,554 @@ func (m *UserMutation) ResetEdge(name string) error {
 	case user.EdgeAttempts:
 		m.ResetAttempts()
 		return nil
+	case user.EdgeXpEvents:
+		m.ResetXpEvents()
+		return nil
+	case user.EdgeStreakDays:
+		m.ResetStreakDays()
+		return nil
 	}
 	return fmt.Errorf("unknown User edge %s", name)
+}
+
+// XpEventMutation represents an operation that mutates the XpEvent nodes in the graph.
+type XpEventMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int
+	xp            *int
+	addxp         *int
+	created_at    *time.Time
+	clearedFields map[string]struct{}
+	user          *int
+	cleareduser   bool
+	lesson        *int
+	clearedlesson bool
+	done          bool
+	oldValue      func(context.Context) (*XpEvent, error)
+	predicates    []predicate.XpEvent
+}
+
+var _ ent.Mutation = (*XpEventMutation)(nil)
+
+// xpeventOption allows management of the mutation configuration using functional options.
+type xpeventOption func(*XpEventMutation)
+
+// newXpEventMutation creates new mutation for the XpEvent entity.
+func newXpEventMutation(c config, op Op, opts ...xpeventOption) *XpEventMutation {
+	m := &XpEventMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeXpEvent,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withXpEventID sets the ID field of the mutation.
+func withXpEventID(id int) xpeventOption {
+	return func(m *XpEventMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *XpEvent
+		)
+		m.oldValue = func(ctx context.Context) (*XpEvent, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().XpEvent.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withXpEvent sets the old XpEvent of the mutation.
+func withXpEvent(node *XpEvent) xpeventOption {
+	return func(m *XpEventMutation) {
+		m.oldValue = func(context.Context) (*XpEvent, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m XpEventMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m XpEventMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *XpEventMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *XpEventMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().XpEvent.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetXp sets the "xp" field.
+func (m *XpEventMutation) SetXp(i int) {
+	m.xp = &i
+	m.addxp = nil
+}
+
+// Xp returns the value of the "xp" field in the mutation.
+func (m *XpEventMutation) Xp() (r int, exists bool) {
+	v := m.xp
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldXp returns the old "xp" field's value of the XpEvent entity.
+// If the XpEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *XpEventMutation) OldXp(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldXp is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldXp requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldXp: %w", err)
+	}
+	return oldValue.Xp, nil
+}
+
+// AddXp adds i to the "xp" field.
+func (m *XpEventMutation) AddXp(i int) {
+	if m.addxp != nil {
+		*m.addxp += i
+	} else {
+		m.addxp = &i
+	}
+}
+
+// AddedXp returns the value that was added to the "xp" field in this mutation.
+func (m *XpEventMutation) AddedXp() (r int, exists bool) {
+	v := m.addxp
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetXp resets all changes to the "xp" field.
+func (m *XpEventMutation) ResetXp() {
+	m.xp = nil
+	m.addxp = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *XpEventMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *XpEventMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the XpEvent entity.
+// If the XpEvent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *XpEventMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *XpEventMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUserID sets the "user" edge to the User entity by id.
+func (m *XpEventMutation) SetUserID(id int) {
+	m.user = &id
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *XpEventMutation) ClearUser() {
+	m.cleareduser = true
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *XpEventMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserID returns the "user" edge ID in the mutation.
+func (m *XpEventMutation) UserID() (id int, exists bool) {
+	if m.user != nil {
+		return *m.user, true
+	}
+	return
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *XpEventMutation) UserIDs() (ids []int) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *XpEventMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// SetLessonID sets the "lesson" edge to the Lesson entity by id.
+func (m *XpEventMutation) SetLessonID(id int) {
+	m.lesson = &id
+}
+
+// ClearLesson clears the "lesson" edge to the Lesson entity.
+func (m *XpEventMutation) ClearLesson() {
+	m.clearedlesson = true
+}
+
+// LessonCleared reports if the "lesson" edge to the Lesson entity was cleared.
+func (m *XpEventMutation) LessonCleared() bool {
+	return m.clearedlesson
+}
+
+// LessonID returns the "lesson" edge ID in the mutation.
+func (m *XpEventMutation) LessonID() (id int, exists bool) {
+	if m.lesson != nil {
+		return *m.lesson, true
+	}
+	return
+}
+
+// LessonIDs returns the "lesson" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// LessonID instead. It exists only for internal usage by the builders.
+func (m *XpEventMutation) LessonIDs() (ids []int) {
+	if id := m.lesson; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetLesson resets all changes to the "lesson" edge.
+func (m *XpEventMutation) ResetLesson() {
+	m.lesson = nil
+	m.clearedlesson = false
+}
+
+// Where appends a list predicates to the XpEventMutation builder.
+func (m *XpEventMutation) Where(ps ...predicate.XpEvent) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the XpEventMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *XpEventMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.XpEvent, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *XpEventMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *XpEventMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (XpEvent).
+func (m *XpEventMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *XpEventMutation) Fields() []string {
+	fields := make([]string, 0, 2)
+	if m.xp != nil {
+		fields = append(fields, xpevent.FieldXp)
+	}
+	if m.created_at != nil {
+		fields = append(fields, xpevent.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *XpEventMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case xpevent.FieldXp:
+		return m.Xp()
+	case xpevent.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *XpEventMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case xpevent.FieldXp:
+		return m.OldXp(ctx)
+	case xpevent.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown XpEvent field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *XpEventMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case xpevent.FieldXp:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetXp(v)
+		return nil
+	case xpevent.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown XpEvent field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *XpEventMutation) AddedFields() []string {
+	var fields []string
+	if m.addxp != nil {
+		fields = append(fields, xpevent.FieldXp)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *XpEventMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case xpevent.FieldXp:
+		return m.AddedXp()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *XpEventMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case xpevent.FieldXp:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddXp(v)
+		return nil
+	}
+	return fmt.Errorf("unknown XpEvent numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *XpEventMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *XpEventMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *XpEventMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown XpEvent nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *XpEventMutation) ResetField(name string) error {
+	switch name {
+	case xpevent.FieldXp:
+		m.ResetXp()
+		return nil
+	case xpevent.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown XpEvent field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *XpEventMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.user != nil {
+		edges = append(edges, xpevent.EdgeUser)
+	}
+	if m.lesson != nil {
+		edges = append(edges, xpevent.EdgeLesson)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *XpEventMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case xpevent.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	case xpevent.EdgeLesson:
+		if id := m.lesson; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *XpEventMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *XpEventMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *XpEventMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.cleareduser {
+		edges = append(edges, xpevent.EdgeUser)
+	}
+	if m.clearedlesson {
+		edges = append(edges, xpevent.EdgeLesson)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *XpEventMutation) EdgeCleared(name string) bool {
+	switch name {
+	case xpevent.EdgeUser:
+		return m.cleareduser
+	case xpevent.EdgeLesson:
+		return m.clearedlesson
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *XpEventMutation) ClearEdge(name string) error {
+	switch name {
+	case xpevent.EdgeUser:
+		m.ClearUser()
+		return nil
+	case xpevent.EdgeLesson:
+		m.ClearLesson()
+		return nil
+	}
+	return fmt.Errorf("unknown XpEvent unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *XpEventMutation) ResetEdge(name string) error {
+	switch name {
+	case xpevent.EdgeUser:
+		m.ResetUser()
+		return nil
+	case xpevent.EdgeLesson:
+		m.ResetLesson()
+		return nil
+	}
+	return fmt.Errorf("unknown XpEvent edge %s", name)
 }

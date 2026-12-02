@@ -14,7 +14,9 @@ import (
 	"github.com/ChristophBe/loopback/backend/ent/lesson"
 	"github.com/ChristophBe/loopback/backend/ent/schema"
 	"github.com/ChristophBe/loopback/backend/ent/session"
+	"github.com/ChristophBe/loopback/backend/ent/streakday"
 	"github.com/ChristophBe/loopback/backend/ent/user"
+	"github.com/ChristophBe/loopback/backend/ent/xpevent"
 )
 
 // The init function reads all schema descriptors with runtime code
@@ -121,6 +123,14 @@ func init() {
 	sessionDescCreatedAt := sessionFields[4].Descriptor()
 	// session.DefaultCreatedAt holds the default value on creation for the created_at field.
 	session.DefaultCreatedAt = sessionDescCreatedAt.Default.(func() time.Time)
+	streakdayFields := schema.StreakDay{}.Fields()
+	_ = streakdayFields
+	// streakdayDescCompletions is the schema descriptor for completions field.
+	streakdayDescCompletions := streakdayFields[1].Descriptor()
+	// streakday.DefaultCompletions holds the default value on creation for the completions field.
+	streakday.DefaultCompletions = streakdayDescCompletions.Default.(int)
+	// streakday.CompletionsValidator is a validator for the "completions" field. It is called by the builders before save.
+	streakday.CompletionsValidator = streakdayDescCompletions.Validators[0].(func(int) error)
 	userFields := schema.User{}.Fields()
 	_ = userFields
 	// userDescEmail is the schema descriptor for email field.
@@ -135,4 +145,14 @@ func init() {
 	userDescCreatedAt := userFields[2].Descriptor()
 	// user.DefaultCreatedAt holds the default value on creation for the created_at field.
 	user.DefaultCreatedAt = userDescCreatedAt.Default.(func() time.Time)
+	xpeventFields := schema.XpEvent{}.Fields()
+	_ = xpeventFields
+	// xpeventDescXp is the schema descriptor for xp field.
+	xpeventDescXp := xpeventFields[0].Descriptor()
+	// xpevent.XpValidator is a validator for the "xp" field. It is called by the builders before save.
+	xpevent.XpValidator = xpeventDescXp.Validators[0].(func(int) error)
+	// xpeventDescCreatedAt is the schema descriptor for created_at field.
+	xpeventDescCreatedAt := xpeventFields[1].Descriptor()
+	// xpevent.DefaultCreatedAt holds the default value on creation for the created_at field.
+	xpevent.DefaultCreatedAt = xpeventDescCreatedAt.Default.(func() time.Time)
 }

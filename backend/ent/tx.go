@@ -28,8 +28,12 @@ type Tx struct {
 	Lesson *LessonClient
 	// Session is the client for interacting with the Session builders.
 	Session *SessionClient
+	// StreakDay is the client for interacting with the StreakDay builders.
+	StreakDay *StreakDayClient
 	// User is the client for interacting with the User builders.
 	User *UserClient
+	// XpEvent is the client for interacting with the XpEvent builders.
+	XpEvent *XpEventClient
 
 	// lazily loaded.
 	client     *Client
@@ -169,7 +173,9 @@ func (tx *Tx) init() {
 	tx.Identity = NewIdentityClient(tx.config)
 	tx.Lesson = NewLessonClient(tx.config)
 	tx.Session = NewSessionClient(tx.config)
+	tx.StreakDay = NewStreakDayClient(tx.config)
 	tx.User = NewUserClient(tx.config)
+	tx.XpEvent = NewXpEventClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.

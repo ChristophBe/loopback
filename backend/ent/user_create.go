@@ -14,7 +14,9 @@ import (
 	"github.com/ChristophBe/loopback/backend/ent/completion"
 	"github.com/ChristophBe/loopback/backend/ent/identity"
 	"github.com/ChristophBe/loopback/backend/ent/session"
+	"github.com/ChristophBe/loopback/backend/ent/streakday"
 	"github.com/ChristophBe/loopback/backend/ent/user"
+	"github.com/ChristophBe/loopback/backend/ent/xpevent"
 )
 
 // UserCreate is the builder for creating a User entity.
@@ -116,6 +118,36 @@ func (_c *UserCreate) AddAttempts(v ...*Attempt) *UserCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddAttemptIDs(ids...)
+}
+
+// AddXpEventIDs adds the "xp_events" edge to the XpEvent entity by IDs.
+func (_c *UserCreate) AddXpEventIDs(ids ...int) *UserCreate {
+	_c.mutation.AddXpEventIDs(ids...)
+	return _c
+}
+
+// AddXpEvents adds the "xp_events" edges to the XpEvent entity.
+func (_c *UserCreate) AddXpEvents(v ...*XpEvent) *UserCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddXpEventIDs(ids...)
+}
+
+// AddStreakDayIDs adds the "streak_days" edge to the StreakDay entity by IDs.
+func (_c *UserCreate) AddStreakDayIDs(ids ...int) *UserCreate {
+	_c.mutation.AddStreakDayIDs(ids...)
+	return _c
+}
+
+// AddStreakDays adds the "streak_days" edges to the StreakDay entity.
+func (_c *UserCreate) AddStreakDays(v ...*StreakDay) *UserCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddStreakDayIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -274,6 +306,38 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(attempt.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.XpEventsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.XpEventsTable,
+			Columns: []string{user.XpEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(xpevent.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.StreakDaysIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.StreakDaysTable,
+			Columns: []string{user.StreakDaysColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(streakday.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

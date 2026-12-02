@@ -23,7 +23,9 @@ import (
 	"github.com/ChristophBe/loopback/backend/ent/identity"
 	"github.com/ChristophBe/loopback/backend/ent/lesson"
 	"github.com/ChristophBe/loopback/backend/ent/session"
+	"github.com/ChristophBe/loopback/backend/ent/streakday"
 	"github.com/ChristophBe/loopback/backend/ent/user"
+	"github.com/ChristophBe/loopback/backend/ent/xpevent"
 )
 
 // Client is the client that holds all ent builders.
@@ -47,8 +49,12 @@ type Client struct {
 	Lesson *LessonClient
 	// Session is the client for interacting with the Session builders.
 	Session *SessionClient
+	// StreakDay is the client for interacting with the StreakDay builders.
+	StreakDay *StreakDayClient
 	// User is the client for interacting with the User builders.
 	User *UserClient
+	// XpEvent is the client for interacting with the XpEvent builders.
+	XpEvent *XpEventClient
 }
 
 // NewClient creates a new client configured with the given options.
@@ -68,7 +74,9 @@ func (c *Client) init() {
 	c.Identity = NewIdentityClient(c.config)
 	c.Lesson = NewLessonClient(c.config)
 	c.Session = NewSessionClient(c.config)
+	c.StreakDay = NewStreakDayClient(c.config)
 	c.User = NewUserClient(c.config)
+	c.XpEvent = NewXpEventClient(c.config)
 }
 
 type (
@@ -169,7 +177,9 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Identity:       NewIdentityClient(cfg),
 		Lesson:         NewLessonClient(cfg),
 		Session:        NewSessionClient(cfg),
+		StreakDay:      NewStreakDayClient(cfg),
 		User:           NewUserClient(cfg),
+		XpEvent:        NewXpEventClient(cfg),
 	}, nil
 }
 
@@ -197,7 +207,9 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Identity:       NewIdentityClient(cfg),
 		Lesson:         NewLessonClient(cfg),
 		Session:        NewSessionClient(cfg),
+		StreakDay:      NewStreakDayClient(cfg),
 		User:           NewUserClient(cfg),
+		XpEvent:        NewXpEventClient(cfg),
 	}, nil
 }
 
@@ -228,7 +240,7 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Attempt, c.Completion, c.ContentVersion, c.Course, c.Exercise, c.Identity,
-		c.Lesson, c.Session, c.User,
+		c.Lesson, c.Session, c.StreakDay, c.User, c.XpEvent,
 	} {
 		n.Use(hooks...)
 	}
@@ -239,7 +251,7 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Attempt, c.Completion, c.ContentVersion, c.Course, c.Exercise, c.Identity,
-		c.Lesson, c.Session, c.User,
+		c.Lesson, c.Session, c.StreakDay, c.User, c.XpEvent,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -264,8 +276,12 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Lesson.mutate(ctx, m)
 	case *SessionMutation:
 		return c.Session.mutate(ctx, m)
+	case *StreakDayMutation:
+		return c.StreakDay.mutate(ctx, m)
 	case *UserMutation:
 		return c.User.mutate(ctx, m)
+	case *XpEventMutation:
+		return c.XpEvent.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
 	}
@@ -1559,6 +1575,155 @@ func (c *SessionClient) mutate(ctx context.Context, m *SessionMutation) (Value, 
 	}
 }
 
+// StreakDayClient is a client for the StreakDay schema.
+type StreakDayClient struct {
+	config
+}
+
+// NewStreakDayClient returns a client for the StreakDay from the given config.
+func NewStreakDayClient(c config) *StreakDayClient {
+	return &StreakDayClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `streakday.Hooks(f(g(h())))`.
+func (c *StreakDayClient) Use(hooks ...Hook) {
+	c.hooks.StreakDay = append(c.hooks.StreakDay, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `streakday.Intercept(f(g(h())))`.
+func (c *StreakDayClient) Intercept(interceptors ...Interceptor) {
+	c.inters.StreakDay = append(c.inters.StreakDay, interceptors...)
+}
+
+// Create returns a builder for creating a StreakDay entity.
+func (c *StreakDayClient) Create() *StreakDayCreate {
+	mutation := newStreakDayMutation(c.config, OpCreate)
+	return &StreakDayCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of StreakDay entities.
+func (c *StreakDayClient) CreateBulk(builders ...*StreakDayCreate) *StreakDayCreateBulk {
+	return &StreakDayCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *StreakDayClient) MapCreateBulk(slice any, setFunc func(*StreakDayCreate, int)) *StreakDayCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &StreakDayCreateBulk{err: fmt.Errorf("calling to StreakDayClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*StreakDayCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &StreakDayCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for StreakDay.
+func (c *StreakDayClient) Update() *StreakDayUpdate {
+	mutation := newStreakDayMutation(c.config, OpUpdate)
+	return &StreakDayUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *StreakDayClient) UpdateOne(_m *StreakDay) *StreakDayUpdateOne {
+	mutation := newStreakDayMutation(c.config, OpUpdateOne, withStreakDay(_m))
+	return &StreakDayUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *StreakDayClient) UpdateOneID(id int) *StreakDayUpdateOne {
+	mutation := newStreakDayMutation(c.config, OpUpdateOne, withStreakDayID(id))
+	return &StreakDayUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for StreakDay.
+func (c *StreakDayClient) Delete() *StreakDayDelete {
+	mutation := newStreakDayMutation(c.config, OpDelete)
+	return &StreakDayDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *StreakDayClient) DeleteOne(_m *StreakDay) *StreakDayDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *StreakDayClient) DeleteOneID(id int) *StreakDayDeleteOne {
+	builder := c.Delete().Where(streakday.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &StreakDayDeleteOne{builder}
+}
+
+// Query returns a query builder for StreakDay.
+func (c *StreakDayClient) Query() *StreakDayQuery {
+	return &StreakDayQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeStreakDay},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a StreakDay entity by its id.
+func (c *StreakDayClient) Get(ctx context.Context, id int) (*StreakDay, error) {
+	return c.Query().Where(streakday.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *StreakDayClient) GetX(ctx context.Context, id int) *StreakDay {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUser queries the user edge of a StreakDay.
+func (c *StreakDayClient) QueryUser(_m *StreakDay) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(streakday.Table, streakday.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, streakday.UserTable, streakday.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *StreakDayClient) Hooks() []Hook {
+	return c.hooks.StreakDay
+}
+
+// Interceptors returns the client interceptors.
+func (c *StreakDayClient) Interceptors() []Interceptor {
+	return c.inters.StreakDay
+}
+
+func (c *StreakDayClient) mutate(ctx context.Context, m *StreakDayMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&StreakDayCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&StreakDayUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&StreakDayUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&StreakDayDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown StreakDay mutation op: %q", m.Op())
+	}
+}
+
 // UserClient is a client for the User schema.
 type UserClient struct {
 	config
@@ -1731,6 +1896,38 @@ func (c *UserClient) QueryAttempts(_m *User) *AttemptQuery {
 	return query
 }
 
+// QueryXpEvents queries the xp_events edge of a User.
+func (c *UserClient) QueryXpEvents(_m *User) *XpEventQuery {
+	query := (&XpEventClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(xpevent.Table, xpevent.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.XpEventsTable, user.XpEventsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryStreakDays queries the streak_days edge of a User.
+func (c *UserClient) QueryStreakDays(_m *User) *StreakDayQuery {
+	query := (&StreakDayClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(streakday.Table, streakday.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.StreakDaysTable, user.StreakDaysColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *UserClient) Hooks() []Hook {
 	return c.hooks.User
@@ -1756,14 +1953,179 @@ func (c *UserClient) mutate(ctx context.Context, m *UserMutation) (Value, error)
 	}
 }
 
+// XpEventClient is a client for the XpEvent schema.
+type XpEventClient struct {
+	config
+}
+
+// NewXpEventClient returns a client for the XpEvent from the given config.
+func NewXpEventClient(c config) *XpEventClient {
+	return &XpEventClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `xpevent.Hooks(f(g(h())))`.
+func (c *XpEventClient) Use(hooks ...Hook) {
+	c.hooks.XpEvent = append(c.hooks.XpEvent, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `xpevent.Intercept(f(g(h())))`.
+func (c *XpEventClient) Intercept(interceptors ...Interceptor) {
+	c.inters.XpEvent = append(c.inters.XpEvent, interceptors...)
+}
+
+// Create returns a builder for creating a XpEvent entity.
+func (c *XpEventClient) Create() *XpEventCreate {
+	mutation := newXpEventMutation(c.config, OpCreate)
+	return &XpEventCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of XpEvent entities.
+func (c *XpEventClient) CreateBulk(builders ...*XpEventCreate) *XpEventCreateBulk {
+	return &XpEventCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *XpEventClient) MapCreateBulk(slice any, setFunc func(*XpEventCreate, int)) *XpEventCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &XpEventCreateBulk{err: fmt.Errorf("calling to XpEventClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*XpEventCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &XpEventCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for XpEvent.
+func (c *XpEventClient) Update() *XpEventUpdate {
+	mutation := newXpEventMutation(c.config, OpUpdate)
+	return &XpEventUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *XpEventClient) UpdateOne(_m *XpEvent) *XpEventUpdateOne {
+	mutation := newXpEventMutation(c.config, OpUpdateOne, withXpEvent(_m))
+	return &XpEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *XpEventClient) UpdateOneID(id int) *XpEventUpdateOne {
+	mutation := newXpEventMutation(c.config, OpUpdateOne, withXpEventID(id))
+	return &XpEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for XpEvent.
+func (c *XpEventClient) Delete() *XpEventDelete {
+	mutation := newXpEventMutation(c.config, OpDelete)
+	return &XpEventDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *XpEventClient) DeleteOne(_m *XpEvent) *XpEventDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *XpEventClient) DeleteOneID(id int) *XpEventDeleteOne {
+	builder := c.Delete().Where(xpevent.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &XpEventDeleteOne{builder}
+}
+
+// Query returns a query builder for XpEvent.
+func (c *XpEventClient) Query() *XpEventQuery {
+	return &XpEventQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeXpEvent},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a XpEvent entity by its id.
+func (c *XpEventClient) Get(ctx context.Context, id int) (*XpEvent, error) {
+	return c.Query().Where(xpevent.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *XpEventClient) GetX(ctx context.Context, id int) *XpEvent {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUser queries the user edge of a XpEvent.
+func (c *XpEventClient) QueryUser(_m *XpEvent) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(xpevent.Table, xpevent.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, xpevent.UserTable, xpevent.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryLesson queries the lesson edge of a XpEvent.
+func (c *XpEventClient) QueryLesson(_m *XpEvent) *LessonQuery {
+	query := (&LessonClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(xpevent.Table, xpevent.FieldID, id),
+			sqlgraph.To(lesson.Table, lesson.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, xpevent.LessonTable, xpevent.LessonColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *XpEventClient) Hooks() []Hook {
+	return c.hooks.XpEvent
+}
+
+// Interceptors returns the client interceptors.
+func (c *XpEventClient) Interceptors() []Interceptor {
+	return c.inters.XpEvent
+}
+
+func (c *XpEventClient) mutate(ctx context.Context, m *XpEventMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&XpEventCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&XpEventUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&XpEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&XpEventDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown XpEvent mutation op: %q", m.Op())
+	}
+}
+
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
 		Attempt, Completion, ContentVersion, Course, Exercise, Identity, Lesson,
-		Session, User []ent.Hook
+		Session, StreakDay, User, XpEvent []ent.Hook
 	}
 	inters struct {
 		Attempt, Completion, ContentVersion, Course, Exercise, Identity, Lesson,
-		Session, User []ent.Interceptor
+		Session, StreakDay, User, XpEvent []ent.Interceptor
 	}
 )

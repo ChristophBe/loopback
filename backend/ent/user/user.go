@@ -28,6 +28,10 @@ const (
 	EdgeCompletions = "completions"
 	// EdgeAttempts holds the string denoting the attempts edge name in mutations.
 	EdgeAttempts = "attempts"
+	// EdgeXpEvents holds the string denoting the xp_events edge name in mutations.
+	EdgeXpEvents = "xp_events"
+	// EdgeStreakDays holds the string denoting the streak_days edge name in mutations.
+	EdgeStreakDays = "streak_days"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// IdentitiesTable is the table that holds the identities relation/edge.
@@ -58,6 +62,20 @@ const (
 	AttemptsInverseTable = "attempts"
 	// AttemptsColumn is the table column denoting the attempts relation/edge.
 	AttemptsColumn = "user_attempts"
+	// XpEventsTable is the table that holds the xp_events relation/edge.
+	XpEventsTable = "xp_events"
+	// XpEventsInverseTable is the table name for the XpEvent entity.
+	// It exists in this package in order to avoid circular dependency with the "xpevent" package.
+	XpEventsInverseTable = "xp_events"
+	// XpEventsColumn is the table column denoting the xp_events relation/edge.
+	XpEventsColumn = "user_xp_events"
+	// StreakDaysTable is the table that holds the streak_days relation/edge.
+	StreakDaysTable = "streak_days"
+	// StreakDaysInverseTable is the table name for the StreakDay entity.
+	// It exists in this package in order to avoid circular dependency with the "streakday" package.
+	StreakDaysInverseTable = "streak_days"
+	// StreakDaysColumn is the table column denoting the streak_days relation/edge.
+	StreakDaysColumn = "user_streak_days"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -165,6 +183,34 @@ func ByAttempts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newAttemptsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByXpEventsCount orders the results by xp_events count.
+func ByXpEventsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newXpEventsStep(), opts...)
+	}
+}
+
+// ByXpEvents orders the results by xp_events terms.
+func ByXpEvents(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newXpEventsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByStreakDaysCount orders the results by streak_days count.
+func ByStreakDaysCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newStreakDaysStep(), opts...)
+	}
+}
+
+// ByStreakDays orders the results by streak_days terms.
+func ByStreakDays(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newStreakDaysStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newIdentitiesStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -191,5 +237,19 @@ func newAttemptsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(AttemptsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, AttemptsTable, AttemptsColumn),
+	)
+}
+func newXpEventsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(XpEventsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, XpEventsTable, XpEventsColumn),
+	)
+}
+func newStreakDaysStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(StreakDaysInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, StreakDaysTable, StreakDaysColumn),
 	)
 }

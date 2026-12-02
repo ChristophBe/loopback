@@ -105,6 +105,18 @@ func (f SessionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, err
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SessionMutation", m)
 }
 
+// The StreakDayFunc type is an adapter to allow the use of ordinary
+// function as StreakDay mutator.
+type StreakDayFunc func(context.Context, *ent.StreakDayMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f StreakDayFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.StreakDayMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.StreakDayMutation", m)
+}
+
 // The UserFunc type is an adapter to allow the use of ordinary
 // function as User mutator.
 type UserFunc func(context.Context, *ent.UserMutation) (ent.Value, error)
@@ -115,6 +127,18 @@ func (f UserFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error)
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.UserMutation", m)
+}
+
+// The XpEventFunc type is an adapter to allow the use of ordinary
+// function as XpEvent mutator.
+type XpEventFunc func(context.Context, *ent.XpEventMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f XpEventFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.XpEventMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.XpEventMutation", m)
 }
 
 // Condition is a hook condition function.
