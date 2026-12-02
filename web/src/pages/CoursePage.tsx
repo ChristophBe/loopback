@@ -39,7 +39,7 @@ function Failure({ notFound }: { notFound: boolean }) {
 export function CoursePage() {
   const { id } = useParams()
   const courseId = Number(id)
-  if (!Number.isInteger(courseId)) return <Failure notFound />
+  if (!/^[1-9]\d*$/.test(id ?? '')) return <Failure notFound />
   // The key starts a fresh page state for every course.
   return <CourseLessons key={courseId} courseId={courseId} />
 }
@@ -63,10 +63,12 @@ function CourseLessons({ courseId }: { courseId: number }) {
         const sorted = [...lessons.data].sort((a, b) => a.order - b.order)
         const done = new Set(progress.data.completedLessonIds)
         const position = progress.data.courses.find((c) => c.courseId === courseId)
-        // Without recorded progress the course starts at its first open lesson.
-        const currentId = position
-          ? (position.nextLessonId ?? undefined)
-          : sorted.find((l) => !done.has(l.id))?.id
+        // Without usable progress the course starts at its first open lesson.
+        const next = position?.nextLessonId
+        const currentId =
+          next === null || sorted.some((l) => l.id === next)
+            ? (next ?? undefined)
+            : sorted.find((l) => !done.has(l.id))?.id
         setState({
           status: 'ready',
           course: courses.data?.find((c) => c.id === courseId),
