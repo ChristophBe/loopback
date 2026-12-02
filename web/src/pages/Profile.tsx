@@ -50,10 +50,8 @@ export function Profile() {
 }
 
 function Details({ me, stats }: { me: Me; stats: Stats }) {
-  const on = Math.min(
-    XP_SEGMENTS,
-    Math.round((stats.xpIntoLevel / stats.xpForNextLevel) * XP_SEGMENTS),
-  )
+  const share = stats.xpForNextLevel > 0 ? stats.xpIntoLevel / stats.xpForNextLevel : 0
+  const on = Math.min(XP_SEGMENTS, Math.round(share * XP_SEGMENTS))
   const { done, target } = stats.dailyGoal
   return (
     <>
