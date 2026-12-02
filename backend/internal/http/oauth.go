@@ -35,8 +35,8 @@ func (s *Server) FinishOAuth(ctx context.Context, req gen.FinishOAuthRequestObje
 	redirect := func(location string, cookie *string) (gen.FinishOAuthResponseObject, error) {
 		return gen.FinishOAuth302Response{Headers: gen.FinishOAuth302ResponseHeaders{Location: &location, SetCookie: cookie}}, nil
 	}
-	failure := func(code gen.ErrorError, cookie *string) (gen.FinishOAuthResponseObject, error) {
-		return redirect(s.auth.WebCallbackURL("", string(code)), cookie)
+	failure := func(errCode gen.ErrorError, cookie *string) (gen.FinishOAuthResponseObject, error) {
+		return redirect(s.auth.WebCallbackURL("", string(errCode)), cookie)
 	}
 	switch {
 	case errors.Is(err, auth.ErrUnknownProvider):
