@@ -21,6 +21,8 @@ class LessonPanel(
             isEditable = false
             editorKit = HTMLEditorKitBuilder().withoutContentCss().build()
         }
+
+    @Volatile
     private var view: (Boolean) -> String = { LessonHtml.message("loading lesson", it) }
 
     init {

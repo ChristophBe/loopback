@@ -20,7 +20,7 @@ data class BrandPalette(
     val synComment: String,
 )
 
-/** Brand constants from `brand/tokens.json`. BrandTokensTest fails when they drift from the file. */
+/** Brand constants from `brand/tokens.json`. LessonHtmlTest fails when they drift from the file. */
 object BrandTokens {
     val dark =
         BrandPalette(

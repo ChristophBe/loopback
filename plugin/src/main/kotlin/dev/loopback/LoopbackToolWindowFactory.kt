@@ -18,7 +18,13 @@ class LoopbackToolWindowFactory :
         val content = ContentFactory.getInstance().createContent(panel, "", false)
         toolWindow.contentManager.addContent(content)
         ApplicationManager.getApplication().executeOnPooledThread {
-            loadFirstLesson(panel)
+            try {
+                loadFirstLesson(panel)
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: RuntimeException,
+            ) {
+                panel.showMessage(e.message ?: "could not load the lesson")
+            }
         }
     }
 

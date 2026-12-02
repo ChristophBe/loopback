@@ -18,7 +18,10 @@ object LessonHtml {
         lesson: Lesson,
         isDark: Boolean,
     ): String {
-        val hints = lesson.hints.joinToString("") { "<div class=\"hint\"><b>! hint</b>${markdown(it)}</div>" }
+        val hints =
+            lesson.hints.joinToString("") {
+                "<div class=\"hint\"><div><b>! hint</b></div>${markdown(it)}</div>"
+            }
         val meta = "lesson ${"%02d".format(lesson.order)} · ${lesson.minutes} min · ${lesson.xp} xp"
         return page(
             isDark,
@@ -32,7 +35,10 @@ object LessonHtml {
         isDark: Boolean,
     ): String = page(isDark, "<p class=\"muted\">$ ${escape(text)}</p>")
 
-    /** Converts Markdown to an HTML fragment. Raw HTML in the source is shown as text, never interpreted. */
+    /**
+     * Converts Markdown to an HTML fragment.
+     * Raw HTML and images are shown as text, so the pane never loads a URL.
+     */
     fun markdown(source: String): String {
         val tree = MarkdownParser(flavour).buildMarkdownTreeFromString(source)
         val providers =
@@ -42,6 +48,7 @@ object LessonHtml {
                     MarkdownElementTypes.CODE_BLOCK to CodeBlockProvider(source),
                     MarkdownElementTypes.HTML_BLOCK to RawHtmlProvider,
                     MarkdownTokenTypes.HTML_TAG to RawHtmlProvider,
+                    MarkdownElementTypes.IMAGE to RawHtmlProvider,
                 )
         return HtmlGenerator(source, tree, providers, false).generateHtml()
     }
@@ -61,7 +68,7 @@ object LessonHtml {
     internal fun codeBlock(lines: List<String>): String {
         val rows =
             lines.mapIndexed { index, line ->
-                val src = escape(line).replace(" ", "&nbsp;").ifEmpty { "&nbsp;" }
+                val src = escape(line.replace("\t", "    ")).replace(" ", "&nbsp;").ifEmpty { "&nbsp;" }
                 "<tr><td class=\"no\">${index + 1}</td><td class=\"src\">$src</td></tr>"
             }
         return "<table class=\"code\" cellspacing=\"0\" cellpadding=\"0\">${rows.joinToString("")}</table>"
@@ -78,10 +85,14 @@ object LessonHtml {
             visitor.consumeHtml(codeBlock(codeLines(node)))
         }
 
+        private fun stripIndent(line: String): String = line.removePrefix("    ").removePrefix("\t")
+
         private fun codeLines(node: ASTNode): List<String> {
             val raw = source.substring(node.startOffset, node.endOffset).trimEnd('\n')
             val lines = raw.lines()
-            if (node.type != MarkdownElementTypes.CODE_FENCE) return lines.map { it.removePrefix("    ") }
+            if (node.type != MarkdownElementTypes.CODE_FENCE) {
+                return lines.map(::stripIndent)
+            }
             val body = lines.drop(1)
             return if (body.lastOrNull()?.trimStart()?.let { it.startsWith("```") || it.startsWith("~~~") } == true) {
                 body.dropLast(1)
