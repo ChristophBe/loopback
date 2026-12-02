@@ -1,27 +1,4 @@
-const XP_SEGMENTS = 20
-
-type XpBarProps = { level: number; xp: number; target: number; streak: number; done: boolean }
-
-function XpBar({ level, xp, target, streak, done }: XpBarProps) {
-  const on = Math.min(XP_SEGMENTS, Math.round((xp / target) * XP_SEGMENTS))
-  return (
-    <div className="lb-xp">
-      <span className="lb-label">level {level}</span>
-      <div className="lb-xp__track" aria-hidden="true">
-        {Array.from({ length: XP_SEGMENTS }, (_, i) => (
-          <span key={i} className={i < on ? 'lb-xp__seg lb-xp__seg--on' : 'lb-xp__seg'} />
-        ))}
-      </div>
-      <div className="lb-xp__meta">
-        <span>
-          {xp} / {target} xp
-        </span>
-        <span>{streak}-day streak</span>
-        <span>{done ? "✓ today's lesson done" : "today's lesson open"}</span>
-      </div>
-    </div>
-  )
-}
+import { XpBar } from './XpBar'
 
 /**
  * Shows every `lb-` component of brand/README.md. Development only: mount it
@@ -107,7 +84,7 @@ export function ComponentsPage() {
 
       <section aria-labelledby="c-xp">
         <h2 id="c-xp">xp bar</h2>
-        <XpBar level={3} xp={340} target={500} streak={7} done={false} />
+        <XpBar level={3} xp={340} target={500} streak={7} goalDone={0} goalTarget={1} />
       </section>
 
       <section aria-labelledby="c-check">

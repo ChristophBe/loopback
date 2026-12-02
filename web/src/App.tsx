@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 
 import { RequireAuth } from './RequireAuth'
-import { Home } from './pages/Home'
+import { Dashboard } from './pages/Dashboard'
 import { CoursePage } from './pages/CoursePage'
 import { AuthCallback, Device, Login, NotFound, Profile } from './pages/Placeholder'
 
@@ -16,7 +16,7 @@ export function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       <Route element={<RequireAuth />}>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<Dashboard />} />
         <Route path="/device" element={<Device />} />
         <Route path="/course/:id" element={<CoursePage />} />
         <Route path="/profile" element={<Profile />} />
