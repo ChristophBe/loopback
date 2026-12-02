@@ -5,6 +5,8 @@ import { RequireAuth } from './RequireAuth'
 import { Dashboard } from './pages/Dashboard'
 import { CoursePage } from './pages/CoursePage'
 import { Profile } from './pages/Profile'
+import { PracticePage } from './pages/PracticePage'
+import { PracticeSet } from './pages/PracticeSet'
 import { AuthCallback, Device, Login, NotFound } from './pages/Placeholder'
 
 const ComponentsPage = import.meta.env.DEV
@@ -20,6 +22,9 @@ export function App() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/device" element={<Device />} />
         <Route path="/course/:id" element={<CoursePage />} />
+        <Route path="/practice" element={<PracticePage />} />
+        <Route path="/practice/quiz/:id" element={<PracticeSet type="quiz" />} />
+        <Route path="/practice/flashcards/:id" element={<PracticeSet type="flashcard" />} />
         <Route path="/profile" element={<Profile />} />
       </Route>
       {ComponentsPage && (
