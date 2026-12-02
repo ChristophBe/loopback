@@ -64,6 +64,9 @@ type OAuthConfig struct {
 	// BaseURL is the public URL of the API including the base path, for
 	// example https://loopback.dev/api/v1. The provider redirects back to it.
 	BaseURL string
+	// WebBaseURL is the origin of the web app. The callback redirects to
+	// WebBaseURL/auth/callback with a one-time code or an error code.
+	WebBaseURL string
 	// Providers maps "github" and "google" to their implementation.
 	Providers map[string]Provider
 }
@@ -71,6 +74,7 @@ type OAuthConfig struct {
 // ConfigureOAuth enables the OAuth sign-in. Without it every provider is unknown.
 func (s *Service) ConfigureOAuth(cfg OAuthConfig) {
 	cfg.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
+	cfg.WebBaseURL = strings.TrimRight(cfg.WebBaseURL, "/")
 	s.oauth = cfg
 }
 
@@ -128,24 +132,37 @@ func (s *Service) oauthCookiePath() string {
 	return path
 }
 
+// WebCallbackURL returns the page of the web app that the callback redirects
+// to: with the one-time code on success, or with the error code.
+func (s *Service) WebCallbackURL(code, errCode string) string {
+	q := url.Values{}
+	if errCode != "" {
+		q.Set("error", errCode)
+	} else {
+		q.Set("code", code)
+	}
+	return s.oauth.WebBaseURL + "/auth/callback?" + q.Encode()
+}
+
 // FinishOAuth checks the state against the cookie, exchanges the code and
 // signs the account in: it uses the Identity of the provider account, links
 // the account to the user with the same email if that email is verified, or
 // creates the user. A user with an unverified email yields ErrUnverifiedAccount.
-func (s *Service) FinishOAuth(ctx context.Context, provider, code, state, cookieNonce string) (Tokens, error) {
+// It returns a one-time code for ExchangeOAuthCode; no session exists before.
+func (s *Service) FinishOAuth(ctx context.Context, provider, code, state, cookieNonce string) (string, error) {
 	p, redirect, err := s.oauthProvider(provider)
 	if err != nil {
-		return Tokens{}, err
+		return "", err
 	}
 	if err := s.verifyState(provider, state, cookieNonce); err != nil {
-		return Tokens{}, err
+		return "", err
 	}
 	profile, err := p.Exchange(ctx, code, redirect)
 	if err != nil {
-		return Tokens{}, fmt.Errorf("exchange %s code: %w", provider, err)
+		return "", fmt.Errorf("exchange %s code: %w", provider, err)
 	}
 	if profile.ID == "" || profile.Email == "" || !profile.EmailVerified {
-		return Tokens{}, ErrEmailUnverified
+		return "", ErrEmailUnverified
 	}
 	userID, err := s.upsertIdentity(ctx, identity.Provider(provider), profile)
 	if ent.IsConstraintError(err) {
@@ -153,9 +170,9 @@ func (s *Service) FinishOAuth(ctx context.Context, provider, code, state, cookie
 		userID, err = s.upsertIdentity(ctx, identity.Provider(provider), profile)
 	}
 	if err != nil {
-		return Tokens{}, err
+		return "", err
 	}
-	return s.IssueTokens(ctx, userID, nil)
+	return s.signOAuthCode(userID)
 }
 
 func (s *Service) upsertIdentity(ctx context.Context, provider identity.Provider, profile Profile) (int, error) {

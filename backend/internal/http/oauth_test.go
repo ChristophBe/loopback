@@ -48,7 +48,7 @@ func TestOAuthEndpoints(t *testing.T) {
 		t.Fatal(err)
 	}
 	profile := auth.Profile{ID: fmt.Sprintf("g-%d", time.Now().UnixNano()), Email: fmt.Sprintf("http-oauth-%d@example.com", time.Now().UnixNano()), EmailVerified: true}
-	svc.ConfigureOAuth(auth.OAuthConfig{BaseURL: "http://localhost/api/v1", Providers: map[string]auth.Provider{"github": fakeProvider{profile}}})
+	svc.ConfigureOAuth(auth.OAuthConfig{BaseURL: "http://localhost/api/v1", WebBaseURL: "http://web.test", Providers: map[string]auth.Provider{"github": fakeProvider{profile}}})
 	log := logrus.New()
 	log.SetOutput(io.Discard)
 	e, err := http.New("test", gamification.Rules{}, log, svc, nil)
@@ -89,23 +89,54 @@ func TestOAuthEndpoints(t *testing.T) {
 		target string
 		cookie *nethttp.Cookie
 	}{
-		"no cookie":     {callback, nil},
-		"wrong cookie":  {callback, &nethttp.Cookie{Name: "oauth_state", Value: "other"}}, //nolint:gosec // test request cookie
-		"tampered":      {callback + "x", cookies[0]},
-		"missing state": {"/api/v1/auth/oauth/github/callback?code=good", cookies[0]},
+		"no cookie":    {callback, nil},
+		"wrong cookie": {callback, &nethttp.Cookie{Name: "oauth_state", Value: "other"}}, //nolint:gosec // test request cookie
+		"tampered":     {callback + "x", cookies[0]},
 	} {
-		if rec := get(c.target, c.cookie); rec.Code != nethttp.StatusBadRequest {
-			t.Errorf("%s: %d %s", name, rec.Code, rec.Body.String())
+		rec := get(c.target, c.cookie)
+		if got := redirectQuery(t, rec); rec.Code != nethttp.StatusFound || got.Get("error") != "invalid_request" || got.Get("code") != "" {
+			t.Errorf("%s: %d %v", name, rec.Code, rec.Header())
 		}
 	}
-	if rec := get("/api/v1/auth/oauth/github/callback?code=bad&state="+url.QueryEscape(state), cookies[0]); rec.Code != nethttp.StatusBadRequest || !strings.Contains(rec.Body.String(), "invalid_grant") {
-		t.Errorf("bad code: %d %s", rec.Code, rec.Body.String())
+	if rec := get("/api/v1/auth/oauth/github/callback?code=good", cookies[0]); rec.Code != nethttp.StatusBadRequest {
+		t.Errorf("missing state: %d", rec.Code)
 	}
+	rec = get("/api/v1/auth/oauth/github/callback?code=bad&state="+url.QueryEscape(state), cookies[0])
+	if got := redirectQuery(t, rec); rec.Code != nethttp.StatusFound || got.Get("error") != "invalid_grant" {
+		t.Errorf("bad code: %d %v", rec.Code, rec.Header())
+	}
+	assertCleared(t, rec)
 
 	rec = get(callback, cookies[0])
+	q := redirectQuery(t, rec)
+	if loc := rec.Header().Get("Location"); rec.Code != nethttp.StatusFound || !strings.HasPrefix(loc, "http://web.test/auth/callback?") || q.Get("code") == "" || q.Get("error") != "" {
+		t.Fatalf("callback: %d %v", rec.Code, rec.Header())
+	}
+	if strings.Contains(rec.Header().Get("Location"), "token") || rec.Body.Len() != 0 {
+		t.Errorf("callback leaks tokens: %v %s", rec.Header(), rec.Body.String())
+	}
+	exchange := func(code string) *httptest.ResponseRecorder {
+		body, _ := json.Marshal(gen.OAuthExchangeRequest{Code: code})
+		req := httptest.NewRequest(nethttp.MethodPost, "/api/v1/auth/oauth/exchange", strings.NewReader(string(body)))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+		return rec
+	}
+	oneTime := q.Get("code")
+	ex := exchange(oneTime)
 	var tokens gen.TokenResponse
-	if rec.Code != nethttp.StatusOK || json.Unmarshal(rec.Body.Bytes(), &tokens) != nil || tokens.RefreshToken == "" {
-		t.Fatalf("callback: %d %s", rec.Code, rec.Body.String())
+	if ex.Code != nethttp.StatusOK || json.Unmarshal(ex.Body.Bytes(), &tokens) != nil || tokens.RefreshToken == "" {
+		t.Fatalf("exchange: %d %s", ex.Code, ex.Body.String())
+	}
+	if again := exchange(oneTime); again.Code != nethttp.StatusUnauthorized || !strings.Contains(again.Body.String(), "invalid_grant") {
+		t.Errorf("reused code: %d %s", again.Code, again.Body.String())
+	}
+	if unknown := exchange("nope"); unknown.Code != nethttp.StatusUnauthorized || !strings.Contains(unknown.Body.String(), "invalid_grant") {
+		t.Errorf("unknown code: %d %s", unknown.Code, unknown.Body.String())
+	}
+	if empty := exchange(""); empty.Code != nethttp.StatusBadRequest {
+		t.Errorf("empty code: %d", empty.Code)
 	}
 	if _, err := svc.ParseAccessToken(tokens.AccessToken); err != nil {
 		t.Errorf("access token: %v", err)
@@ -117,15 +148,15 @@ func TestOAuthEndpoints(t *testing.T) {
 
 	// An unverified user with the same email is not linked: 409.
 	unverified := db.User.Create().SetEmail(fmt.Sprintf("http-oauth-unverified-%d@example.com", time.Now().UnixNano())).SaveX(t.Context())
-	svc.ConfigureOAuth(auth.OAuthConfig{BaseURL: "http://localhost/api/v1", Providers: map[string]auth.Provider{
+	svc.ConfigureOAuth(auth.OAuthConfig{BaseURL: "http://localhost/api/v1", WebBaseURL: "http://web.test", Providers: map[string]auth.Provider{
 		"github": fakeProvider{auth.Profile{ID: fmt.Sprintf("g-unv-%d", time.Now().UnixNano()), Email: unverified.Email, EmailVerified: true}},
 	}})
 	rec = get("/api/v1/auth/oauth/github", nil)
 	loc, _ = url.Parse(rec.Header().Get("Location"))
 	cookie := rec.Result().Cookies()[0]
 	rec = get("/api/v1/auth/oauth/github/callback?code=good&state="+url.QueryEscape(loc.Query().Get("state")), cookie)
-	if rec.Code != nethttp.StatusConflict || !strings.Contains(rec.Body.String(), "conflict") {
-		t.Fatalf("unverified: %d %s", rec.Code, rec.Body.String())
+	if got := redirectQuery(t, rec); rec.Code != nethttp.StatusFound || got.Get("error") != "conflict" {
+		t.Fatalf("unverified: %d %v", rec.Code, rec.Header())
 	}
 	assertCleared(t, rec)
 	if n := unverified.QueryIdentities().CountX(t.Context()); n != 0 {
@@ -134,9 +165,19 @@ func TestOAuthEndpoints(t *testing.T) {
 
 	// A forged state keeps the cookie, so it cannot delete the cookie of another flow.
 	rec = get("/api/v1/auth/oauth/github/callback?code=good&state=x", cookie)
-	if rec.Code != nethttp.StatusBadRequest || len(rec.Header()["Set-Cookie"]) != 0 {
+	if rec.Code != nethttp.StatusFound || len(rec.Header()["Set-Cookie"]) != 0 {
 		t.Fatalf("bad state: %d %v", rec.Code, rec.Header())
 	}
+}
+
+// redirectQuery returns the query of the Location header of a redirect.
+func redirectQuery(t *testing.T, rec *httptest.ResponseRecorder) url.Values {
+	t.Helper()
+	u, err := url.Parse(rec.Header().Get("Location"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return u.Query()
 }
 
 func assertCleared(t *testing.T, rec *httptest.ResponseRecorder) {

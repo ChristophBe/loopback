@@ -23,9 +23,12 @@ const (
 // and the OAUTH_GITHUB_* and OAUTH_GOOGLE_* client id and secret pairs with
 // getenv. A provider without both values is not configured.
 func LoadOAuthConfig(getenv func(string) string) OAuthConfig {
-	cfg := OAuthConfig{BaseURL: getenv("OAUTH_BASE_URL"), Providers: map[string]Provider{}}
+	cfg := OAuthConfig{BaseURL: getenv("OAUTH_BASE_URL"), WebBaseURL: getenv("WEB_BASE_URL"), Providers: map[string]Provider{}}
 	if cfg.BaseURL == "" {
 		cfg.BaseURL = "http://localhost:8080/api/v1"
+	}
+	if cfg.WebBaseURL == "" {
+		cfg.WebBaseURL = "http://localhost:5173"
 	}
 	if id, secret := getenv("OAUTH_GITHUB_CLIENT_ID"), getenv("OAUTH_GITHUB_CLIENT_SECRET"); id != "" && secret != "" {
 		cfg.Providers["github"] = &httpProvider{

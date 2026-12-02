@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -74,7 +75,11 @@ func TestOAuthFlow(t *testing.T) {
 
 	t.Run("creates user and identity", func(t *testing.T) {
 		state, nonce := start("github")
-		tokens, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
+		code, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tokens, err := svc.ExchangeOAuthCode(ctx, code)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -90,7 +95,11 @@ func TestOAuthFlow(t *testing.T) {
 
 	t.Run("signs in again with the same identity", func(t *testing.T) {
 		state, nonce := start("github")
-		tokens, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
+		code, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tokens, err := svc.ExchangeOAuthCode(ctx, code)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -107,7 +116,11 @@ func TestOAuthFlow(t *testing.T) {
 			"github": &fakeProvider{profile: auth.Profile{ID: fmt.Sprintf("gh-link-%d", suffix), Email: existing.Email, EmailVerified: true}},
 		}})
 		state, nonce := start("github")
-		tokens, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
+		code, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tokens, err := svc.ExchangeOAuthCode(ctx, code)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -116,6 +129,55 @@ func TestOAuthFlow(t *testing.T) {
 		}
 		if n := existing.QueryIdentities().CountX(ctx); n != 1 {
 			t.Errorf("identities = %d, want 1", n)
+		}
+	})
+
+	t.Run("exchanges the code once", func(t *testing.T) {
+		state, nonce := start("github")
+		code, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := svc.ExchangeOAuthCode(ctx, code); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := svc.ExchangeOAuthCode(ctx, code); !errors.Is(err, auth.ErrInvalidToken) {
+			t.Errorf("reuse: err = %v, want ErrInvalidToken", err)
+		}
+	})
+
+	t.Run("rejects an expired, forged or unknown code", func(t *testing.T) {
+		state, nonce := start("github")
+		code, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
+		if err != nil {
+			t.Fatal(err)
+		}
+		payload, _, _ := strings.Cut(code, ".")
+		for name, c := range map[string]string{
+			"empty":      "",
+			"garbage":    "abc",
+			"forged":     payload + ".AAAA",
+			"tampered":   code[:len(code)-2] + "AA",
+			"state":      state,
+			"no payload": "." + code,
+		} {
+			if _, err := svc.ExchangeOAuthCode(ctx, c); !errors.Is(err, auth.ErrInvalidToken) {
+				t.Errorf("%s: err = %v, want ErrInvalidToken", name, err)
+			}
+		}
+		clk.advance(61 * time.Second)
+		if _, err := svc.ExchangeOAuthCode(ctx, code); !errors.Is(err, auth.ErrInvalidToken) {
+			t.Errorf("expired: err = %v, want ErrInvalidToken", err)
+		}
+	})
+
+	t.Run("builds the web callback url", func(t *testing.T) {
+		svc.ConfigureOAuth(auth.OAuthConfig{BaseURL: "https://loopback.test", WebBaseURL: "https://app.test/", Providers: map[string]auth.Provider{"github": gh}})
+		if got := svc.WebCallbackURL("a.b", ""); got != "https://app.test/auth/callback?code=a.b" {
+			t.Errorf("code url = %s", got)
+		}
+		if got := svc.WebCallbackURL("", "conflict"); got != "https://app.test/auth/callback?error=conflict" {
+			t.Errorf("error url = %s", got)
 		}
 	})
 
@@ -195,16 +257,17 @@ func TestOAuthFlow(t *testing.T) {
 func TestLoadOAuthConfig(t *testing.T) {
 	env := func(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
 	cfg := auth.LoadOAuthConfig(env(nil))
-	if cfg.BaseURL != "http://localhost:8080/api/v1" || len(cfg.Providers) != 0 {
+	if cfg.BaseURL != "http://localhost:8080/api/v1" || cfg.WebBaseURL != "http://localhost:5173" || len(cfg.Providers) != 0 {
 		t.Errorf("defaults: %+v", cfg)
 	}
 	cfg = auth.LoadOAuthConfig(env(map[string]string{
 		"OAUTH_BASE_URL":             "https://x.test/api/v1",
+		"WEB_BASE_URL":               "https://app.x.test",
 		"OAUTH_GITHUB_CLIENT_ID":     "id",
 		"OAUTH_GITHUB_CLIENT_SECRET": "secret",
 		"OAUTH_GOOGLE_CLIENT_ID":     "id-only",
 	}))
-	if cfg.BaseURL != "https://x.test/api/v1" || cfg.Providers["github"] == nil || cfg.Providers["google"] != nil {
+	if cfg.BaseURL != "https://x.test/api/v1" || cfg.WebBaseURL != "https://app.x.test" || cfg.Providers["github"] == nil || cfg.Providers["google"] != nil {
 		t.Errorf("configured: %+v", cfg)
 	}
 	u, _ := url.Parse(cfg.Providers["github"].AuthURL("st", "https://x.test/cb"))
