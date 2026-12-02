@@ -17,11 +17,15 @@ import (
 	"github.com/ChristophBe/loopback/backend/ent/enttest"
 	"github.com/ChristophBe/loopback/backend/ent/predicate"
 	"github.com/ChristophBe/loopback/backend/ent/user"
+	"github.com/ChristophBe/loopback/backend/ent/xpevent"
 	"github.com/ChristophBe/loopback/backend/gen"
 	"github.com/ChristophBe/loopback/backend/internal/auth"
 	"github.com/ChristophBe/loopback/backend/internal/gamification"
 	"github.com/ChristophBe/loopback/backend/internal/http"
 )
+
+// testRules mirror the shape of api/gamification.yaml with small numbers.
+var testRules = gamification.Rules{XpPerLesson: 50, LevelXp: []int{100, 200}, DailyGoalLessons: 1}
 
 type completionFixture struct {
 	api     nethttp.Handler
@@ -43,7 +47,7 @@ func newCompletionFixture(t *testing.T) *completionFixture {
 	}
 	log := logrus.New()
 	log.SetOutput(io.Discard)
-	e, err := http.New("test", gamification.Rules{}, log, svc, db)
+	e, err := http.New("test", testRules, log, svc, db)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,5 +271,77 @@ func TestCompleteLessonConcurrentRetryReplays(t *testing.T) {
 	}
 	if created != 1 || f.count(t) != 1 {
 		t.Errorf("created %d, stored %d, want 1 and 1", created, f.count(t))
+	}
+}
+
+func (f *completionFixture) xpEvents(t *testing.T) []*ent.XpEvent {
+	t.Helper()
+	return f.db.XpEvent.Query().Where(xpevent.HasUserWith(user.ID(f.user.ID))).AllX(t.Context())
+}
+
+func TestCompleteLessonAwardsXPOnFirstCompletionOnly(t *testing.T) {
+	f := newCompletionFixture(t)
+	first := f.lessons[0]
+	decode[gen.Completion](t, f.complete(first.ID, "k1", greenBody), nethttp.StatusCreated)
+	events := f.xpEvents(t)
+	if len(events) != 1 || events[0].Xp != testRules.XpPerLesson {
+		t.Fatalf("events after first completion = %+v, want one of %d XP", events, testRules.XpPerLesson)
+	}
+	if lessonID := events[0].QueryLesson().OnlyIDX(t.Context()); lessonID != first.ID {
+		t.Errorf("event lesson = %d, want %d", lessonID, first.ID)
+	}
+	// A redo and a replayed key add nothing.
+	decode[gen.Completion](t, f.complete(first.ID, "k2", greenBody), nethttp.StatusCreated)
+	decode[gen.Completion](t, f.complete(first.ID, "k1", greenBody), nethttp.StatusOK)
+	if n := len(f.xpEvents(t)); n != 1 {
+		t.Errorf("events after redo and replay = %d, want 1", n)
+	}
+	// The next lesson awards again.
+	decode[gen.Completion](t, f.complete(f.lessons[1].ID, "k3", greenBody), nethttp.StatusCreated)
+	if n := len(f.xpEvents(t)); n != 2 {
+		t.Errorf("events after second lesson = %d, want 2", n)
+	}
+}
+
+func TestCompleteLessonRejectedAwardsNoXP(t *testing.T) {
+	f := newCompletionFixture(t)
+	f.complete(f.lessons[1].ID, "k1", greenBody) // 409, previous lesson open
+	f.complete(f.lessons[0].ID, "k2", `{"passed":false,"tests":[]}`)
+	if n := len(f.xpEvents(t)); n != 0 {
+		t.Errorf("events = %d, want 0", n)
+	}
+}
+
+func TestCompleteLessonConcurrentFirstCompletionsCreateOneXpEvent(t *testing.T) {
+	f := newCompletionFixture(t)
+	const n = 6
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			f.complete(f.lessons[0].ID, fmt.Sprintf("k%d", i), greenBody)
+		}()
+	}
+	wg.Wait()
+	if got := len(f.xpEvents(t)); got != 1 {
+		t.Errorf("events = %d, want 1", got)
+	}
+}
+
+func TestXpProgressDerivesFromTheLedger(t *testing.T) {
+	f := newCompletionFixture(t)
+	s := http.NewServerForTest(testRules, f.db)
+	total, level, into, need, err := s.XpProgress(t.Context(), f.user.ID)
+	if err != nil || total != 0 || level != 1 || into != 0 || need != 100 {
+		t.Fatalf("empty ledger = %d %d %d %d %v", total, level, into, need, err)
+	}
+	for i, l := range f.lessons {
+		decode[gen.Completion](t, f.complete(l.ID, fmt.Sprintf("k%d", i), greenBody), nethttp.StatusCreated)
+	}
+	// 150 XP with levelXp [100, 200]: level 2, 50 into a 200 XP level.
+	total, level, into, need, err = s.XpProgress(t.Context(), f.user.ID)
+	if err != nil || total != 150 || level != 2 || into != 50 || need != 200 {
+		t.Errorf("progress = %d %d %d %d %v", total, level, into, need, err)
 	}
 }
