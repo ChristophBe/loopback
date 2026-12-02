@@ -1,0 +1,81 @@
+import { useEffect, useState } from 'react'
+
+import { useAuth } from '../auth'
+import type { components } from '../gen/api'
+
+type Me = components['schemas']['Me']
+type Stats = components['schemas']['Stats']
+
+type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; me: Me; stats: Stats }
+
+const XP_SEGMENTS = 20
+
+export function Profile() {
+  const { api, signOut } = useAuth()
+  const [state, setState] = useState<State>({ status: 'loading' })
+
+  useEffect(() => {
+    let active = true
+    Promise.all([api.GET('/me'), api.GET('/me/stats')])
+      .then(([me, stats]) => {
+        if (!active) return
+        setState(
+          me.data && stats.data
+            ? { status: 'ready', me: me.data, stats: stats.data }
+            : { status: 'error' },
+        )
+      })
+      .catch(() => {
+        if (active) setState({ status: 'error' })
+      })
+    return () => {
+      active = false
+    }
+  }, [api])
+
+  return (
+    <main className="page">
+      <p className="label">account</p>
+      <h1>profile</h1>
+      {state.status === 'loading' && <p>$ loading</p>}
+      {state.status === 'error' && <p className="fail">✗ fail: could not load your profile</p>}
+      {state.status === 'ready' && <Details me={state.me} stats={state.stats} />}
+      <p>
+        <button type="button" className="lb-btn" onClick={signOut}>
+          sign out
+        </button>
+      </p>
+    </main>
+  )
+}
+
+function Details({ me, stats }: { me: Me; stats: Stats }) {
+  const on = Math.min(
+    XP_SEGMENTS,
+    Math.round((stats.xpIntoLevel / stats.xpForNextLevel) * XP_SEGMENTS),
+  )
+  const { done, target } = stats.dailyGoal
+  return (
+    <>
+      <p>{me.email}</p>
+      <div className="lb-xp">
+        <span className="lb-label">level {stats.level}</span>
+        <div className="lb-xp__track" aria-hidden="true">
+          {Array.from({ length: XP_SEGMENTS }, (_, i) => (
+            <span key={i} className={i < on ? 'lb-xp__seg lb-xp__seg--on' : 'lb-xp__seg'} />
+          ))}
+        </div>
+        <div className="lb-xp__meta">
+          <span>
+            {stats.xpIntoLevel} / {stats.xpForNextLevel} xp
+          </span>
+          <span>{stats.xp} xp total</span>
+          <span>{stats.streakDays}-day streak</span>
+          <span>
+            {done >= target ? '✓ ' : ''}daily goal {done} / {target} lessons
+          </span>
+        </div>
+      </div>
+    </>
+  )
+}
