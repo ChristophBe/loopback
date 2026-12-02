@@ -471,7 +471,8 @@ export interface components {
         };
         GamificationRules: {
             xpPerLesson: number;
-            xpPerLevel: number;
+            /** @description XP needed to leave each level, starting at level 1. The first entry takes level 1 to level 2, the second level 2 to level 3, and so on. The last entry applies to every later level. */
+            levelXp: number[];
             dailyGoalLessons: number;
         };
         Completion: {

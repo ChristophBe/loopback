@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 class ConfigParserTest {
     @Test
     fun parsesTheConfigResponse() {
-        val json = """{"version":"test","gamification":{"xpPerLesson":50,"xpPerLevel":500,"dailyGoalLessons":1}}"""
+        val json = """{"version":"test","gamification":{"xpPerLesson":50,"levelXp":[500,600],"dailyGoalLessons":1}}"""
 
         val config = ConfigParser.parse(json)
 

@@ -70,7 +70,7 @@ func (s *Server) GetConfig(context.Context, gen.GetConfigRequestObject) (gen.Get
 		Version: s.version,
 		Gamification: gen.GamificationRules{
 			XpPerLesson:      s.rules.XpPerLesson,
-			XpPerLevel:       s.rules.XpPerLevel,
+			LevelXp:          s.rules.LevelXp,
 			DailyGoalLessons: s.rules.DailyGoalLessons,
 		},
 	}, nil

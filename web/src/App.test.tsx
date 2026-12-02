@@ -11,7 +11,7 @@ describe('App', () => {
   it('shows the gamification rules from the API', async () => {
     const body = {
       version: 'test',
-      gamification: { xpPerLesson: 50, xpPerLevel: 500, dailyGoalLessons: 1 },
+      gamification: { xpPerLesson: 50, levelXp: [500, 600], dailyGoalLessons: 1 },
     }
     const response = new Response(JSON.stringify(body), {
       headers: { 'Content-Type': 'application/json' },

@@ -1,4 +1,7 @@
 # Gamification rules. The backend serves these through GET /config.
 xpPerLesson: 50
-xpPerLevel: 500
+# XP needed to leave each level, starting at level 1: levelXp[0] takes level 1
+# to level 2, levelXp[1] takes level 2 to level 3, and so on. The last entry
+# applies to every later level.
+levelXp: [500, 600, 700, 800, 1000]
 dailyGoalLessons: 1
