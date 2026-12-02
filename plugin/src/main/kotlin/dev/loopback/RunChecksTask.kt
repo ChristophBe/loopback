@@ -1,8 +1,11 @@
 package dev.loopback
 
+import com.intellij.notification.NotificationGroupManager
+import com.intellij.notification.NotificationType
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
+import dev.loopback.api.model.CheckResult
 import dev.loopback.api.model.Lesson
 import java.io.File
 
@@ -13,18 +16,51 @@ class RunChecksTask(
     private val lesson: Lesson,
 ) : Task.Backgroundable(project, "loopback: running checks", false) {
     private var feedback: Feedback? = null
+    private var outcome: ReportOutcome? = null
 
     override fun run(indicator: ProgressIndicator) {
         indicator.isIndeterminate = true
         val result = CheckRunners.run(project.basePath?.let(::File))
         feedback = FeedbackMapper.map(result, LessonHints(lesson.hints, lesson.failureExplanations))
+        outcome = report(result)
+    }
+
+    private fun report(result: CheckResult): ReportOutcome? {
+        val baseUrl = { LoopbackSettings.getInstance().apiBaseUrl }
+        val tokens = StoredTokenProvider(PasswordSafeTokenStore(), AuthClient(baseUrl))
+        return CompletionReporter(CompletionClient(baseUrl, tokens)).report(lesson.id, result)
     }
 
     override fun onSuccess() {
         // The panel may show another lesson or a message by now; keep that view.
         feedback?.takeIf { panel.lesson === lesson }?.let { panel.showFeedback(lesson, it) }
         panel.setRunning(false)
+        outcome?.let(::announce)
     }
+
+    private fun announce(outcome: ReportOutcome) {
+        when (outcome) {
+            is ReportOutcome.Reported -> notify("Lesson complete.", NotificationType.INFORMATION)
+            is ReportOutcome.EarlierLessonUnfinished ->
+                notify("Finish the earlier lesson first (${outcome.message}).", NotificationType.WARNING)
+            is ReportOutcome.Failed ->
+                notify("The checks passed but could not be reported: ${outcome.message}", NotificationType.WARNING)
+            ReportOutcome.SignInRequired -> {
+                notify("Sign in to report your result.", NotificationType.INFORMATION)
+                val auth = AuthClient({ LoopbackSettings.getInstance().apiBaseUrl })
+                SignInDialog(project, DeviceLogin(auth, PasswordSafeTokenStore())).show()
+            }
+        }
+    }
+
+    private fun notify(
+        text: String,
+        type: NotificationType,
+    ) = NotificationGroupManager
+        .getInstance()
+        .getNotificationGroup("loopback")
+        .createNotification(text, type)
+        .notify(project)
 
     override fun onThrowable(error: Throwable) {
         panel.setRunning(false)

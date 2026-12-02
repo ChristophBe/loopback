@@ -6,6 +6,7 @@
     <depends>com.intellij.modules.platform</depends>
     <extensions defaultExtensionNs="com.intellij">
         <toolWindow id="loopback" anchor="right" factoryClass="dev.loopback.LoopbackToolWindowFactory"/>
+        <notificationGroup id="loopback" displayType="BALLOON"/>
     </extensions>
     <actions>
         <action id="dev.loopback.SignIn" class="dev.loopback.SignInAction" text="Sign in to loopback">
