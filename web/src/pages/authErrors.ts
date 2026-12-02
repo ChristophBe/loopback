@@ -7,8 +7,10 @@ const messages: Record<string, string> = {
   unauthorized: 'you are signed out',
 }
 
+export const unreachable = 'could not reach the API'
+
 export function authErrorMessage(code: unknown): string {
-  return (typeof code === 'string' && messages[code]) || 'could not reach the API'
+  return (typeof code === 'string' && messages[code]) || 'something went wrong, try again'
 }
 
 /** Reads the `error` code of an API error body. */
