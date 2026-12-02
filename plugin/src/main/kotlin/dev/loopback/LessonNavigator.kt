@@ -36,6 +36,7 @@ class LessonNavigator(
     private val apply = JButton("apply lesson").apply { isEnabled = false }
     private val status = JLabel()
     private var populating = false
+    private var applying = false
 
     init {
         add(picker)
@@ -68,7 +69,7 @@ class LessonNavigator(
                 panel.showMessage("lesson ${LessonPath.number(entry.lesson)} is locked · ${access.reason}")
             is LessonAccess.Open -> {
                 panel.showLesson(entry.lesson)
-                apply.isEnabled = true
+                apply.isEnabled = !applying
             }
         }
     }
@@ -81,15 +82,23 @@ class LessonNavigator(
             return
         }
         apply.isEnabled = false
+        applying = true
         ApplicationManager.getApplication().executeOnPooledThread {
             val text =
-                when (val result = LessonApplier.apply(entry.lesson, Path.of(base))) {
-                    is ApplyResult.Applied -> "✓ applied ${result.files.size} files"
-                    is ApplyResult.Refused -> "✗ ${result.message}"
+                try {
+                    when (val result = LessonApplier.apply(entry.lesson, Path.of(base))) {
+                        is ApplyResult.Applied -> "✓ applied ${result.files.size} files"
+                        is ApplyResult.Refused -> "✗ ${result.message}"
+                    }
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: RuntimeException,
+                ) {
+                    "✗ ${e.message ?: "could not apply the lesson"}"
                 }
             SwingUtilities.invokeLater {
-                status.text = text
-                apply.isEnabled = picker.selectedItem === entry
+                applying = false
+                status.text = "lesson ${LessonPath.number(entry.lesson)}: $text"
+                apply.isEnabled = (picker.selectedItem as? Entry)?.access is LessonAccess.Open
             }
         }
     }
