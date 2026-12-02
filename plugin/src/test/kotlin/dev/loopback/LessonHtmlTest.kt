@@ -12,21 +12,28 @@ class LessonHtmlTest {
     private fun lesson(
         body: String,
         hints: List<String> = emptyList(),
-    ) = Lesson(
-        id = 1,
-        courseId = 1,
-        slug = "parse",
-        order = 4,
-        title = "Parse <simple> strings",
-        minutes = 5,
-        xp = 20,
-        body = body,
-        ownedFiles = emptyList(),
-        starterFiles = emptyMap(),
-        testFiles = emptyMap(),
-        hints = hints,
-        failureExplanations = emptyMap(),
-    )
+    ) = sampleLesson(body, hints)
+
+    companion object {
+        fun sampleLesson(
+            body: String = "body",
+            hints: List<String> = emptyList(),
+        ) = Lesson(
+            id = 1,
+            courseId = 1,
+            slug = "parse",
+            order = 4,
+            title = "Parse <simple> strings",
+            minutes = 5,
+            xp = 20,
+            body = body,
+            ownedFiles = emptyList(),
+            starterFiles = emptyMap(),
+            testFiles = emptyMap(),
+            hints = hints,
+            failureExplanations = emptyMap(),
+        )
+    }
 
     @Test
     fun `headings become h tags`() {
