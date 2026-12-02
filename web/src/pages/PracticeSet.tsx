@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 
 import { useSets } from './PracticePage'
+import { QuizView } from './QuizView'
 
 type SetType = 'quiz' | 'flashcard'
 
@@ -31,7 +32,11 @@ function SetView({ type, retry }: { type: SetType; retry: () => void }) {
       ) : !sets ? (
         <p>$ loading</p>
       ) : set ? (
-        <h1>{set.title}</h1>
+        type === 'quiz' ? (
+          <QuizView title={set.title} payload={set.payload} />
+        ) : (
+          <h1>{set.title}</h1>
+        )
       ) : (
         <>
           <h1>{type} not found</h1>
