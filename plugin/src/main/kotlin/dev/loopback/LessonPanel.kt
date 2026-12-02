@@ -46,7 +46,11 @@ class LessonPanel(
     }
 
     /** Called on the UI thread when the learner presses `run checks`. */
-    fun onRunChecks(action: () -> Unit) = runButton.addActionListener { action() }
+    fun onRunChecks(action: () -> Unit) =
+        runButton.addActionListener {
+            runButton.isEnabled = false
+            action()
+        }
 
     /** Enables the button between runs; safe to call from any thread. */
     fun setRunning(running: Boolean) = SwingUtilities.invokeLater { runButton.isEnabled = !running && lesson != null }

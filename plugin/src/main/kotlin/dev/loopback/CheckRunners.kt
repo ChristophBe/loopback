@@ -4,7 +4,6 @@ import dev.loopback.api.model.CheckResult
 import dev.loopback.api.model.CheckResultTestsInner
 import dev.loopback.api.model.CheckResultTestsInner.Status
 import java.io.File
-import java.io.IOException
 
 /** Picks the [CheckRunner] for a project directory from its manifest file. */
 object CheckRunners {
@@ -24,7 +23,9 @@ object CheckRunners {
         val runner = projectDir?.let(::forProject) ?: return setupFailure("no go.mod or Cargo.toml in the project")
         return try {
             runner.run()
-        } catch (e: IOException) {
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
             setupFailure(e.message ?: "could not run the checks")
         }
     }

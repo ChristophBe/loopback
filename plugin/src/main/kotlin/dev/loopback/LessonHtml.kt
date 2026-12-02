@@ -25,11 +25,11 @@ object LessonHtml {
                 "<div class=\"hint\"><div><b>! hint</b></div>${markdown(it)}</div>"
             }
         val meta = "lesson ${"%02d".format(lesson.order)} · ${lesson.minutes} min · ${lesson.xp} xp"
+        val title = escape(lesson.title)
+        val checks = feedback?.let(CheckResultHtml::render).orEmpty()
         return page(
             isDark,
-            "<div class=\"label\">$meta</div><h1>${escape(
-                lesson.title,
-            )}</h1>${markdown(lesson.body)}$hints${feedback?.let(CheckResultHtml::render).orEmpty()}",
+            "<div class=\"label\">$meta</div><h1>$title</h1>${markdown(lesson.body)}$hints$checks",
         )
     }
 
