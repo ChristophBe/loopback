@@ -1,5 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 
+const NONE: ReadonlySet<number> = new Set()
+
 export type CodeBlockProps = {
   /** Source as plain text; React escapes it. Lines are split on `\n`. */
   code: string
@@ -21,7 +23,7 @@ export function CodeBlock({
   code,
   flagged = {},
   selectable = false,
-  selected = new Set<number>(),
+  selected = NONE,
   onToggle,
   renderLine = (text) => text,
   label = 'code',
