@@ -305,8 +305,12 @@ func TestCompleteLessonAwardsXPOnFirstCompletionOnly(t *testing.T) {
 
 func TestCompleteLessonRejectedAwardsNoXP(t *testing.T) {
 	f := newCompletionFixture(t)
-	f.complete(f.lessons[1].ID, "k1", greenBody) // 409, previous lesson open
-	f.complete(f.lessons[0].ID, "k2", `{"passed":false,"tests":[]}`)
+	if rec := f.complete(f.lessons[1].ID, "k1", greenBody); rec.Code != nethttp.StatusConflict {
+		t.Fatalf("out of order = %d, want 409", rec.Code)
+	}
+	if rec := f.complete(f.lessons[0].ID, "k2", `{"passed":false,"tests":[]}`); rec.Code != nethttp.StatusBadRequest {
+		t.Fatalf("failing result = %d, want 400", rec.Code)
+	}
 	if n := len(f.xpEvents(t)); n != 0 {
 		t.Errorf("events = %d, want 0", n)
 	}
@@ -320,7 +324,9 @@ func TestCompleteLessonConcurrentFirstCompletionsCreateOneXpEvent(t *testing.T) 
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			f.complete(f.lessons[0].ID, fmt.Sprintf("k%d", i), greenBody)
+			if rec := f.complete(f.lessons[0].ID, fmt.Sprintf("k%d", i), greenBody); rec.Code != nethttp.StatusCreated {
+				t.Errorf("status = %d, want 201", rec.Code)
+			}
 		}()
 	}
 	wg.Wait()
