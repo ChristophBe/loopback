@@ -177,7 +177,7 @@ func TestReports(t *testing.T) {
 			{"go", "kv-store", "1", "l1", "3", "2"},
 			{"go", "kv-store", "2", "l2", "2", "1"},
 		}},
-		{"signins_per_day.sql", [][]string{
+		{"sign_ins_per_day.sql", [][]string{
 			{"2026-01-01", "3", "2"},
 			{"2026-01-03", "1", "1"},
 		}},
