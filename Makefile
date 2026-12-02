@@ -2,7 +2,7 @@
 COMPOSE := docker compose -f deploy/compose.yaml --env-file .env
 
 .PHONY: help gen check-gen lint lint-go lint-web lint-plugin lint-docs lint-specs lint-content \
-	test test-go test-web test-plugin test-content replay record-fixtures up down reset import report codegraph
+	test test-go test-web test-plugin test-content replay record-fixtures up check-up down reset import report codegraph
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -66,8 +66,11 @@ record-fixtures: ## Re-record the go test and cargo test fixtures with Docker
 	cp deploy/.env.example .env
 
 up: .env ## Start the local stack
-	CONTENT_SHA="$$(git rev-parse HEAD)" $(COMPOSE) up --build -d --wait
-	@echo "web http://localhost:5173  api http://localhost:8080/api/v1  mail http://localhost:8025"
+	CONTENT_SHA="$$(git rev-parse HEAD)" $(COMPOSE) up --build -d --wait --wait-timeout 900
+	@set -a; . ./.env; set +a; echo "web http://localhost:$${WEB_PORT:-5173}  api http://localhost:$${API_PORT:-8080}/api/v1  mail http://localhost:$${MAILPIT_UI_PORT:-8025}"
+
+check-up: .env ## Check the running stack: healthz, dev login, lessons, web app
+	deploy/check.sh
 
 down: ## Stop the local stack
 	$(COMPOSE) down
