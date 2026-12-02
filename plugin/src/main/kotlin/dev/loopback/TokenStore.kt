@@ -23,22 +23,29 @@ interface TokenStore {
     fun clear()
 }
 
-/** Keeps the tokens in the IDE's PasswordSafe, never in a settings file. */
-class PasswordSafeTokenStore : TokenStore {
+/** The JSON form in which the token pair is kept in the credential store. */
+object TokenCodec {
     private val gson = Gson()
-    private val attributes = CredentialAttributes(generateServiceName("loopback", "tokens"))
 
-    override fun load(): StoredTokens? {
-        val json = PasswordSafe.instance.getPassword(attributes) ?: return null
-        return try {
-            gson.fromJson(json, StoredTokens::class.java)
+    fun encode(tokens: StoredTokens): String = gson.toJson(tokens)
+
+    /** Null for a missing, corrupt or incomplete value, which reads as signed out. */
+    fun decode(json: String?): StoredTokens? =
+        try {
+            gson.fromJson(json, StoredTokens::class.java)?.takeIf { it.accessToken != null && it.refreshToken != null }
         } catch (_: JsonParseException) {
             null
         }
-    }
+}
+
+/** Keeps the tokens in the IDE's PasswordSafe, never in a settings file. */
+class PasswordSafeTokenStore : TokenStore {
+    private val attributes = CredentialAttributes(generateServiceName("loopback", "tokens"))
+
+    override fun load(): StoredTokens? = TokenCodec.decode(PasswordSafe.instance.getPassword(attributes))
 
     override fun save(tokens: StoredTokens) {
-        PasswordSafe.instance.set(attributes, Credentials("loopback", gson.toJson(tokens)))
+        PasswordSafe.instance.set(attributes, Credentials("loopback", TokenCodec.encode(tokens)))
     }
 
     override fun clear() {
