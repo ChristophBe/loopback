@@ -48,7 +48,7 @@ class DeviceLogin(
                         sleep(intervalMillis)
                         val poll = if (cancelled()) null else auth.pollToken(authorization.deviceCode)
                         if (poll == TokenPoll.SlowDown) intervalMillis += SLOW_DOWN_STEP_MILLIS
-                        if (poll == null) LoginOutcome.Cancelled else finish(poll)
+                        if (poll == null) LoginOutcome.Cancelled else finish(poll, cancelled)
                     }
                 }
         }
@@ -56,12 +56,18 @@ class DeviceLogin(
     }
 
     /** The outcome a poll ends the sign-in with, or null to poll again. */
-    private fun finish(poll: TokenPoll): LoginOutcome? =
+    private fun finish(
+        poll: TokenPoll,
+        cancelled: () -> Boolean,
+    ): LoginOutcome? =
         when (poll) {
-            is TokenPoll.Granted -> {
-                store.save(poll.tokens.toStored(clock()))
-                LoginOutcome.SignedIn
-            }
+            is TokenPoll.Granted ->
+                if (cancelled()) {
+                    LoginOutcome.Cancelled
+                } else {
+                    store.save(poll.tokens.toStored(clock()))
+                    LoginOutcome.SignedIn
+                }
             TokenPoll.Pending, TokenPoll.SlowDown -> null
             TokenPoll.Expired -> LoginOutcome.Expired
             TokenPoll.Denied -> LoginOutcome.Denied

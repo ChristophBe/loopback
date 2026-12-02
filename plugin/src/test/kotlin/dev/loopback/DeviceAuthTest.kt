@@ -175,4 +175,28 @@ class DeviceAuthTest {
         assertNull(StoredTokenProvider(store, auth(), clock = { now }).token())
         assertEquals(expired, store.tokens)
     }
+
+    @Test
+    fun `provider keeps the tokens on a 400 that is not invalid_grant`() {
+        val expired = StoredTokens("old", "r0", now - 1)
+        store.tokens = expired
+        reply(400, error("invalid_request"))
+        assertNull(StoredTokenProvider(store, auth(), clock = { now }).token())
+        assertEquals(expired, store.tokens)
+    }
+
+    @Test
+    fun `a token response without tokens is a failure and stores nothing`() {
+        reply(200, """{"expiresIn":900}""")
+        assertIs<LoginOutcome.Failed>(login().await(authorization))
+        assertNull(store.tokens)
+    }
+
+    @Test
+    fun `cancelling while a poll is in flight discards the tokens`() {
+        reply(200, tokensJson)
+        var polls = 0
+        assertEquals(LoginOutcome.Cancelled, login().await(authorization) { polls++ >= 2 })
+        assertNull(store.tokens)
+    }
 }

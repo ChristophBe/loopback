@@ -17,8 +17,9 @@ class StoredTokenProvider(
      * Returns null when the learner is signed out, the refresh token was rejected (the tokens are then cleared)
      * or the server cannot be reached (the tokens are kept for the next call).
      */
-    @Synchronized
-    override fun token(): String? {
+    override fun token(): String? = synchronized(LOCK) { current() }
+
+    private fun current(): String? {
         val stored = store.load()
         return when {
             stored == null -> null
@@ -41,6 +42,8 @@ class StoredTokenProvider(
         }
 
     private companion object {
+        /** Shared by every provider, because the refresh token works once. */
+        val LOCK = Any()
         const val EXPIRY_MARGIN_MILLIS = 30_000L
     }
 }

@@ -2,6 +2,7 @@ package dev.loopback
 
 import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.util.ui.JBUI
@@ -55,13 +56,23 @@ class SignInDialog(
         show("Starting sign-in...", "", retryVisible = false)
         open.isVisible = false
         ApplicationManager.getApplication().executeOnPooledThread {
-            when (val started = login.start()) {
-                is ContentResult.Failure -> ui(mine) { show(failureText(started), "", retryVisible = true) }
-                is ContentResult.Success -> {
-                    ui(mine) { showCode(started.value) }
-                    val outcome = login.await(started.value) { mine.get() }
-                    ui(mine) { showOutcome(outcome) }
-                }
+            try {
+                run(mine)
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: RuntimeException,
+            ) {
+                ui(mine) { showOutcome(LoginOutcome.Failed(e.message ?: "unexpected error")) }
+            }
+        }
+    }
+
+    private fun run(mine: AtomicBoolean) {
+        when (val started = login.start()) {
+            is ContentResult.Failure -> ui(mine) { show(failureText(started), "", retryVisible = true) }
+            is ContentResult.Success -> {
+                ui(mine) { showCode(started.value) }
+                val outcome = login.await(started.value) { mine.get() }
+                ui(mine) { showOutcome(outcome) }
             }
         }
     }
@@ -69,9 +80,9 @@ class SignInDialog(
     private fun ui(
         token: AtomicBoolean,
         block: () -> Unit,
-    ) = ApplicationManager.getApplication().invokeLater {
+    ) = ApplicationManager.getApplication().invokeLater({
         if (!token.get()) block()
-    }
+    }, ModalityState.any())
 
     private fun showCode(authorization: DeviceAuthorization) {
         show("Open ${authorization.verificationUri} and enter this code:", authorization.userCode, retryVisible = false)
