@@ -14,10 +14,10 @@ type State =
   | { status: 'ready'; groups: { course: Course; sets: Exercise[] }[] }
 
 /** The route segment of a set type: `/practice/quiz/:id` and `/practice/flashcards/:id`. */
-export const setPath = (type: SetType) => (type === 'quiz' ? 'quiz' : 'flashcards')
+export const setPath = (type: string) => (type === 'quiz' ? 'quiz' : 'flashcards')
 
 /** Loads the sets of one type, or undefined when the API call fails. */
-export function useSets(type: SetType, reloadKey = 0) {
+export function useSets(type: SetType) {
   const { api } = useAuth()
   const [sets, setSets] = useState<Exercise[] | undefined>()
   const [failed, setFailed] = useState(false)
@@ -35,7 +35,7 @@ export function useSets(type: SetType, reloadKey = 0) {
     return () => {
       active = false
     }
-  }, [api, type, reloadKey])
+  }, [api, type])
 
   return { sets, failed }
 }
@@ -64,7 +64,10 @@ export function PracticePage() {
         if (!courses.data || !quizzes.data || !cards.data) return setState({ status: 'error' })
         setState({
           status: 'ready',
-          groups: groupByCourse(courses.data, [...quizzes.data, ...cards.data]),
+          groups: groupByCourse(courses.data, [
+            ...quizzes.data.filter((s) => s.type === 'quiz'),
+            ...cards.data.filter((s) => s.type === 'flashcard'),
+          ]),
         })
       })
       .catch(() => active && setState({ status: 'error' }))
@@ -115,7 +118,7 @@ export function PracticePage() {
                       <span />
                       <Link
                         className="lb-btn"
-                        to={`/practice/${setPath(set.type as SetType)}/${set.id}`}
+                        to={`/practice/${setPath(set.type)}/${set.id}`}
                         aria-label={`open ${set.title}`}
                       >
                         open
