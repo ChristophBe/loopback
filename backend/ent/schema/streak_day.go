@@ -16,7 +16,8 @@ type StreakDay struct {
 // Fields of the StreakDay.
 func (StreakDay) Fields() []ent.Field {
 	return []ent.Field{
-		// date is the learner's local date, stored without a time zone.
+		// date is the learner's local calendar date, stored without a time zone.
+		// Callers pass midnight UTC of that date, so the zone never shifts it.
 		field.Time("date").Immutable().SchemaType(map[string]string{dialect.Postgres: "date"}),
 		field.Int("completions").Positive().Default(1),
 	}
