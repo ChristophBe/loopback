@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-COMPOSE := docker compose -f deploy/compose.yaml --env-file .env
+COMPOSE := docker compose -f deploy/compose.yaml --profile dev --env-file .env
 
 .PHONY: help gen check-gen lint lint-go lint-web lint-plugin lint-docs lint-specs lint-content \
 	test test-go test-web test-plugin test-content replay record-fixtures up check-up down reset import report codegraph

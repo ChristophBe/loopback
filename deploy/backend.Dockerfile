@@ -11,8 +11,10 @@ RUN go install github.com/air-verse/air@latest
 WORKDIR /src/backend
 CMD ["air", "-c", ".air.toml"]
 
-FROM gcr.io/distroless/static-debian12 AS prod
-COPY --from=build /out/api /out/import /
+FROM alpine:3.22 AS prod
+RUN adduser -D -u 10001 app
+COPY --from=build /out/api /out/import /usr/local/bin/
 COPY api/gamification.yaml /api/gamification.yaml
 ENV GAMIFICATION_FILE=/api/gamification.yaml
-ENTRYPOINT ["/api"]
+USER app
+ENTRYPOINT ["api"]
