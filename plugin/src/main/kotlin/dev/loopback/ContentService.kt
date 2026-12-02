@@ -8,6 +8,7 @@ import dev.loopback.api.model.Exercise
 import dev.loopback.api.model.ExerciseType
 import dev.loopback.api.model.Lesson
 import dev.loopback.api.model.Progress
+import dev.loopback.api.model.Stats
 import java.io.IOException
 import java.net.URI
 import java.net.URLEncoder
@@ -15,6 +16,7 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import java.time.ZoneId
 
 /** Supplies the bearer token for API calls; null sends the request unauthenticated. */
 fun interface TokenProvider {
@@ -27,6 +29,7 @@ class ContentService(
     private val baseUrl: () -> String,
     private val tokens: TokenProvider,
     private val http: HttpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build(),
+    private val timeZone: () -> String = { ZoneId.systemDefault().id },
 ) {
     private val gson = Gson()
 
@@ -37,6 +40,8 @@ class ContentService(
     fun getLesson(id: Int): ContentResult<Lesson> = get<Lesson>("/lessons/$id")
 
     fun getMyProgress(): ContentResult<Progress> = get<Progress>("/me/progress")
+
+    fun getMyStats(): ContentResult<Stats> = get<Stats>("/me/stats")
 
     fun listExercises(
         courseId: Int? = null,
@@ -69,6 +74,7 @@ class ContentService(
                     .newBuilder(URI.create(baseUrl().trimEnd('/') + path))
                     .timeout(TIMEOUT)
                     .header("Accept", "application/json")
+                    .header("X-Time-Zone", timeZone())
                     .apply { tokens.token()?.let { header("Authorization", "Bearer $it") } }
                     .GET()
                     .build()

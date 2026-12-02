@@ -19,24 +19,29 @@ class LoopbackToolWindowFactory :
         val panel = LessonPanel(toolWindow.disposable)
         val banner = ToolchainBanner()
         val navigator = LessonNavigator(project, panel)
+        val baseUrl = { LoopbackSettings.getInstance().apiBaseUrl }
+        val content by lazy {
+            ContentService(baseUrl, StoredTokenProvider(PasswordSafeTokenStore(), AuthClient(baseUrl)))
+        }
+        val stats = StatsPanel(toolWindow.disposable) { content }
         val top =
             JPanel(BorderLayout()).apply {
                 add(banner, BorderLayout.NORTH)
                 add(navigator, BorderLayout.CENTER)
+                add(stats, BorderLayout.SOUTH)
             }
         val root =
             JPanel(BorderLayout()).apply {
                 add(top, BorderLayout.NORTH)
                 add(panel, BorderLayout.CENTER)
             }
-        val content = ContentFactory.getInstance().createContent(root, "", false)
-        toolWindow.contentManager.addContent(content)
-        panel.onRunChecks { RunChecksTask.start(project, panel) }
+        val toolContent = ContentFactory.getInstance().createContent(root, "", false)
+        toolWindow.contentManager.addContent(toolContent)
+        panel.onRunChecks { RunChecksTask.start(project, panel, stats::refresh) }
         ApplicationManager.getApplication().executeOnPooledThread {
             try {
-                val baseUrl = { LoopbackSettings.getInstance().apiBaseUrl }
-                val tokens = StoredTokenProvider(PasswordSafeTokenStore(), AuthClient(baseUrl))
-                navigator.load(ContentService(baseUrl, tokens), banner)
+                stats.refresh()
+                navigator.load(content, banner)
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: RuntimeException,
             ) {
