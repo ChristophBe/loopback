@@ -5,6 +5,8 @@ package ent
 import (
 	"time"
 
+	"github.com/ChristophBe/loopback/backend/ent/attempt"
+	"github.com/ChristophBe/loopback/backend/ent/completion"
 	"github.com/ChristophBe/loopback/backend/ent/contentversion"
 	"github.com/ChristophBe/loopback/backend/ent/course"
 	"github.com/ChristophBe/loopback/backend/ent/exercise"
@@ -19,6 +21,26 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	attemptFields := schema.Attempt{}.Fields()
+	_ = attemptFields
+	// attemptDescCreatedAt is the schema descriptor for created_at field.
+	attemptDescCreatedAt := attemptFields[1].Descriptor()
+	// attempt.DefaultCreatedAt holds the default value on creation for the created_at field.
+	attempt.DefaultCreatedAt = attemptDescCreatedAt.Default.(func() time.Time)
+	completionFields := schema.Completion{}.Fields()
+	_ = completionFields
+	// completionDescIdempotencyKey is the schema descriptor for idempotency_key field.
+	completionDescIdempotencyKey := completionFields[0].Descriptor()
+	// completion.IdempotencyKeyValidator is a validator for the "idempotency_key" field. It is called by the builders before save.
+	completion.IdempotencyKeyValidator = completionDescIdempotencyKey.Validators[0].(func(string) error)
+	// completionDescAwarded is the schema descriptor for awarded field.
+	completionDescAwarded := completionFields[1].Descriptor()
+	// completion.DefaultAwarded holds the default value on creation for the awarded field.
+	completion.DefaultAwarded = completionDescAwarded.Default.(bool)
+	// completionDescCreatedAt is the schema descriptor for created_at field.
+	completionDescCreatedAt := completionFields[2].Descriptor()
+	// completion.DefaultCreatedAt holds the default value on creation for the created_at field.
+	completion.DefaultCreatedAt = completionDescCreatedAt.Default.(func() time.Time)
 	contentversionFields := schema.ContentVersion{}.Fields()
 	_ = contentversionFields
 	// contentversionDescChecksum is the schema descriptor for checksum field.

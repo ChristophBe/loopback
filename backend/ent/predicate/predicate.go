@@ -6,6 +6,12 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// Attempt is the predicate function for attempt builders.
+type Attempt func(*sql.Selector)
+
+// Completion is the predicate function for completion builders.
+type Completion func(*sql.Selector)
+
 // ContentVersion is the predicate function for contentversion builders.
 type ContentVersion func(*sql.Selector)
 

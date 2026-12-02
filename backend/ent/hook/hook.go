@@ -9,6 +9,30 @@ import (
 	"github.com/ChristophBe/loopback/backend/ent"
 )
 
+// The AttemptFunc type is an adapter to allow the use of ordinary
+// function as Attempt mutator.
+type AttemptFunc func(context.Context, *ent.AttemptMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AttemptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AttemptMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AttemptMutation", m)
+}
+
+// The CompletionFunc type is an adapter to allow the use of ordinary
+// function as Completion mutator.
+type CompletionFunc func(context.Context, *ent.CompletionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CompletionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CompletionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CompletionMutation", m)
+}
+
 // The ContentVersionFunc type is an adapter to allow the use of ordinary
 // function as ContentVersion mutator.
 type ContentVersionFunc func(context.Context, *ent.ContentVersionMutation) (ent.Value, error)

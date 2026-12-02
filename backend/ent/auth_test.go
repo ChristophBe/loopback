@@ -171,8 +171,15 @@ func exerciseAuthTables(t *testing.T, dbURL string, userID int) {
 	if _, err := client.Identity.Create().SetProvider(identity.ProviderEmail).SetProviderUserID(u.Email).SetUser(u).Save(ctx); !ent.IsConstraintError(err) {
 		t.Errorf("duplicate identity: err = %v", err)
 	}
+	l, e := progressFixture(ctx, t, client)
+	client.Completion.Create().SetIdempotencyKey("k").SetUser(u).SetLesson(l).SaveX(ctx)
+	client.Attempt.Create().SetResult(map[string]any{"score": 1}).SetUser(u).SetExercise(e).SaveX(ctx)
+	if _, err := client.Completion.Create().SetIdempotencyKey("k").SetUser(u).SetLesson(l).Save(ctx); !ent.IsConstraintError(err) {
+		t.Errorf("duplicate completion: err = %v", err)
+	}
 	client.User.DeleteOne(u).ExecX(ctx)
-	if n := client.Session.Query().CountX(ctx) + client.Identity.Query().CountX(ctx); n != 0 {
+	if n := client.Session.Query().CountX(ctx) + client.Identity.Query().CountX(ctx) +
+		client.Completion.Query().CountX(ctx) + client.Attempt.Query().CountX(ctx); n != 0 {
 		t.Errorf("rows left after deleting the user = %d", n)
 	}
 }

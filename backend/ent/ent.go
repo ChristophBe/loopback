@@ -12,6 +12,8 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/ChristophBe/loopback/backend/ent/attempt"
+	"github.com/ChristophBe/loopback/backend/ent/completion"
 	"github.com/ChristophBe/loopback/backend/ent/contentversion"
 	"github.com/ChristophBe/loopback/backend/ent/course"
 	"github.com/ChristophBe/loopback/backend/ent/exercise"
@@ -79,6 +81,8 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
+			attempt.Table:        attempt.ValidColumn,
+			completion.Table:     completion.ValidColumn,
 			contentversion.Table: contentversion.ValidColumn,
 			course.Table:         course.ValidColumn,
 			exercise.Table:       exercise.ValidColumn,

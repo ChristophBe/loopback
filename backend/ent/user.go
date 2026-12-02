@@ -35,9 +35,13 @@ type UserEdges struct {
 	Identities []*Identity `json:"identities,omitempty"`
 	// Sessions holds the value of the sessions edge.
 	Sessions []*Session `json:"sessions,omitempty"`
+	// Completions holds the value of the completions edge.
+	Completions []*Completion `json:"completions,omitempty"`
+	// Attempts holds the value of the attempts edge.
+	Attempts []*Attempt `json:"attempts,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [4]bool
 }
 
 // IdentitiesOrErr returns the Identities value or an error if the edge
@@ -56,6 +60,24 @@ func (e UserEdges) SessionsOrErr() ([]*Session, error) {
 		return e.Sessions, nil
 	}
 	return nil, &NotLoadedError{edge: "sessions"}
+}
+
+// CompletionsOrErr returns the Completions value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) CompletionsOrErr() ([]*Completion, error) {
+	if e.loadedTypes[2] {
+		return e.Completions, nil
+	}
+	return nil, &NotLoadedError{edge: "completions"}
+}
+
+// AttemptsOrErr returns the Attempts value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) AttemptsOrErr() ([]*Attempt, error) {
+	if e.loadedTypes[3] {
+		return e.Attempts, nil
+	}
+	return nil, &NotLoadedError{edge: "attempts"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -131,6 +153,16 @@ func (_m *User) QueryIdentities() *IdentityQuery {
 // QuerySessions queries the "sessions" edge of the User entity.
 func (_m *User) QuerySessions() *SessionQuery {
 	return NewUserClient(_m.config).QuerySessions(_m)
+}
+
+// QueryCompletions queries the "completions" edge of the User entity.
+func (_m *User) QueryCompletions() *CompletionQuery {
+	return NewUserClient(_m.config).QueryCompletions(_m)
+}
+
+// QueryAttempts queries the "attempts" edge of the User entity.
+func (_m *User) QueryAttempts() *AttemptQuery {
+	return NewUserClient(_m.config).QueryAttempts(_m)
 }
 
 // Update returns a builder for updating this User.

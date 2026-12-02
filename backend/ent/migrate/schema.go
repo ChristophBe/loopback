@@ -8,6 +8,70 @@ import (
 )
 
 var (
+	// AttemptsColumns holds the columns for the "attempts" table.
+	AttemptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "result", Type: field.TypeJSON},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "attempt_exercise", Type: field.TypeInt},
+		{Name: "user_attempts", Type: field.TypeInt},
+	}
+	// AttemptsTable holds the schema information for the "attempts" table.
+	AttemptsTable = &schema.Table{
+		Name:       "attempts",
+		Columns:    AttemptsColumns,
+		PrimaryKey: []*schema.Column{AttemptsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "attempts_exercises_exercise",
+				Columns:    []*schema.Column{AttemptsColumns[3]},
+				RefColumns: []*schema.Column{ExercisesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "attempts_users_attempts",
+				Columns:    []*schema.Column{AttemptsColumns[4]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// CompletionsColumns holds the columns for the "completions" table.
+	CompletionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "idempotency_key", Type: field.TypeString},
+		{Name: "awarded", Type: field.TypeBool, Default: false},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "completion_lesson", Type: field.TypeInt},
+		{Name: "user_completions", Type: field.TypeInt},
+	}
+	// CompletionsTable holds the schema information for the "completions" table.
+	CompletionsTable = &schema.Table{
+		Name:       "completions",
+		Columns:    CompletionsColumns,
+		PrimaryKey: []*schema.Column{CompletionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "completions_lessons_lesson",
+				Columns:    []*schema.Column{CompletionsColumns[4]},
+				RefColumns: []*schema.Column{LessonsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "completions_users_completions",
+				Columns:    []*schema.Column{CompletionsColumns[5]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "completion_idempotency_key_user_completions",
+				Unique:  true,
+				Columns: []*schema.Column{CompletionsColumns[1], CompletionsColumns[5]},
+			},
+		},
+	}
 	// ContentVersionsColumns holds the columns for the "content_versions" table.
 	ContentVersionsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -194,6 +258,8 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		AttemptsTable,
+		CompletionsTable,
 		ContentVersionsTable,
 		CoursesTable,
 		ExercisesTable,
@@ -205,6 +271,10 @@ var (
 )
 
 func init() {
+	AttemptsTable.ForeignKeys[0].RefTable = ExercisesTable
+	AttemptsTable.ForeignKeys[1].RefTable = UsersTable
+	CompletionsTable.ForeignKeys[0].RefTable = LessonsTable
+	CompletionsTable.ForeignKeys[1].RefTable = UsersTable
 	ExercisesTable.ForeignKeys[0].RefTable = ContentVersionsTable
 	ExercisesTable.ForeignKeys[1].RefTable = CoursesTable
 	IdentitiesTable.ForeignKeys[0].RefTable = UsersTable
