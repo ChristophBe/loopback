@@ -3,7 +3,7 @@ const XP_SEGMENTS = 20
 type XpBarProps = { level: number; xp: number; target: number; streak: number; done: boolean }
 
 function XpBar({ level, xp, target, streak, done }: XpBarProps) {
-  const on = Math.round((xp / target) * XP_SEGMENTS)
+  const on = Math.min(XP_SEGMENTS, Math.round((xp / target) * XP_SEGMENTS))
   return (
     <div className="lb-xp">
       <span className="lb-label">level {level}</span>

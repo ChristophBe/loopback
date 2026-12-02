@@ -12,11 +12,12 @@ describe('brand components', () => {
   it('define every lb- and syn- class named in brand/README.md', () => {
     const named = classesIn(readme).filter((name) => !name.startsWith('lb-btn-'))
     expect(named.length).toBeGreaterThan(20)
-    const missing = named.filter((name) => !css.includes(`.${name}`))
+    const defined = new Set(classesIn(css.replace(/\/\*[\s\S]*?\*\//g, '')))
+    const missing = named.filter((name) => !defined.has(name))
     expect(missing).toEqual([])
   })
 
-  it('use only brand tokens as colors, spacing and radii', () => {
+  it('use no hex colors and only lb- custom properties', () => {
     const rules = css.replace(/\/\*[\s\S]*?\*\//g, '')
     expect(rules).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
     expect(rules).not.toMatch(/var\(--(?!lb-)/)
