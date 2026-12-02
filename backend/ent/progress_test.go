@@ -57,9 +57,8 @@ func TestCompletion(t *testing.T) {
 		t.Error("want an error for a completion without a lesson")
 	}
 
-	got := client.Completion.Query().Where(completion.IdempotencyKey(key)).WithUser().WithLesson().AllX(ctx)
-	if len(got) != 2 {
-		t.Fatalf("completions with the key = %d, want 2", len(got))
+	if n := client.Completion.Query().Where(completion.IdempotencyKey(key)).CountX(ctx); n != 2 {
+		t.Errorf("completions with the key = %d, want 2", n)
 	}
 	if n := u.QueryCompletions().CountX(ctx); n != 2 {
 		t.Errorf("user completions = %d, want 2", n)
