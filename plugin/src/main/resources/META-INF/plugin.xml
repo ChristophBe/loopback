@@ -7,4 +7,9 @@
     <extensions defaultExtensionNs="com.intellij">
         <toolWindow id="loopback" anchor="right" factoryClass="dev.loopback.LoopbackToolWindowFactory"/>
     </extensions>
+    <actions>
+        <action id="dev.loopback.SignIn" class="dev.loopback.SignInAction" text="Sign in to loopback">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+    </actions>
 </idea-plugin>

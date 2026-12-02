@@ -42,7 +42,8 @@ class LoopbackToolWindowFactory :
         panel: LessonPanel,
         banner: ToolchainBanner,
     ) {
-        val content = ContentService({ LoopbackSettings.getInstance().apiBaseUrl }, { null })
+        val baseUrl = { LoopbackSettings.getInstance().apiBaseUrl }
+        val content = ContentService(baseUrl, StoredTokenProvider(PasswordSafeTokenStore(), AuthClient(baseUrl)))
         val lesson =
             when (val courses = content.listCourses()) {
                 is ContentResult.Failure -> return panel.showMessage(courses.message)
