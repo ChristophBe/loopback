@@ -30,5 +30,11 @@ type Lesson func(*sql.Selector)
 // Session is the predicate function for session builders.
 type Session func(*sql.Selector)
 
+// StreakDay is the predicate function for streakday builders.
+type StreakDay func(*sql.Selector)
+
 // User is the predicate function for user builders.
 type User func(*sql.Selector)
+
+// XpEvent is the predicate function for xpevent builders.
+type XpEvent func(*sql.Selector)

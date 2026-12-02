@@ -243,6 +243,34 @@ var (
 			},
 		},
 	}
+	// StreakDaysColumns holds the columns for the "streak_days" table.
+	StreakDaysColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "date", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "completions", Type: field.TypeInt, Default: 1},
+		{Name: "user_streak_days", Type: field.TypeInt},
+	}
+	// StreakDaysTable holds the schema information for the "streak_days" table.
+	StreakDaysTable = &schema.Table{
+		Name:       "streak_days",
+		Columns:    StreakDaysColumns,
+		PrimaryKey: []*schema.Column{StreakDaysColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "streak_days_users_streak_days",
+				Columns:    []*schema.Column{StreakDaysColumns[3]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "streakday_date_user_streak_days",
+				Unique:  true,
+				Columns: []*schema.Column{StreakDaysColumns[1], StreakDaysColumns[3]},
+			},
+		},
+	}
 	// UsersColumns holds the columns for the "users" table.
 	UsersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -256,6 +284,41 @@ var (
 		Columns:    UsersColumns,
 		PrimaryKey: []*schema.Column{UsersColumns[0]},
 	}
+	// XpEventsColumns holds the columns for the "xp_events" table.
+	XpEventsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "xp", Type: field.TypeInt},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "user_xp_events", Type: field.TypeInt},
+		{Name: "xp_event_lesson", Type: field.TypeInt},
+	}
+	// XpEventsTable holds the schema information for the "xp_events" table.
+	XpEventsTable = &schema.Table{
+		Name:       "xp_events",
+		Columns:    XpEventsColumns,
+		PrimaryKey: []*schema.Column{XpEventsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "xp_events_users_xp_events",
+				Columns:    []*schema.Column{XpEventsColumns[3]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "xp_events_lessons_lesson",
+				Columns:    []*schema.Column{XpEventsColumns[4]},
+				RefColumns: []*schema.Column{LessonsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "xpevent_user_xp_events_xp_event_lesson",
+				Unique:  true,
+				Columns: []*schema.Column{XpEventsColumns[3], XpEventsColumns[4]},
+			},
+		},
+	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		AttemptsTable,
@@ -266,7 +329,9 @@ var (
 		IdentitiesTable,
 		LessonsTable,
 		SessionsTable,
+		StreakDaysTable,
 		UsersTable,
+		XpEventsTable,
 	}
 )
 
@@ -281,4 +346,7 @@ func init() {
 	LessonsTable.ForeignKeys[0].RefTable = ContentVersionsTable
 	LessonsTable.ForeignKeys[1].RefTable = CoursesTable
 	SessionsTable.ForeignKeys[0].RefTable = UsersTable
+	StreakDaysTable.ForeignKeys[0].RefTable = UsersTable
+	XpEventsTable.ForeignKeys[0].RefTable = UsersTable
+	XpEventsTable.ForeignKeys[1].RefTable = LessonsTable
 }

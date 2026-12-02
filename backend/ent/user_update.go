@@ -15,7 +15,9 @@ import (
 	"github.com/ChristophBe/loopback/backend/ent/identity"
 	"github.com/ChristophBe/loopback/backend/ent/predicate"
 	"github.com/ChristophBe/loopback/backend/ent/session"
+	"github.com/ChristophBe/loopback/backend/ent/streakday"
 	"github.com/ChristophBe/loopback/backend/ent/user"
+	"github.com/ChristophBe/loopback/backend/ent/xpevent"
 )
 
 // UserUpdate is the builder for updating User entities.
@@ -119,6 +121,36 @@ func (_u *UserUpdate) AddAttempts(v ...*Attempt) *UserUpdate {
 	return _u.AddAttemptIDs(ids...)
 }
 
+// AddXpEventIDs adds the "xp_events" edge to the XpEvent entity by IDs.
+func (_u *UserUpdate) AddXpEventIDs(ids ...int) *UserUpdate {
+	_u.mutation.AddXpEventIDs(ids...)
+	return _u
+}
+
+// AddXpEvents adds the "xp_events" edges to the XpEvent entity.
+func (_u *UserUpdate) AddXpEvents(v ...*XpEvent) *UserUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddXpEventIDs(ids...)
+}
+
+// AddStreakDayIDs adds the "streak_days" edge to the StreakDay entity by IDs.
+func (_u *UserUpdate) AddStreakDayIDs(ids ...int) *UserUpdate {
+	_u.mutation.AddStreakDayIDs(ids...)
+	return _u
+}
+
+// AddStreakDays adds the "streak_days" edges to the StreakDay entity.
+func (_u *UserUpdate) AddStreakDays(v ...*StreakDay) *UserUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddStreakDayIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdate) Mutation() *UserMutation {
 	return _u.mutation
@@ -206,6 +238,48 @@ func (_u *UserUpdate) RemoveAttempts(v ...*Attempt) *UserUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveAttemptIDs(ids...)
+}
+
+// ClearXpEvents clears all "xp_events" edges to the XpEvent entity.
+func (_u *UserUpdate) ClearXpEvents() *UserUpdate {
+	_u.mutation.ClearXpEvents()
+	return _u
+}
+
+// RemoveXpEventIDs removes the "xp_events" edge to XpEvent entities by IDs.
+func (_u *UserUpdate) RemoveXpEventIDs(ids ...int) *UserUpdate {
+	_u.mutation.RemoveXpEventIDs(ids...)
+	return _u
+}
+
+// RemoveXpEvents removes "xp_events" edges to XpEvent entities.
+func (_u *UserUpdate) RemoveXpEvents(v ...*XpEvent) *UserUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveXpEventIDs(ids...)
+}
+
+// ClearStreakDays clears all "streak_days" edges to the StreakDay entity.
+func (_u *UserUpdate) ClearStreakDays() *UserUpdate {
+	_u.mutation.ClearStreakDays()
+	return _u
+}
+
+// RemoveStreakDayIDs removes the "streak_days" edge to StreakDay entities by IDs.
+func (_u *UserUpdate) RemoveStreakDayIDs(ids ...int) *UserUpdate {
+	_u.mutation.RemoveStreakDayIDs(ids...)
+	return _u
+}
+
+// RemoveStreakDays removes "streak_days" edges to StreakDay entities.
+func (_u *UserUpdate) RemoveStreakDays(v ...*StreakDay) *UserUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveStreakDayIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -443,6 +517,96 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.XpEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.XpEventsTable,
+			Columns: []string{user.XpEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(xpevent.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedXpEventsIDs(); len(nodes) > 0 && !_u.mutation.XpEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.XpEventsTable,
+			Columns: []string{user.XpEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(xpevent.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.XpEventsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.XpEventsTable,
+			Columns: []string{user.XpEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(xpevent.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.StreakDaysCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.StreakDaysTable,
+			Columns: []string{user.StreakDaysColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(streakday.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedStreakDaysIDs(); len(nodes) > 0 && !_u.mutation.StreakDaysCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.StreakDaysTable,
+			Columns: []string{user.StreakDaysColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(streakday.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.StreakDaysIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.StreakDaysTable,
+			Columns: []string{user.StreakDaysColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(streakday.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{user.Label}
@@ -551,6 +715,36 @@ func (_u *UserUpdateOne) AddAttempts(v ...*Attempt) *UserUpdateOne {
 	return _u.AddAttemptIDs(ids...)
 }
 
+// AddXpEventIDs adds the "xp_events" edge to the XpEvent entity by IDs.
+func (_u *UserUpdateOne) AddXpEventIDs(ids ...int) *UserUpdateOne {
+	_u.mutation.AddXpEventIDs(ids...)
+	return _u
+}
+
+// AddXpEvents adds the "xp_events" edges to the XpEvent entity.
+func (_u *UserUpdateOne) AddXpEvents(v ...*XpEvent) *UserUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddXpEventIDs(ids...)
+}
+
+// AddStreakDayIDs adds the "streak_days" edge to the StreakDay entity by IDs.
+func (_u *UserUpdateOne) AddStreakDayIDs(ids ...int) *UserUpdateOne {
+	_u.mutation.AddStreakDayIDs(ids...)
+	return _u
+}
+
+// AddStreakDays adds the "streak_days" edges to the StreakDay entity.
+func (_u *UserUpdateOne) AddStreakDays(v ...*StreakDay) *UserUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddStreakDayIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdateOne) Mutation() *UserMutation {
 	return _u.mutation
@@ -638,6 +832,48 @@ func (_u *UserUpdateOne) RemoveAttempts(v ...*Attempt) *UserUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveAttemptIDs(ids...)
+}
+
+// ClearXpEvents clears all "xp_events" edges to the XpEvent entity.
+func (_u *UserUpdateOne) ClearXpEvents() *UserUpdateOne {
+	_u.mutation.ClearXpEvents()
+	return _u
+}
+
+// RemoveXpEventIDs removes the "xp_events" edge to XpEvent entities by IDs.
+func (_u *UserUpdateOne) RemoveXpEventIDs(ids ...int) *UserUpdateOne {
+	_u.mutation.RemoveXpEventIDs(ids...)
+	return _u
+}
+
+// RemoveXpEvents removes "xp_events" edges to XpEvent entities.
+func (_u *UserUpdateOne) RemoveXpEvents(v ...*XpEvent) *UserUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveXpEventIDs(ids...)
+}
+
+// ClearStreakDays clears all "streak_days" edges to the StreakDay entity.
+func (_u *UserUpdateOne) ClearStreakDays() *UserUpdateOne {
+	_u.mutation.ClearStreakDays()
+	return _u
+}
+
+// RemoveStreakDayIDs removes the "streak_days" edge to StreakDay entities by IDs.
+func (_u *UserUpdateOne) RemoveStreakDayIDs(ids ...int) *UserUpdateOne {
+	_u.mutation.RemoveStreakDayIDs(ids...)
+	return _u
+}
+
+// RemoveStreakDays removes "streak_days" edges to StreakDay entities.
+func (_u *UserUpdateOne) RemoveStreakDays(v ...*StreakDay) *UserUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveStreakDayIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -898,6 +1134,96 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(attempt.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.XpEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.XpEventsTable,
+			Columns: []string{user.XpEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(xpevent.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedXpEventsIDs(); len(nodes) > 0 && !_u.mutation.XpEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.XpEventsTable,
+			Columns: []string{user.XpEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(xpevent.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.XpEventsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.XpEventsTable,
+			Columns: []string{user.XpEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(xpevent.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.StreakDaysCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.StreakDaysTable,
+			Columns: []string{user.StreakDaysColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(streakday.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedStreakDaysIDs(); len(nodes) > 0 && !_u.mutation.StreakDaysCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.StreakDaysTable,
+			Columns: []string{user.StreakDaysColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(streakday.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.StreakDaysIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.StreakDaysTable,
+			Columns: []string{user.StreakDaysColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(streakday.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

@@ -277,6 +277,52 @@ func HasAttemptsWith(preds ...predicate.Attempt) predicate.User {
 	})
 }
 
+// HasXpEvents applies the HasEdge predicate on the "xp_events" edge.
+func HasXpEvents() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, XpEventsTable, XpEventsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasXpEventsWith applies the HasEdge predicate on the "xp_events" edge with a given conditions (other predicates).
+func HasXpEventsWith(preds ...predicate.XpEvent) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newXpEventsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasStreakDays applies the HasEdge predicate on the "streak_days" edge.
+func HasStreakDays() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, StreakDaysTable, StreakDaysColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasStreakDaysWith applies the HasEdge predicate on the "streak_days" edge with a given conditions (other predicates).
+func HasStreakDaysWith(preds ...predicate.StreakDay) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newStreakDaysStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.User) predicate.User {
 	return predicate.User(sql.AndPredicates(predicates...))

@@ -17,7 +17,9 @@ import (
 	"github.com/ChristophBe/loopback/backend/ent/identity"
 	"github.com/ChristophBe/loopback/backend/ent/predicate"
 	"github.com/ChristophBe/loopback/backend/ent/session"
+	"github.com/ChristophBe/loopback/backend/ent/streakday"
 	"github.com/ChristophBe/loopback/backend/ent/user"
+	"github.com/ChristophBe/loopback/backend/ent/xpevent"
 )
 
 // UserQuery is the builder for querying User entities.
@@ -31,6 +33,8 @@ type UserQuery struct {
 	withSessions    *SessionQuery
 	withCompletions *CompletionQuery
 	withAttempts    *AttemptQuery
+	withXpEvents    *XpEventQuery
+	withStreakDays  *StreakDayQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -148,6 +152,50 @@ func (_q *UserQuery) QueryAttempts() *AttemptQuery {
 			sqlgraph.From(user.Table, user.FieldID, selector),
 			sqlgraph.To(attempt.Table, attempt.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, user.AttemptsTable, user.AttemptsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryXpEvents chains the current query on the "xp_events" edge.
+func (_q *UserQuery) QueryXpEvents() *XpEventQuery {
+	query := (&XpEventClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(xpevent.Table, xpevent.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.XpEventsTable, user.XpEventsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryStreakDays chains the current query on the "streak_days" edge.
+func (_q *UserQuery) QueryStreakDays() *StreakDayQuery {
+	query := (&StreakDayClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(streakday.Table, streakday.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.StreakDaysTable, user.StreakDaysColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -351,6 +399,8 @@ func (_q *UserQuery) Clone() *UserQuery {
 		withSessions:    _q.withSessions.Clone(),
 		withCompletions: _q.withCompletions.Clone(),
 		withAttempts:    _q.withAttempts.Clone(),
+		withXpEvents:    _q.withXpEvents.Clone(),
+		withStreakDays:  _q.withStreakDays.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -398,6 +448,28 @@ func (_q *UserQuery) WithAttempts(opts ...func(*AttemptQuery)) *UserQuery {
 		opt(query)
 	}
 	_q.withAttempts = query
+	return _q
+}
+
+// WithXpEvents tells the query-builder to eager-load the nodes that are connected to
+// the "xp_events" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithXpEvents(opts ...func(*XpEventQuery)) *UserQuery {
+	query := (&XpEventClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withXpEvents = query
+	return _q
+}
+
+// WithStreakDays tells the query-builder to eager-load the nodes that are connected to
+// the "streak_days" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithStreakDays(opts ...func(*StreakDayQuery)) *UserQuery {
+	query := (&StreakDayClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withStreakDays = query
 	return _q
 }
 
@@ -479,11 +551,13 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 	var (
 		nodes       = []*User{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [6]bool{
 			_q.withIdentities != nil,
 			_q.withSessions != nil,
 			_q.withCompletions != nil,
 			_q.withAttempts != nil,
+			_q.withXpEvents != nil,
+			_q.withStreakDays != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -529,6 +603,20 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 		if err := _q.loadAttempts(ctx, query, nodes,
 			func(n *User) { n.Edges.Attempts = []*Attempt{} },
 			func(n *User, e *Attempt) { n.Edges.Attempts = append(n.Edges.Attempts, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withXpEvents; query != nil {
+		if err := _q.loadXpEvents(ctx, query, nodes,
+			func(n *User) { n.Edges.XpEvents = []*XpEvent{} },
+			func(n *User, e *XpEvent) { n.Edges.XpEvents = append(n.Edges.XpEvents, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withStreakDays; query != nil {
+		if err := _q.loadStreakDays(ctx, query, nodes,
+			func(n *User) { n.Edges.StreakDays = []*StreakDay{} },
+			func(n *User, e *StreakDay) { n.Edges.StreakDays = append(n.Edges.StreakDays, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -654,6 +742,68 @@ func (_q *UserQuery) loadAttempts(ctx context.Context, query *AttemptQuery, node
 		node, ok := nodeids[*fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "user_attempts" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadXpEvents(ctx context.Context, query *XpEventQuery, nodes []*User, init func(*User), assign func(*User, *XpEvent)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	query.withFKs = true
+	query.Where(predicate.XpEvent(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.XpEventsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.user_xp_events
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "user_xp_events" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_xp_events" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadStreakDays(ctx context.Context, query *StreakDayQuery, nodes []*User, init func(*User), assign func(*User, *StreakDay)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	query.withFKs = true
+	query.Where(predicate.StreakDay(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.StreakDaysColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.user_streak_days
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "user_streak_days" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_streak_days" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}

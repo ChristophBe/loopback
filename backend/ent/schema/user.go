@@ -33,5 +33,7 @@ func (User) Edges() []ent.Edge {
 		edge.To("sessions", Session.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("completions", Completion.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("attempts", Attempt.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("xp_events", XpEvent.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("streak_days", StreakDay.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }

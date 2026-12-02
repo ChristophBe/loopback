@@ -20,7 +20,9 @@ import (
 	"github.com/ChristophBe/loopback/backend/ent/identity"
 	"github.com/ChristophBe/loopback/backend/ent/lesson"
 	"github.com/ChristophBe/loopback/backend/ent/session"
+	"github.com/ChristophBe/loopback/backend/ent/streakday"
 	"github.com/ChristophBe/loopback/backend/ent/user"
+	"github.com/ChristophBe/loopback/backend/ent/xpevent"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -89,7 +91,9 @@ func checkColumn(t, c string) error {
 			identity.Table:       identity.ValidColumn,
 			lesson.Table:         lesson.ValidColumn,
 			session.Table:        session.ValidColumn,
+			streakday.Table:      streakday.ValidColumn,
 			user.Table:           user.ValidColumn,
+			xpevent.Table:        xpevent.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)
