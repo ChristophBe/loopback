@@ -17,6 +17,7 @@ class LoopbackToolWindowFactory :
         val panel = LessonPanel(toolWindow.disposable)
         val content = ContentFactory.getInstance().createContent(panel, "", false)
         toolWindow.contentManager.addContent(content)
+        panel.onRunChecks { RunChecksTask.start(project, panel) }
         ApplicationManager.getApplication().executeOnPooledThread {
             try {
                 loadFirstLesson(panel)

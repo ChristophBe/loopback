@@ -8,6 +8,8 @@ import com.intellij.ui.components.JBScrollPane
 import com.intellij.util.ui.HTMLEditorKitBuilder
 import dev.loopback.api.model.Lesson
 import java.awt.BorderLayout
+import java.awt.FlowLayout
+import javax.swing.JButton
 import javax.swing.JEditorPane
 import javax.swing.JPanel
 import javax.swing.SwingUtilities
@@ -16,6 +18,13 @@ import javax.swing.SwingUtilities
 class LessonPanel(
     parent: Disposable,
 ) : JPanel(BorderLayout()) {
+    /** The lesson on screen, null while loading or after a message. */
+    @Volatile
+    var lesson: Lesson? = null
+        private set
+
+    private val runButton = JButton("run checks").apply { isEnabled = false }
+
     private val pane =
         JEditorPane().apply {
             isEditable = false
@@ -27,6 +36,7 @@ class LessonPanel(
 
     init {
         add(JBScrollPane(pane), BorderLayout.CENTER)
+        add(JPanel(FlowLayout(FlowLayout.LEFT)).apply { add(runButton) }, BorderLayout.SOUTH)
         ApplicationManager
             .getApplication()
             .messageBus
@@ -35,9 +45,29 @@ class LessonPanel(
         refresh()
     }
 
-    fun showLesson(lesson: Lesson) = show { LessonHtml.render(lesson, it) }
+    /** Called on the UI thread when the learner presses `run checks`. */
+    fun onRunChecks(action: () -> Unit) = runButton.addActionListener { action() }
 
-    fun showMessage(text: String) = show { LessonHtml.message(text, it) }
+    /** Enables the button between runs; safe to call from any thread. */
+    fun setRunning(running: Boolean) = SwingUtilities.invokeLater { runButton.isEnabled = !running && lesson != null }
+
+    fun showLesson(lesson: Lesson) {
+        this.lesson = lesson
+        setRunning(false)
+        show { LessonHtml.render(lesson, it) }
+    }
+
+    /** Shows the lesson again with the rows of the last run. */
+    fun showFeedback(
+        lesson: Lesson,
+        feedback: Feedback,
+    ) = show { LessonHtml.render(lesson, it, feedback) }
+
+    fun showMessage(text: String) {
+        lesson = null
+        setRunning(false)
+        show { LessonHtml.message(text, it) }
+    }
 
     private fun show(render: (Boolean) -> String) {
         view = render

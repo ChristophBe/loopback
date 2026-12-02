@@ -17,15 +17,19 @@ object LessonHtml {
     fun render(
         lesson: Lesson,
         isDark: Boolean,
+        feedback: Feedback? = null,
     ): String {
+        // After a run the feedback decides which hints the learner sees: none when the checks pass.
         val hints =
-            lesson.hints.joinToString("") {
+            (feedback?.generalHints ?: lesson.hints).joinToString("") {
                 "<div class=\"hint\"><div><b>! hint</b></div>${markdown(it)}</div>"
             }
         val meta = "lesson ${"%02d".format(lesson.order)} · ${lesson.minutes} min · ${lesson.xp} xp"
         return page(
             isDark,
-            "<div class=\"label\">$meta</div><h1>${escape(lesson.title)}</h1>${markdown(lesson.body)}$hints",
+            "<div class=\"label\">$meta</div><h1>${escape(
+                lesson.title,
+            )}</h1>${markdown(lesson.body)}$hints${feedback?.let(CheckResultHtml::render).orEmpty()}",
         )
     }
 
@@ -135,5 +139,6 @@ object LessonHtml {
         .hint { background-color: ${p.warnSubtle}; color: ${p.ink}; margin-top: ${BrandTokens.SPACE_3}px;
                 padding: ${BrandTokens.SPACE_2}px; }
         .hint b { color: ${p.warn}; }
+        ${CheckResultHtml.css(p)}
         """.trimIndent()
 }
