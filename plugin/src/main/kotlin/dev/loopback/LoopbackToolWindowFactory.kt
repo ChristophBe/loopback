@@ -6,6 +6,8 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowFactory
 import com.intellij.ui.content.ContentFactory
+import java.awt.BorderLayout
+import javax.swing.JPanel
 
 class LoopbackToolWindowFactory :
     ToolWindowFactory,
@@ -15,11 +17,17 @@ class LoopbackToolWindowFactory :
         toolWindow: ToolWindow,
     ) {
         val panel = LessonPanel(toolWindow.disposable)
-        val content = ContentFactory.getInstance().createContent(panel, "", false)
+        val banner = ToolchainBanner()
+        val root =
+            JPanel(BorderLayout()).apply {
+                add(banner, BorderLayout.NORTH)
+                add(panel, BorderLayout.CENTER)
+            }
+        val content = ContentFactory.getInstance().createContent(root, "", false)
         toolWindow.contentManager.addContent(content)
         ApplicationManager.getApplication().executeOnPooledThread {
             try {
-                loadFirstLesson(panel)
+                loadFirstLesson(panel, banner)
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: RuntimeException,
             ) {
@@ -29,12 +37,19 @@ class LoopbackToolWindowFactory :
     }
 
     /** Placeholder until the daily lesson is chosen elsewhere: the first lesson of the first course. */
-    private fun loadFirstLesson(panel: LessonPanel) {
+    private fun loadFirstLesson(
+        panel: LessonPanel,
+        banner: ToolchainBanner,
+    ) {
         val content = ContentService({ LoopbackSettings.getInstance().apiBaseUrl }, { null })
         val lesson =
             when (val courses = content.listCourses()) {
                 is ContentResult.Failure -> return panel.showMessage(courses.message)
-                is ContentResult.Success -> courses.value.firstOrNull()?.let { content.listLessons(it.id) }
+                is ContentResult.Success ->
+                    courses.value.firstOrNull()?.let {
+                        banner.check(it.language)
+                        content.listLessons(it.id)
+                    }
             }
         when (lesson) {
             null -> panel.showMessage("no courses yet")

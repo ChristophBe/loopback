@@ -59,7 +59,7 @@ object LessonHtml {
             .replace("<", "&lt;")
             .replace(">", "&gt;")
 
-    private fun page(
+    internal fun page(
         isDark: Boolean,
         body: String,
     ): String = "<html><head><style>${css(BrandTokens.palette(isDark))}</style></head><body>$body</body></html>"
