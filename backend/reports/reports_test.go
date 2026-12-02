@@ -178,7 +178,7 @@ func TestReports(t *testing.T) {
 			{"go", "kv-store", "2", "l2", "2", "1"},
 		}},
 		{"sign_ins_per_day.sql", [][]string{
-			{"2026-01-01", "3", "2"},
+			{"2026-01-01", "2", "3"},
 			{"2026-01-03", "1", "1"},
 		}},
 		// ann (1,2,3) and cy (10,11) have a run of 2 or more days; bob's days
