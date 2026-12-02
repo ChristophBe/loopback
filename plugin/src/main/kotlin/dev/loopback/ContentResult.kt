@@ -18,6 +18,11 @@ sealed interface ContentResult<out T> {
         override val message: String = "unauthorized",
     ) : Failure
 
+    /** 409: the request conflicts with the server state, such as a lesson whose predecessor is unfinished. */
+    data class Conflict(
+        override val message: String = "conflict",
+    ) : Failure
+
     /** The server could not be reached. */
     data class Offline(
         override val message: String = "offline",
