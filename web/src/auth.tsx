@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 
-import { createApi, type Api } from './api'
+import { apiBaseUrl, createApi, type Api } from './api'
 import type { components } from './gen/api'
 
 export type Tokens = components['schemas']['TokenResponse']
@@ -72,7 +72,7 @@ class SessionStore {
  */
 export function AuthProvider({
   children,
-  baseUrl = '/api/v1',
+  baseUrl = apiBaseUrl,
   fetchImpl,
 }: {
   children: ReactNode

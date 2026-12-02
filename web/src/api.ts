@@ -7,6 +7,8 @@ export type Session = {
   refresh: () => Promise<boolean>
 }
 
+export const apiBaseUrl = '/api/v1'
+
 const refreshPath = '/auth/refresh'
 
 /**
@@ -15,7 +17,7 @@ const refreshPath = '/auth/refresh'
  * 401, refreshes the tokens and repeats the request once.
  */
 export function createApi(
-  baseUrl = '/api/v1',
+  baseUrl = apiBaseUrl,
   fetchImpl?: typeof globalThis.fetch,
   session?: Session,
 ) {
