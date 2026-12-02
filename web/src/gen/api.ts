@@ -553,9 +553,9 @@ export interface components {
             /** @description Total XP. */
             xp: number;
             level: number;
-            /** @description XP earned toward the next level. */
+            /** @description XP earned toward the next level. Always less than xpForNextLevel. */
             xpIntoLevel: number;
-            /** @description XP that one level needs. */
+            /** @description XP the current level needs, from the gamification levelXp curve. */
             xpForNextLevel: number;
             streakDays: number;
             dailyGoal: components["schemas"]["DailyGoal"];

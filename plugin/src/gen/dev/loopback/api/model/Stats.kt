@@ -24,8 +24,8 @@ import com.google.gson.annotations.SerializedName
  *
  * @param xp Total XP.
  * @param level 
- * @param xpIntoLevel XP earned toward the next level.
- * @param xpForNextLevel XP that one level needs.
+ * @param xpIntoLevel XP earned toward the next level. Always less than xpForNextLevel.
+ * @param xpForNextLevel XP the current level needs, from the gamification levelXp curve.
  * @param streakDays 
  * @param dailyGoal 
  */
@@ -40,11 +40,11 @@ data class Stats (
     @SerializedName("level")
     val level: kotlin.Int,
 
-    /* XP earned toward the next level. */
+    /* XP earned toward the next level. Always less than xpForNextLevel. */
     @SerializedName("xpIntoLevel")
     val xpIntoLevel: kotlin.Int,
 
-    /* XP that one level needs. */
+    /* XP the current level needs, from the gamification levelXp curve. */
     @SerializedName("xpForNextLevel")
     val xpForNextLevel: kotlin.Int,
 
