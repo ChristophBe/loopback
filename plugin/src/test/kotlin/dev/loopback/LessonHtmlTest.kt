@@ -77,7 +77,19 @@ class LessonHtmlTest {
         assertTrue("lesson 04 · 5 min · 20 xp" in html, html)
         assertTrue("Parse &lt;simple&gt; strings" in html, html)
         assertTrue("Body text" in html, html)
-        assertTrue("class=\"hint\"><b>! hint</b>" in html && "<code>strings.Cut</code>" in html, html)
+        assertTrue("class=\"hint\"><div><b>! hint</b></div>" in html && "<code>strings.Cut</code>" in html, html)
+    }
+
+    @Test
+    fun `markdown images are shown as text and never loaded`() {
+        val html = LessonHtml.markdown("![x](http://host/pixel.png)")
+        assertFalse("<img" in html, html)
+        assertTrue("pixel.png" in html, html)
+    }
+
+    @Test
+    fun `tabs in code are expanded`() {
+        assertTrue("&nbsp;&nbsp;&nbsp;&nbsp;x" in LessonHtml.codeBlock(listOf("\tx")))
     }
 
     @Test
