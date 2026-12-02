@@ -5,6 +5,7 @@ import dev.loopback.api.model.Course
 import dev.loopback.api.model.ExerciseType
 import dev.loopback.api.model.Lesson
 import dev.loopback.api.model.Progress
+import dev.loopback.api.model.Stats
 import java.net.InetSocketAddress
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -16,6 +17,7 @@ import kotlin.test.assertNull
 class ContentServiceTest {
     private lateinit var server: HttpServer
     private val seen = mutableListOf<Pair<String, String?>>()
+    private val zones = mutableListOf<String?>()
     private var status = 200
     private var body = "[]"
     private var token: String? = "tok"
@@ -29,6 +31,7 @@ class ContentServiceTest {
     fun start() {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { ex ->
+            zones += ex.requestHeaders.getFirst("X-Time-Zone")
             seen += ex.requestURI.toString() to ex.requestHeaders.getFirst("Authorization")
             val bytes = body.toByteArray()
             ex.responseHeaders.add("Content-Type", "application/json")
@@ -136,5 +139,20 @@ class ContentServiceTest {
                 .nextLessonId,
         )
         assertEquals("/api/v1/me/progress" to "Bearer tok", seen.single())
+    }
+
+    @Test
+    fun `reads the stats with the bearer token and the time zone`() {
+        body =
+            """{"xp":340,"level":3,"xpIntoLevel":40,"xpForNextLevel":100,"streakDays":7,
+            |"dailyGoal":{"done":1,"target":2}}
+            """.trimMargin()
+        val service = ContentService({ baseUrl() }, { token }, timeZone = { "Europe/Berlin" })
+        val result = assertIs<ContentResult.Success<Stats>>(service.getMyStats())
+        assertEquals(340, result.value.xp)
+        assertEquals(7, result.value.streakDays)
+        assertEquals(2, result.value.dailyGoal.target)
+        assertEquals("/api/v1/me/stats" to "Bearer tok", seen.single())
+        assertEquals("Europe/Berlin", zones.single())
     }
 }

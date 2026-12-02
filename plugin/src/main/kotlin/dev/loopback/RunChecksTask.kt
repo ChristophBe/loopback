@@ -15,6 +15,7 @@ class RunChecksTask(
     project: Project,
     private val panel: LessonPanel,
     private val lesson: Lesson,
+    private val onReported: () -> Unit = {},
 ) : Task.Backgroundable(project, "loopback: running checks", false) {
     private var feedback: Feedback? = null
     private var result: CheckResult? = null
@@ -50,7 +51,10 @@ class RunChecksTask(
 
     private fun announce(outcome: ReportOutcome) {
         when (outcome) {
-            is ReportOutcome.Reported -> notify("Lesson complete.", NotificationType.INFORMATION)
+            is ReportOutcome.Reported -> {
+                notify("Lesson complete.", NotificationType.INFORMATION)
+                onReported()
+            }
             is ReportOutcome.EarlierLessonUnfinished ->
                 notify("Finish the earlier lesson first (${outcome.message}).", NotificationType.WARNING)
             is ReportOutcome.Offline ->
@@ -84,10 +88,11 @@ class RunChecksTask(
         fun start(
             project: Project,
             panel: LessonPanel,
+            onReported: () -> Unit = {},
         ) {
             val lesson = panel.lesson ?: return
             panel.setRunning(true)
-            RunChecksTask(project, panel, lesson).queue()
+            RunChecksTask(project, panel, lesson, onReported).queue()
         }
     }
 }
