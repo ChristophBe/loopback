@@ -16,6 +16,7 @@ import (
 	"github.com/ChristophBe/loopback/backend/ent/completion"
 	"github.com/ChristophBe/loopback/backend/ent/enttest"
 	"github.com/ChristophBe/loopback/backend/ent/predicate"
+	"github.com/ChristophBe/loopback/backend/ent/streakday"
 	"github.com/ChristophBe/loopback/backend/ent/user"
 	"github.com/ChristophBe/loopback/backend/ent/xpevent"
 	"github.com/ChristophBe/loopback/backend/gen"
@@ -349,5 +350,57 @@ func TestXpProgressDerivesFromTheLedger(t *testing.T) {
 	total, level, into, need, err = s.XpProgress(t.Context(), f.user.ID)
 	if err != nil || total != 150 || level != 2 || into != 50 || need != 200 {
 		t.Errorf("progress = %d %d %d %d %v", total, level, into, need, err)
+	}
+}
+
+func TestCompleteLessonRecordsTheStreakDayInTheRequestTimeZone(t *testing.T) {
+	tests := []struct {
+		name   string
+		header string
+		set    bool
+		zone   string
+	}{
+		{"missing header is UTC", "", false, "UTC"},
+		{"empty header is UTC", "", true, "UTC"},
+		{"invalid header is UTC", "Mars/Base", true, "UTC"},
+		{"other time zone", "Pacific/Auckland", true, "Pacific/Auckland"},
+		{"behind UTC", "Pacific/Honolulu", true, "Pacific/Honolulu"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newCompletionFixture(t)
+			req := httptest.NewRequest(nethttp.MethodPost, fmt.Sprintf("/api/v1/lessons/%d/completions", f.lessons[0].ID), strings.NewReader(greenBody))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer "+f.token)
+			req.Header.Set("Idempotency-Key", "k1")
+			if tt.set {
+				req.Header.Set("X-Time-Zone", tt.header)
+			}
+			rec := httptest.NewRecorder()
+			before := time.Now()
+			f.api.ServeHTTP(rec, req)
+			decode[gen.Completion](t, rec, nethttp.StatusCreated)
+
+			loc, err := time.LoadLocation(tt.zone)
+			if err != nil {
+				t.Fatal(err)
+			}
+			y, m, d := before.In(loc).Date()
+			days := f.db.StreakDay.Query().Where(streakday.HasUserWith(user.ID(f.user.ID))).AllX(t.Context())
+			if len(days) != 1 || !days[0].Date.Equal(time.Date(y, m, d, 0, 0, 0, 0, time.UTC)) || days[0].Completions != 1 {
+				t.Errorf("streak days = %+v, want one day %d-%d-%d with 1 completion", days, y, m, d)
+			}
+		})
+	}
+}
+
+func TestCompleteLessonCountsCompletionsOfOneDay(t *testing.T) {
+	f := newCompletionFixture(t)
+	decode[gen.Completion](t, f.complete(f.lessons[0].ID, "k1", greenBody), nethttp.StatusCreated)
+	decode[gen.Completion](t, f.complete(f.lessons[1].ID, "k2", greenBody), nethttp.StatusCreated)
+	decode[gen.Completion](t, f.complete(f.lessons[1].ID, "k2", greenBody), nethttp.StatusOK) // replay
+	days := f.db.StreakDay.Query().Where(streakday.HasUserWith(user.ID(f.user.ID))).AllX(t.Context())
+	if len(days) != 1 || days[0].Completions != 2 {
+		t.Errorf("streak days = %+v, want one day with 2 completions", days)
 	}
 }
