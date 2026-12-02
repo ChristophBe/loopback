@@ -33,7 +33,7 @@ function SetView({ type, retry }: { type: SetType; retry: () => void }) {
         <p>$ loading</p>
       ) : set ? (
         type === 'quiz' ? (
-          <QuizView title={set.title} payload={set.payload} />
+          <QuizView key={set.id} title={set.title} payload={set.payload} />
         ) : (
           <h1>{set.title}</h1>
         )
