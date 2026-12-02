@@ -1,5 +1,6 @@
-h1:Di1vCjk8h16JeQ+1ZRLj/sHBAVRF3qT4B72HwrTvATM=
+h1:875VlNhMsIAIC+BttOcyd3srV5weLIoTSB2Kl6Gz50Y=
 20260101000000_init.sql h1:2UQlaMLUP47BtD9ywYtqT5T2eurbm1a5PmT/nONB8+c=
 20260102000000_add_identity_session.sql h1:cWwiefXnRxHpRLDU7ViN+jlezU5lSEfkj8ZoVrZTGAk=
 20260103000000_add_lesson_starter_test_files.sql h1:8UWUP7sLRNd137JPUs+08RCDlsjT0D/F4s7BheiTBaQ=
 20260104000000_add_user_email_verified.sql h1:gpsPjvgyXBjoDscWcgDibRHJu9ci7F+3e4uX7MJY2dU=
+20260105000000_add_completion_attempt.sql h1:HjdWwQDfL+lk4etCZbK0THS1HE6djpGjePFbHfm1ZLw=
