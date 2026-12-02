@@ -58,23 +58,26 @@ class AuthClient(
             is ContentResult.Success -> pollOutcome(response.value)
         }
 
-    /** A 400 or 401 means the refresh token is no longer valid and is reported as [ContentResult.Unauthorized]. */
+    /** A 401, or a 400 with invalid_grant, means the refresh token is dead: [ContentResult.Unauthorized]. */
     fun refresh(refreshToken: String): ContentResult<TokenResponse> =
         when (val response = post("/auth/refresh", gson.toJson(RefreshRequest(refreshToken)))) {
             is ContentResult.Failure -> response
             is ContentResult.Success -> {
                 val status = response.value.statusCode()
-                if (status == HTTP_BAD_REQUEST || status == HTTP_UNAUTHORIZED) {
-                    ContentResult.Unauthorized(errorOf(response.value.body())?.second ?: "unauthorized")
+                val error = errorOf(response.value.body())
+                val invalidGrant = status == HTTP_BAD_REQUEST && error?.first == "invalid_grant"
+                val rejected = status == HTTP_UNAUTHORIZED || invalidGrant
+                if (rejected) {
+                    ContentResult.Unauthorized(error?.second ?: "unauthorized")
                 } else {
-                    parse(response.value, TokenResponse::class.java)
+                    complete(parse(response.value, TokenResponse::class.java))
                 }
             }
         }
 
     private fun pollOutcome(response: HttpResponse<String>): TokenPoll {
         if (response.statusCode() in HTTP_OK..HTTP_LAST_SUCCESS) {
-            return when (val parsed = parse(response.body(), TokenResponse::class.java)) {
+            return when (val parsed = complete(parse(response.body(), TokenResponse::class.java))) {
                 is ContentResult.Success -> TokenPoll.Granted(parsed.value)
                 is ContentResult.Failure -> TokenPoll.Failed(parsed.message)
             }
@@ -100,7 +103,7 @@ class AuthClient(
                     .timeout(TIMEOUT)
                     .header("Accept", "application/json")
                     .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(json ?: ""))
+                    .POST(HttpRequest.BodyPublishers.ofString(json ?: "{}"))
                     .build()
             ContentResult.Success(http.send(request, HttpResponse.BodyHandlers.ofString()))
         } catch (e: IllegalArgumentException) {
@@ -110,6 +113,15 @@ class AuthClient(
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
             ContentResult.Offline(e.message ?: "interrupted")
+        }
+
+    /** Gson ignores Kotlin's null checks, so a token response without its tokens is rejected here. */
+    @Suppress("SENSELESS_COMPARISON")
+    private fun complete(result: ContentResult<TokenResponse>): ContentResult<TokenResponse> =
+        if (result is ContentResult.Success && result.value.let { it.accessToken == null || it.refreshToken == null }) {
+            ContentResult.ServerError(HTTP_OK, "incomplete token response")
+        } else {
+            result
         }
 
     private fun <T> parse(
