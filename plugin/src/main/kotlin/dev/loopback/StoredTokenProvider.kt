@@ -5,7 +5,7 @@ import dev.loopback.api.model.TokenResponse
 fun TokenResponse.toStored(nowMillis: Long): StoredTokens =
     StoredTokens(accessToken, refreshToken, nowMillis + expiresIn * MILLIS_PER_SECOND)
 
-private const val MILLIS_PER_SECOND = 1000L
+internal const val MILLIS_PER_SECOND = 1000L
 
 /** Supplies the stored access token and refreshes it with POST /auth/refresh shortly before it expires. */
 class StoredTokenProvider(

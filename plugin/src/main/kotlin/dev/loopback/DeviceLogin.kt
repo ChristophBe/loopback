@@ -76,7 +76,6 @@ class DeviceLogin(
         }
 
     private companion object {
-        const val MILLIS_PER_SECOND = 1000L
         const val SLOW_DOWN_STEP_MILLIS = 5000L
     }
 }

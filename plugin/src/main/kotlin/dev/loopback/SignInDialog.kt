@@ -40,7 +40,7 @@ class SignInDialog(
             border = JBUI.Borders.empty(GAP)
             add(status, BorderLayout.NORTH)
             add(code, BorderLayout.CENTER)
-            add(JPanel().apply { add(open) }.also { it.add(retry) }, BorderLayout.SOUTH)
+            add(JPanel().also { it.add(open) }.also { it.add(retry) }, BorderLayout.SOUTH)
         }
 
     override fun createActions() = arrayOf(okAction)
