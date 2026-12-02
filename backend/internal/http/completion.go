@@ -104,6 +104,11 @@ func (s *Server) storeCompletion(ctx context.Context, userID int, target *ent.Le
 	if err != nil {
 		return nil, err
 	}
+	if !redo {
+		if err := s.awardXP(ctx, tx, userID, target.ID); err != nil {
+			return nil, err
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
