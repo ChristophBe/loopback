@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpServer
 import dev.loopback.api.model.Course
 import dev.loopback.api.model.ExerciseType
 import dev.loopback.api.model.Lesson
+import dev.loopback.api.model.Progress
 import java.net.InetSocketAddress
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -119,5 +120,21 @@ class ContentServiceTest {
         server.stop(0)
         assertIs<ContentResult.Offline>(service(base).listCourses())
         assertIs<ContentResult.Offline>(service("not a url").listCourses())
+    }
+
+    @Test
+    fun `reads the progress of the learner`() {
+        body =
+            """{"courses":[{"courseId":1,"nextLessonId":null,"completedLessons":2,"totalLessons":2}],
+            |"completedLessonIds":[1,2]}
+            """.trimMargin()
+        val result = assertIs<ContentResult.Success<Progress>>(service().getMyProgress())
+        assertEquals(listOf(1, 2), result.value.completedLessonIds)
+        assertNull(
+            result.value.courses
+                .single()
+                .nextLessonId,
+        )
+        assertEquals("/api/v1/me/progress" to "Bearer tok", seen.single())
     }
 }
