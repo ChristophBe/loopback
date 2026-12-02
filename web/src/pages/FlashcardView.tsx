@@ -27,7 +27,6 @@ export function FlashcardView({ set }: { set: components['schemas']['Exercise'] 
   if (!all) {
     return (
       <>
-        <p className="lb-label">practice · flashcard</p>
         <h1>{set.title}</h1>
         <p className="fail">✗ fail: this set has no cards</p>
       </>
@@ -50,9 +49,7 @@ export function FlashcardView({ set }: { set: components['schemas']['Exercise'] 
 
   return (
     <>
-      <p className="lb-label">
-        practice · flashcard · {done ? 'done' : `card ${index + 1} of ${deck.length}`}
-      </p>
+      <p className="lb-label">{done ? 'done' : `card ${index + 1} of ${deck.length}`}</p>
       <h1>{set.title}</h1>
       {done ? (
         <section aria-label="result">
