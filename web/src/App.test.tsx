@@ -7,10 +7,23 @@ import { AuthProvider, refreshTokenKey } from './auth'
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
-const config = {
-  version: 'test',
-  gamification: { xpPerLesson: 50, levelXp: [500, 600], dailyGoalLessons: 1 },
+const stats = {
+  xp: 340,
+  level: 3,
+  xpIntoLevel: 340,
+  xpForNextLevel: 500,
+  streakDays: 7,
+  dailyGoal: { done: 0, target: 1 },
 }
+// Answers the dashboard's calls: a learner who has not started a course.
+const dashboard = (path: string) =>
+  json(
+    path.endsWith('/me/progress')
+      ? { courses: [], completedLessonIds: [] }
+      : path.endsWith('/me/stats')
+        ? stats
+        : [],
+  )
 const tokens = (n: number) => ({
   accessToken: `access-${n}`,
   refreshToken: `refresh-${n}`,
@@ -71,12 +84,12 @@ describe('auth', () => {
   it('exchanges the stored refresh token and sends bearer and time zone', async () => {
     localStorage.setItem(refreshTokenKey, 'refresh-0')
     const calls = setup('/', ({ path }) =>
-      path.endsWith('/auth/refresh') ? json(tokens(1)) : json(config),
+      path.endsWith('/auth/refresh') ? json(tokens(1)) : dashboard(path),
     )
 
-    expect(await screen.findByText(/50 xp per lesson/)).toBeInTheDocument()
+    expect(await screen.findByText('340 / 500 xp')).toBeInTheDocument()
     expect(localStorage.getItem(refreshTokenKey)).toBe('refresh-1')
-    const get = calls.find((c) => c.path.endsWith('/config'))!
+    const get = calls.find((c) => c.path.endsWith('/me/stats'))!
     expect(get.auth).toBe('Bearer access-1')
     expect(get.zone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone)
   })
@@ -86,12 +99,12 @@ describe('auth', () => {
     const calls = setup('/', ({ path, auth }) => {
       if (path.endsWith('/auth/refresh'))
         return json(tokens(calls.filter((c) => c.path.endsWith('/auth/refresh')).length))
-      return auth === 'Bearer access-2' ? json(config) : json({ error: 'unauthorized' }, 401)
+      return auth === 'Bearer access-2' ? dashboard(path) : json({ error: 'unauthorized' }, 401)
     })
 
-    expect(await screen.findByText(/50 xp per lesson/)).toBeInTheDocument()
+    expect(await screen.findByText('340 / 500 xp')).toBeInTheDocument()
     expect(localStorage.getItem(refreshTokenKey)).toBe('refresh-2')
-    expect(calls.filter((c) => c.path.endsWith('/config'))).toHaveLength(2)
+    expect(calls.filter((c) => c.path.endsWith('/me/stats'))).toHaveLength(2)
   })
 
   it('signs out and redirects when the refresh fails', async () => {
