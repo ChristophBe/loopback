@@ -154,6 +154,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/Id"
         - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/TimeZone"
       requestBody:
         required: true
         content:
@@ -520,6 +521,16 @@ components:
         type: string
         minLength: 1
         maxLength: 255
+    TimeZone:
+      name: X-Time-Zone
+      in: header
+      required: false
+      description: >-
+        IANA name of the learner's time zone, for example Europe/Berlin. The server counts the
+        days of the streak and the daily goal in this zone. A missing or invalid value means UTC.
+      schema:
+        type: string
+        maxLength: 64
   responses:
     Error:
       description: The request failed.
