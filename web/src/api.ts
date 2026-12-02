@@ -21,25 +21,27 @@ export function createApi(
 ) {
   const send = (request: Request) => (fetchImpl ?? globalThis.fetch)(request)
 
-  const fetch = async (request: Request) => {
-    const retry = request.clone()
+  const prepare = (request: Request) => {
     request.headers.set('X-Time-Zone', Intl.DateTimeFormat().resolvedOptions().timeZone)
     const token = session?.getAccessToken()
     if (token) request.headers.set('Authorization', `Bearer ${token}`)
+    return request
+  }
 
-    const response = await send(request)
+  const fetch = async (request: Request) => {
+    // The body can be sent once, so keep a copy for the repeat after a refresh.
+    const retry = session ? request.clone() : undefined
+    const response = await send(prepare(request))
     if (
-      response.status !== 401 ||
       !session ||
+      !retry ||
+      response.status !== 401 ||
       new URL(request.url).pathname.endsWith(refreshPath)
     ) {
       return response
     }
     if (!(await session.refresh())) return response
-
-    retry.headers.set('X-Time-Zone', request.headers.get('X-Time-Zone')!)
-    retry.headers.set('Authorization', `Bearer ${session.getAccessToken()}`)
-    return send(retry)
+    return send(prepare(retry))
   }
 
   return createClient<paths>({ baseUrl, fetch })
