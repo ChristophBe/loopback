@@ -5,7 +5,9 @@ import com.intellij.notification.NotificationType
 import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.startup.ProjectActivity
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.nio.file.Path
 import kotlin.time.Duration.Companion.minutes
 
@@ -47,12 +49,20 @@ object CompletionReporting {
     }
 }
 
-/** Sends the queued reports when the IDE starts and then every minute until the queue is empty. */
+/** Sends the queued reports when the IDE starts and then every minute while the project is open. */
 class ReportQueueStartup : ProjectActivity {
     override suspend fun execute(project: Project) {
         val baseUrl = { LoopbackSettings.getInstance().apiBaseUrl }
-        while (!CompletionReporting.isQueueEmpty()) {
-            CompletionReporting.create(project, baseUrl).flush()
+        while (true) {
+            withContext(Dispatchers.IO) {
+                try {
+                    if (!CompletionReporting.isQueueEmpty()) CompletionReporting.create(project, baseUrl).flush()
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") _: RuntimeException,
+                ) {
+                    // Keep the queue and try again in a minute.
+                }
+            }
             delay(1.minutes)
         }
     }
