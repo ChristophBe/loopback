@@ -59,7 +59,7 @@ class CompletionClient(
                     .build()
             ContentResult.Success(http.send(request, HttpResponse.BodyHandlers.ofString()))
         } catch (e: IllegalArgumentException) {
-            ContentResult.Offline("invalid base url: ${e.message}")
+            ContentResult.ServerError(0, "invalid base url: ${e.message}")
         } catch (e: IOException) {
             ContentResult.Offline(e.message ?: "offline")
         } catch (e: InterruptedException) {

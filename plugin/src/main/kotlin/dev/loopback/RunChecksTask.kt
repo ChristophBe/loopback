@@ -2,6 +2,7 @@ package dev.loopback
 
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
@@ -16,26 +17,36 @@ class RunChecksTask(
     private val lesson: Lesson,
 ) : Task.Backgroundable(project, "loopback: running checks", false) {
     private var feedback: Feedback? = null
-    private var outcome: ReportOutcome? = null
+    private var result: CheckResult? = null
+    private val baseUrl = { LoopbackSettings.getInstance().apiBaseUrl }
 
     override fun run(indicator: ProgressIndicator) {
         indicator.isIndeterminate = true
         val result = CheckRunners.run(project.basePath?.let(::File))
         feedback = FeedbackMapper.map(result, LessonHints(lesson.hints, lesson.failureExplanations))
-        outcome = report(result)
+        this.result = result
     }
 
-    private fun report(result: CheckResult): ReportOutcome? {
-        val baseUrl = { LoopbackSettings.getInstance().apiBaseUrl }
-        val tokens = StoredTokenProvider(PasswordSafeTokenStore(), AuthClient(baseUrl))
-        return CompletionReporter(CompletionClient(baseUrl, tokens)).report(lesson.id, result)
-    }
+    /** Reports after the feedback is on screen, so a slow server never delays it. */
+    private fun reportInBackground(result: CheckResult) =
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val outcome =
+                try {
+                    val tokens = StoredTokenProvider(PasswordSafeTokenStore(), AuthClient(baseUrl))
+                    CompletionReporter(CompletionClient(baseUrl, tokens)).report(lesson.id, result)
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: RuntimeException,
+                ) {
+                    ReportOutcome.Failed(e.message ?: "unexpected error")
+                }
+            outcome?.let { ApplicationManager.getApplication().invokeLater { announce(it) } }
+        }
 
     override fun onSuccess() {
         // The panel may show another lesson or a message by now; keep that view.
         feedback?.takeIf { panel.lesson === lesson }?.let { panel.showFeedback(lesson, it) }
         panel.setRunning(false)
-        outcome?.let(::announce)
+        result?.let(::reportInBackground)
     }
 
     private fun announce(outcome: ReportOutcome) {
@@ -46,8 +57,8 @@ class RunChecksTask(
             is ReportOutcome.Failed ->
                 notify("The checks passed but could not be reported: ${outcome.message}", NotificationType.WARNING)
             ReportOutcome.SignInRequired -> {
-                notify("Sign in to report your result.", NotificationType.INFORMATION)
-                val auth = AuthClient({ LoopbackSettings.getInstance().apiBaseUrl })
+                notify("Sign in, then run the checks again to report your result.", NotificationType.INFORMATION)
+                val auth = AuthClient(baseUrl)
                 SignInDialog(project, DeviceLogin(auth, PasswordSafeTokenStore())).show()
             }
         }
