@@ -22,6 +22,12 @@ h1 {
   line-height: var(--lb-type-title-line);
 }
 
+.login-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-2);
+}
+
 .fail {
   color: var(--lb-fail);
 }

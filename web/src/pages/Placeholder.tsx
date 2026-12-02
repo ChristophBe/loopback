@@ -7,7 +7,4 @@ function Page({ label, title }: { label: string; title: string }) {
   )
 }
 
-export const Login = () => <Page label="sign in" title="login" />
-export const Device = () => <Page label="sign in" title="device" />
-export const AuthCallback = () => <Page label="sign in" title="auth callback" />
 export const NotFound = () => <Page label="404" title="not found" />

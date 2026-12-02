@@ -7,7 +7,10 @@ import { CoursePage } from './pages/CoursePage'
 import { Profile } from './pages/Profile'
 import { PracticePage } from './pages/PracticePage'
 import { PracticeSet } from './pages/PracticeSet'
-import { AuthCallback, Device, Login, NotFound } from './pages/Placeholder'
+import { NotFound } from './pages/Placeholder'
+import { AuthCallback } from './pages/AuthCallback'
+import { Device } from './pages/Device'
+import { Login } from './pages/Login'
 
 const ComponentsPage = import.meta.env.DEV
   ? lazy(() => import('./ComponentsPage').then((m) => ({ default: m.ComponentsPage })))
@@ -18,6 +21,7 @@ export function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
+      <Route path="/auth/verify" element={<AuthCallback />} />
       <Route element={<RequireAuth />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/device" element={<Device />} />
