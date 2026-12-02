@@ -98,10 +98,6 @@
   color: var(--lb-ink-muted);
 }
 
-.lb-input:focus-visible {
-  outline-offset: 8px;
-}
-
 .lb-prompt:has(.lb-input:focus-visible) {
   outline: 2px solid var(--lb-accent);
   outline-offset: 2px;
