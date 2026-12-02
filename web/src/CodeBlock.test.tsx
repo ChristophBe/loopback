@@ -66,6 +66,7 @@ describe('CodeBlock', () => {
 
     const lines = screen.getAllByRole('button')
     expect(lines).toHaveLength(3)
+    expect(lines.map((l) => l.getAttribute('aria-label'))).toEqual(['line 1', 'line 2', 'line 3'])
     expect(lines[0]).toHaveAttribute('aria-pressed', 'false')
     expect(lines[1]).toHaveAttribute('aria-pressed', 'true')
     expect(lines[1]).toHaveClass('lb-code__line--selected')

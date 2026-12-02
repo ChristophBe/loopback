@@ -7,6 +7,7 @@ import { CoursePage } from './pages/CoursePage'
 import { Profile } from './pages/Profile'
 import { PracticePage } from './pages/PracticePage'
 import { PracticeSet } from './pages/PracticeSet'
+import { ReviewPage } from './pages/ReviewPage'
 import { NotFound } from './pages/Placeholder'
 import { AuthCallback } from './pages/AuthCallback'
 import { Device } from './pages/Device'
@@ -29,6 +30,7 @@ export function App() {
         <Route path="/practice" element={<PracticePage />} />
         <Route path="/practice/quiz/:id" element={<PracticeSet type="quiz" />} />
         <Route path="/practice/flashcards/:id" element={<PracticeSet type="flashcard" />} />
+        <Route path="/review/:id" element={<ReviewPage />} />
         <Route path="/profile" element={<Profile />} />
       </Route>
       {ComponentsPage && (
