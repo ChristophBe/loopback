@@ -1,4 +1,4 @@
--- Learners with at least one run of 2 or more consecutive local days with a completion.
+-- Learners with at least one run of 2 or more consecutive days in streak_days (the learner's local calendar days with a completion).
 WITH runs AS (
   SELECT user_streak_days AS learner,
          date - (row_number() OVER (PARTITION BY user_streak_days ORDER BY date))::int AS run
