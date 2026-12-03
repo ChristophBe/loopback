@@ -105,6 +105,15 @@ describe('review page', () => {
     expect(screen.getByRole('button', { name: 'line 1' })).toHaveAttribute('aria-pressed', 'false')
   })
 
+  it('scores an empty submission', async () => {
+    setup('/review/40')
+    await userEvent.click(await screen.findByRole('button', { name: 'submit' }))
+
+    expect(screen.getByText('✗ 0 / 2 bad lines found')).toBeInTheDocument()
+    expect(screen.getByText('✓ found: none')).toBeInTheDocument()
+    expect(screen.getByText('✗ missed: 2, 3')).toBeInTheDocument()
+  })
+
   it('scores a perfect review', async () => {
     setup('/review/40')
     await userEvent.click(await screen.findByRole('button', { name: 'line 2' }))
