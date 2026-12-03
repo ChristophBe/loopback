@@ -26,14 +26,21 @@ const sets = [
   { id: 31, courseId: 7, slug: 'd', type: 'flashcard', title: 'broken cards', payload: {} },
 ]
 
-function setup(path: string) {
+type Call = { path: string; body: unknown }
+
+function setup(path: string, reply: () => Response = () => json({}, 201)) {
   localStorage.setItem(refreshTokenKey, 'r')
+  const calls: Call[] = []
   const fetchImpl = async (input: RequestInfo | URL) => {
     const url = new URL((input as Request).url)
     if (url.pathname.endsWith('/auth/refresh')) {
       return json({ accessToken: 'a', refreshToken: 'r2', expiresIn: 900 })
     }
     if (url.pathname.endsWith('/exercises')) return json(sets)
+    if (url.pathname.endsWith('/attempts')) {
+      calls.push({ path: url.pathname, body: await (input as Request).json() })
+      return reply()
+    }
     return json({}, 404)
   }
   render(
@@ -43,6 +50,7 @@ function setup(path: string) {
       </AuthProvider>
     </MemoryRouter>,
   )
+  return calls
 }
 
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }))
@@ -115,6 +123,48 @@ describe('flashcard view', () => {
     await click('start over')
 
     expect(screen.getByText(/card 1 of 3/)).toBeInTheDocument()
+  })
+
+  async function finishWithOneMiss() {
+    await screen.findByText('What is dropped at scope end?')
+    await click('show answer')
+    await click('known')
+    await click('show answer')
+    await click('not known')
+    await click('show answer')
+    await click('known')
+  }
+
+  it('posts the known and not-known cards when the set is finished', async () => {
+    const calls = setup('/practice/flashcards/30')
+    await finishWithOneMiss()
+    expect(await screen.findByText('✓ result saved')).toBeInTheDocument()
+    expect(calls).toEqual([
+      {
+        path: '/api/v1/exercises/30/attempts',
+        body: { answers: { known: [cards[0], cards[2]], notKnown: [cards[1]] } },
+      },
+    ])
+  })
+
+  it('keeps the result and posts it again after a failure', async () => {
+    let status = 500
+    const calls = setup('/practice/flashcards/30', () => json({}, status))
+    await finishWithOneMiss()
+    expect(await screen.findByText('✗ fail: could not save your result')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'result' })).toHaveTextContent('✗ 1 not known')
+
+    status = 201
+    await click('send again')
+    expect(await screen.findByText('✓ result saved')).toBeInTheDocument()
+    expect(calls).toHaveLength(2)
+    expect(calls[1]).toEqual(calls[0])
+  })
+
+  it('goes to the login page on a 401', async () => {
+    setup('/practice/flashcards/30', () => json({}, 401))
+    await finishWithOneMiss()
+    expect(await screen.findByRole('heading', { name: 'login' })).toBeInTheDocument()
   })
 
   it('reports a set without cards', async () => {
