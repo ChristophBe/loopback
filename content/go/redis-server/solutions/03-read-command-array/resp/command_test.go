@@ -46,3 +46,11 @@ func TestReadCommandNotAnArray(t *testing.T) {
 		}
 	}
 }
+
+func TestReadCommandHugeLengths(t *testing.T) {
+	for _, input := range []string{"*9223372036854775807\r\n", "*1\r\n$9223372036854775807\r\n", "*1\r\n$2000000000\r\nab"} {
+		if _, err := ReadCommand(bufio.NewReader(strings.NewReader(input))); err == nil {
+			t.Errorf("ReadCommand(%q) accepted a huge length", input)
+		}
+	}
+}

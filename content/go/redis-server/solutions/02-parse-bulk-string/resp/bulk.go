@@ -26,7 +26,7 @@ func ParseBulkString(input string) (string, bool, error) {
 	if n < 0 {
 		return "", false, errors.New("resp: bulk string length is negative")
 	}
-	if len(rest) < n+2 {
+	if n > len(rest)-2 {
 		return "", false, errors.New("resp: bulk string data is shorter than its length")
 	}
 	if rest[n:n+2] != "\r\n" {

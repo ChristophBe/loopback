@@ -39,3 +39,9 @@ func TestParseBulkStringShortData(t *testing.T) {
 		}
 	}
 }
+
+func TestParseBulkStringHugeLength(t *testing.T) {
+	if _, _, err := ParseBulkString("$9223372036854775807\r\nabc\r\n"); err == nil {
+		t.Error("ParseBulkString accepted a length larger than the data")
+	}
+}
