@@ -58,12 +58,7 @@ func main() {
 		log.WithError(err).Fatal("create magic-link sign-in")
 	}
 
-	opts := []lbhttp.Option{lbhttp.WithMagicLinks(magicLinks)}
-	if os.Getenv("AUTH_DEV_LOGIN") == "true" {
-		log.Warn("AUTH_DEV_LOGIN is on: POST /auth/dev-login signs in without credentials")
-		opts = append(opts, lbhttp.WithDevLogin())
-	}
-	e, err := lbhttp.New(version, rules, log, authSvc, db, opts...)
+	e, err := lbhttp.New(version, rules, log, authSvc, db, lbhttp.WithMagicLinks(magicLinks))
 	if err != nil {
 		log.WithError(err).Fatal("create server")
 	}

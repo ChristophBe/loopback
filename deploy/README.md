@@ -14,7 +14,7 @@ What the profile does:
 - `api-prod` and `import-prod` use the `prod` stage of `backend.Dockerfile` (Alpine, static binary, user `app`). `web-prod` uses the `prod` stage of `web.Dockerfile` (unprivileged nginx serving the built SPA with a fallback to `index.html`).
 - `migrate-prod` and `import-prod` must complete before `api-prod` starts. `import-prod` reads `content/` read-only.
 - `api-prod` listens on `127.0.0.1:${API_PORT}` and `web-prod` on `127.0.0.1:${WEB_PORT}` for the reverse proxy, which forwards `/api` to the API and the rest to the web app. `db-prod` publishes no port and there is no `mailpit`. TLS and the proxy are not part of this file.
-- `AUTH_DEV_LOGIN` is fixed to `false` and cannot be set from the environment.
+- There is no credential-free sign-in route: the `dex` provider exists only in the dev profile.
 
 ## Environment variables
 

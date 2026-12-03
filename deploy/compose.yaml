@@ -2,7 +2,7 @@ name: loopback
 
 # Profiles: `dev` is the local stack (`make up`), `prod` runs the production images
 # (see deploy/README.md). The prod services have their own definitions so that nothing
-# of the dev stack (dev login, published db and mail ports, source mounts) can leak in.
+# of the dev stack (Dex, published db and mail ports, source mounts) can leak in.
 
 services:
   db:
@@ -34,8 +34,6 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (see deploy/.env.example)}
       JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
       REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL:-720h}
-      # Local stack only: enables POST /auth/dev-login. Never set it in production.
-      AUTH_DEV_LOGIN: "true"
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_FROM: ${SMTP_FROM:-loopback@localhost}
@@ -198,8 +196,6 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
       REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL:-720h}
-      # Fixed off: the route signs in without credentials.
-      AUTH_DEV_LOGIN: "false"
       SMTP_HOST: ${SMTP_HOST-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_FROM: ${SMTP_FROM-}
