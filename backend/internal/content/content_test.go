@@ -62,6 +62,7 @@ func TestLoadSampleContent(t *testing.T) {
 	for _, candidate := range b.Lessons {
 		if candidate.Slug == "go-redis-01-parse-simple-string" {
 			l = candidate
+			break
 		}
 	}
 	if l.Slug == "" || l.XP != 50 {

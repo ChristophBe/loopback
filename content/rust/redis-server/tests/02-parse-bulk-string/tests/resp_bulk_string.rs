@@ -29,3 +29,27 @@ fn parse_bulk_string_short_data() {
         Err(ParseError::Incomplete)
     );
 }
+
+#[test]
+fn parse_bulk_string_invalid_length() {
+    assert_eq!(
+        bulk::parse_bulk_string(b"$abc\r\nhello\r\n"),
+        Err(ParseError::InvalidLength)
+    );
+}
+
+#[test]
+fn parse_bulk_string_length_longer_than_data() {
+    assert_eq!(
+        bulk::parse_bulk_string(b"$50\r\nhi\r\n"),
+        Err(ParseError::Incomplete)
+    );
+}
+
+#[test]
+fn parse_bulk_string_missing_terminator() {
+    assert_eq!(
+        bulk::parse_bulk_string(b"$5\r\nhelloXX"),
+        Err(ParseError::MissingTerminator)
+    );
+}

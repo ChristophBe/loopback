@@ -39,3 +39,24 @@ fn read_command_not_an_array() {
         Err(ParseError::MissingPrefix)
     );
 }
+
+#[test]
+fn read_command_truncated() {
+    let mut input: &[u8] = b"*2\r\n$3\r\nGET\r\n";
+    assert!(command::read_command(&mut input).is_err());
+}
+
+#[test]
+fn read_command_huge_length() {
+    let mut input: &[u8] = b"*1\r\n$18446744073709551615\r\nabc\r\n";
+    assert!(command::read_command(&mut input).is_err());
+}
+
+#[test]
+fn read_command_invalid_length() {
+    let mut input: &[u8] = b"*x\r\n";
+    assert_eq!(
+        command::read_command(&mut input),
+        Err(ParseError::InvalidLength)
+    );
+}
