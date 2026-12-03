@@ -50,7 +50,7 @@ export function FlashcardView({ set }: { set: components['schemas']['Exercise'] 
     setIndex(index + 1)
     setRevealed(false)
     if (index + 1 === deck.length) {
-      void attempt.post({
+      attempt.post({
         known: deck.filter((c) => !notKnown.includes(c)),
         notKnown,
       })
@@ -69,7 +69,7 @@ export function FlashcardView({ set }: { set: components['schemas']['Exercise'] 
               {missed.length ? '✗' : '✓'} {missed.length} not known
             </span>
           </p>
-          <AttemptStatusLine status={attempt.status} onRetry={() => void attempt.retry()} />
+          <AttemptStatusLine status={attempt.status} onRetry={attempt.retry} />
           <div className="login-row">
             {missed.length > 0 && (
               <button
