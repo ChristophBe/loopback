@@ -92,7 +92,7 @@ describe('flashcard view', () => {
   })
 
   it('repeats only the not-known cards', async () => {
-    setup('/practice/flashcards/30')
+    const calls = setup('/practice/flashcards/30')
     await screen.findByText('What is dropped at scope end?')
     await click('show answer')
     await click('known')
@@ -110,6 +110,8 @@ describe('flashcard view', () => {
     expect(screen.getByRole('region', { name: 'result' })).toHaveTextContent('✓ 1 known')
     expect(screen.getByRole('region', { name: 'result' })).toHaveTextContent('✓ 0 not known')
     expect(screen.queryByRole('button', { name: 'repeat not known' })).not.toBeInTheDocument()
+    // Only the full round was posted.
+    expect(calls).toHaveLength(1)
   })
 
   it('starts over with all cards', async () => {

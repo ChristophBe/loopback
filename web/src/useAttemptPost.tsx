@@ -22,9 +22,12 @@ export function useAttemptPost(exerciseId: number) {
   const answers = useRef<Answers>(undefined)
   // Ignores the response of a post that `reset` or a newer post has replaced.
   const generation = useRef(0)
+  const sending = useRef(false)
 
   const send = useCallback(async () => {
-    if (!answers.current) return
+    // A double click must not post the result twice.
+    if (!answers.current || sending.current) return
+    sending.current = true
     const mine = ++generation.current
     setStatus('sending')
     let ok = false
@@ -40,6 +43,7 @@ export function useAttemptPost(exerciseId: number) {
       // A network error is a failed post like any other.
     }
     if (mine !== generation.current) return
+    sending.current = false
     if (unauthorized) {
       // The token was refused even after a refresh: end the session so /login stays open.
       signOut()
@@ -60,6 +64,7 @@ export function useAttemptPost(exerciseId: number) {
   const reset = useCallback(() => {
     answers.current = undefined
     generation.current++
+    sending.current = false
     setStatus('idle')
   }, [])
 

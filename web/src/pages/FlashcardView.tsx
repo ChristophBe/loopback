@@ -49,7 +49,8 @@ export function FlashcardView({ set }: { set: components['schemas']['Exercise'] 
     setMissed(notKnown)
     setIndex(index + 1)
     setRevealed(false)
-    if (index + 1 === deck.length) {
+    // The repeat round holds only part of the set, so it is not an attempt of its own.
+    if (!repeat && index + 1 === deck.length) {
       attempt.post({
         known: deck.filter((c) => !notKnown.includes(c)),
         notKnown,
