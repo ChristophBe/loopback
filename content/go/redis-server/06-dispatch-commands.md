@@ -22,7 +22,7 @@ failureExplanations:
   TestDispatchPing: '`Dispatch([]string{"PING"})` must return `+PONG\r\n`. Register `Ping` from lesson 5 in the table.'
   TestDispatchEcho: '`ECHO` replies with its argument as a bulk string. The length is the number of bytes, and an empty argument or one with `\r\n` inside is valid.'
   TestDispatchLowercase: 'Command names are case-insensitive. Convert the name to upper case before the lookup.'
-  TestDispatchUnknownCommand: 'A name that is not in the table, an empty command, or a huge or odd name must get a short single-line error that starts with `-ERR `. Do not copy the name into the error: it may contain `\r\n` or be megabytes long.'
+  TestDispatchUnknownCommand: 'A name that is not in the table, an empty command, or a huge or odd name must get a short single-line error that starts with `-ERR`. Do not copy the name into the error: it may contain `\r\n` or be megabytes long.'
   TestDispatchWrongArgCount: '`ECHO` takes one argument and `PING` none. For any other count return an error that contains `wrong number of arguments`, and do not run the command.'
 ---
 
@@ -36,7 +36,7 @@ Implement `Dispatch` in `server/dispatch.go`. It is a `Handler`, so `Serve(l, Di
 
 - Look up `args[0]` in a table, ignoring case. The table has `PING`, which runs `Ping`, and `ECHO`.
 - `ECHO message` replies with `message` as a bulk string and takes exactly one argument. `PING` takes none.
-- An unknown command, or an empty `args`, gets an error that starts with `-ERR ` and is one line.
+- An unknown command, or an empty `args`, gets an error that starts with `-ERR` and is one line.
 - A command with the wrong number of arguments gets an error that starts with `-ERR wrong number of arguments`.
 - Never put what the client sent into an error reply. It may contain `\r\n` or be very long.
 
