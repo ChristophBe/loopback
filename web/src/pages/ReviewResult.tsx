@@ -1,6 +1,7 @@
 import { CodeBlock, type Mark } from '../CodeBlock'
 import type { BadCodeReviewExercise } from '../gen/content'
 import type { ReviewScore } from '../reviewScore'
+import { AttemptStatusLine, type AttemptStatus } from '../useAttemptPost'
 
 const lines = (numbers: number[]) => numbers.join(', ')
 
@@ -9,11 +10,15 @@ export function ReviewResult({
   title,
   review,
   score,
+  status,
+  onSend,
   retry,
 }: {
   title: string
   review: BadCodeReviewExercise
   score: ReviewScore
+  status: AttemptStatus
+  onSend: () => void
   retry: () => void
 }) {
   const marks: Record<number, Mark> = {}
@@ -34,6 +39,7 @@ export function ReviewResult({
         {score.missed.length > 0 && <li className="fail">✗ missed: {lines(score.missed)}</li>}
         {score.wrong.length > 0 && <li className="fail">✗ not a problem: {lines(score.wrong)}</li>}
       </ul>
+      <AttemptStatusLine status={status} onRetry={onSend} />
       <CodeBlock code={review.code.source} label={title} flagged={notes} marks={marks} />
       <button type="button" className="lb-btn lb-btn--primary" onClick={retry}>
         retry
