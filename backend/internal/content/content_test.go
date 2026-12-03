@@ -57,20 +57,26 @@ func TestLoadSampleContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(b.Lessons) != 1 || b.Lessons[0].Slug != "go-redis-01-parse-simple-string" || b.Lessons[0].XP != 50 {
-		t.Errorf("lessons = %+v", b.Lessons)
+	// The directory holds every lesson of the repository, so look the first one up.
+	var l content.Lesson
+	for _, candidate := range b.Lessons {
+		if candidate.Slug == "go-redis-01-parse-simple-string" {
+			l = candidate
+		}
 	}
-	if !strings.HasPrefix(b.Lessons[0].Body, "## Objective") {
-		t.Errorf("body = %q", b.Lessons[0].Body)
+	if l.Slug == "" || l.XP != 50 {
+		t.Fatalf("lessons = %+v", b.Lessons)
 	}
-	l := b.Lessons[0]
+	if !strings.HasPrefix(l.Body, "## Objective") {
+		t.Errorf("body = %q", l.Body)
+	}
 	if !strings.Contains(l.StarterFiles["resp/parse.go"], "func Parse") || len(l.StarterFiles) != 1 {
 		t.Errorf("starter files = %v", l.StarterFiles)
 	}
 	if !strings.Contains(l.TestFiles["resp/parse_test.go"], "TestParseSimpleStringMissingPrefix") || len(l.TestFiles) != 1 {
 		t.Errorf("test files = %v", l.TestFiles)
 	}
-	if got := b.Lessons[0].Course.Title(); got != "Redis Server" {
+	if got := l.Course.Title(); got != "Redis Server" {
 		t.Errorf("title = %q", got)
 	}
 }
