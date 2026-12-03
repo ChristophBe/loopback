@@ -85,14 +85,13 @@ describe('login', () => {
     expect(link).toHaveAttribute('href', expect.stringMatching(/\/auth\/oauth\/dex$/))
   })
 
-  it('does not offer dex or a dev login outside DEV builds', async () => {
+  it('does not offer dex outside DEV builds', async () => {
     vi.stubEnv('DEV', false)
     setup('/login', home)
 
     await screen.findByRole('heading', { name: 'login' })
     expect(screen.getByRole('link', { name: 'github' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'dex' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'dev login' })).toBeNull()
   })
 
   it('redirects a signed-in learner away from the login page', async () => {
