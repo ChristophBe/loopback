@@ -69,7 +69,7 @@ export function QuizView({
         <p role="status">
           score: {score} / {questions.length}
         </p>
-        <AttemptStatusLine status={attempt.status} onRetry={() => void attempt.retry()} />
+        <AttemptStatusLine status={attempt.status} onRetry={attempt.retry} />
         <button type="button" className="lb-btn lb-btn--primary" onClick={restart}>
           retry
         </button>
@@ -91,7 +91,7 @@ export function QuizView({
     setIndex((n) => n + 1)
     setChoice(undefined)
     if (index + 1 === questions.length) {
-      void attempt.post({ choices: chosen, score, total: questions.length })
+      attempt.post({ choices: chosen, score, total: questions.length })
     }
   }
 

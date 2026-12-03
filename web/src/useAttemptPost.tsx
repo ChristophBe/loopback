@@ -51,7 +51,7 @@ export function useAttemptPost(exerciseId: number) {
   const post = useCallback(
     (result: Answers) => {
       answers.current = result
-      return send()
+      void send()
     },
     [send],
   )
@@ -63,7 +63,9 @@ export function useAttemptPost(exerciseId: number) {
     setStatus('idle')
   }, [])
 
-  return { status, post, retry: send, reset }
+  const retry = useCallback(() => void send(), [send])
+
+  return { status, post, retry, reset }
 }
 
 /** The save status line of a result, with a retry button after a failure. */
