@@ -52,7 +52,7 @@ deploy/         compose.yaml, Dockerfiles, .env.example
 Makefile        gen, check-gen, test, up, down, reset
 ```
 
-Generated output goes to `backend/gen`, `web/src/gen` and `plugin/src/gen`.
+Generated output goes to `backend/gen`, `web/src/gen`, `ui/src/gen` and `plugin/src/gen`.
 
 ## Backend
 

@@ -1,0 +1,25 @@
+.lb-xp__text,
+.lb-xp__meta {
+  margin: 0;
+  font-size: var(--lb-type-label-size);
+}
+
+.lb-xp__meta {
+  color: var(--lb-ink-muted);
+}
+
+.lb-xp__track {
+  display: flex;
+  gap: 2px;
+  margin: var(--lb-space-2) 0;
+}
+
+.lb-xp__seg {
+  flex: 1;
+  height: var(--lb-space-3);
+  background: var(--lb-surface-2);
+}
+
+.lb-xp__seg--on {
+  background: var(--lb-accent);
+}

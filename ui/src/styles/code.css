@@ -1,0 +1,48 @@
+.lb-code {
+  border: 1px solid var(--lb-line);
+  background: var(--lb-surface-1);
+  font-size: var(--lb-type-code-size);
+  line-height: var(--lb-type-code-line);
+  overflow-x: auto;
+}
+
+.lb-code__line {
+  display: flex;
+  white-space: pre;
+}
+
+.lb-code__no {
+  flex: none;
+  width: 5ch;
+  padding-right: var(--lb-space-3);
+  color: var(--lb-ink-muted);
+  font-size: var(--lb-type-gutter-size);
+  text-align: right;
+  user-select: none;
+}
+
+.lb-code__line--flag {
+  background: var(--lb-fail-subtle);
+}
+
+.lb-code__note {
+  padding: var(--lb-space-1) var(--lb-space-4) var(--lb-space-1) 5ch;
+  background: var(--lb-fail-subtle);
+  color: var(--lb-fail);
+}
+
+.syn-k {
+  color: var(--lb-syn-keyword);
+}
+.syn-s {
+  color: var(--lb-syn-string);
+}
+.syn-f {
+  color: var(--lb-syn-function);
+}
+.syn-n {
+  color: var(--lb-syn-number);
+}
+.syn-c {
+  color: var(--lb-syn-comment);
+}

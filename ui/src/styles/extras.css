@@ -1,0 +1,87 @@
+/* Components the one-page site does not render now. They stay in the library with their rules. */
+
+/* Stats */
+.lb-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--lb-line);
+  border-bottom: 1px solid var(--lb-line);
+}
+
+.lb-stats__item {
+  padding: var(--lb-space-4);
+  border-left: 1px solid var(--lb-line);
+}
+
+.lb-stats__item:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+
+.lb-stats__value {
+  margin: 0;
+  color: var(--lb-accent);
+  font-size: var(--lb-type-title-size);
+  line-height: var(--lb-type-title-line);
+  font-weight: var(--lb-type-title-weight);
+}
+
+/* Compare */
+.lb-scroll {
+  overflow-x: auto;
+}
+
+.lb-table--wide {
+  min-width: 36rem;
+}
+
+.lb-compare__us {
+  color: var(--lb-accent);
+  background: var(--lb-accent-subtle);
+}
+
+/* Projects */
+.lb-projects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--lb-space-4);
+}
+
+.lb-project {
+  padding: var(--lb-space-4);
+  border: 1px dashed var(--lb-line-strong);
+}
+
+.lb-project--first {
+  border-style: solid;
+  border-color: var(--lb-accent);
+  background: var(--lb-accent-subtle);
+}
+
+.lb-project__langs {
+  display: flex;
+  gap: var(--lb-space-2);
+  margin: 0;
+}
+
+.lb-chip {
+  padding: 0 var(--lb-space-2);
+  border: 1px solid var(--lb-line-strong);
+  border-radius: var(--lb-radius-sm);
+  font-size: var(--lb-type-label-size);
+}
+
+.lb-chip--on {
+  border-color: var(--lb-accent);
+  color: var(--lb-accent);
+}
+
+.lb-pagehead {
+  padding: var(--lb-band) var(--lb-gutter) var(--lb-space-6);
+}
+
+.lb-pagehead p:not(.lb-label) {
+  max-width: 56ch;
+  color: var(--lb-ink-muted);
+}

@@ -1,0 +1,49 @@
+.lb-prompt {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+  padding: var(--lb-space-2) var(--lb-space-3);
+  border: 1px solid var(--lb-line-strong);
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-surface-1);
+}
+
+.lb-prompt__glyph {
+  color: var(--lb-accent);
+}
+
+.lb-input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--lb-ink);
+  caret-color: var(--lb-accent);
+  font: inherit;
+}
+
+.lb-input::placeholder {
+  color: var(--lb-ink-muted);
+}
+
+.lb-input:focus-visible {
+  outline: none;
+}
+
+.lb-prompt:focus-within {
+  outline: 2px solid var(--lb-accent);
+  outline-offset: 2px;
+}
+
+.lb-terminal {
+  padding: var(--lb-space-4);
+  border: 1px solid var(--lb-line);
+  background: var(--lb-surface-1);
+  font-size: var(--lb-type-code-size);
+  line-height: var(--lb-type-code-line);
+  overflow-x: auto;
+}
+
+.lb-terminal__line {
+  margin: 0;
+  white-space: pre;
+}

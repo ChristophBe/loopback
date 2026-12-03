@@ -1,0 +1,32 @@
+.lb-features {
+  display: grid;
+  gap: var(--lb-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-features__name {
+  margin: 0 0 var(--lb-space-1);
+}
+
+.lb-section__body > :where(p, .lb-list) {
+  max-width: 60ch;
+}
+
+.lb-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.lb-table th,
+.lb-table td {
+  padding: var(--lb-space-2) var(--lb-space-3);
+  border-bottom: 1px solid var(--lb-line);
+  text-align: left;
+}
+
+.lb-list {
+  margin: 0;
+  padding-left: var(--lb-space-8);
+}
