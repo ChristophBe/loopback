@@ -35,3 +35,9 @@ a.lb-btn {
 .fail {
   color: var(--lb-fail);
 }
+
+.review-score {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

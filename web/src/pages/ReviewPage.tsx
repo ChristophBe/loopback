@@ -5,6 +5,7 @@ import { CodeBlock } from '../CodeBlock'
 import type { components } from '../gen/api'
 import type { BadCodeReviewExercise } from '../gen/content'
 import { scoreReview, type ReviewScore } from '../reviewScore'
+import { ReviewResult } from './ReviewResult'
 import { useSets } from './PracticePage'
 
 type Exercise = components['schemas']['Exercise']
@@ -56,16 +57,28 @@ function ReviewView({ retry }: { retry: () => void }) {
 
 function ReviewExercise({ title, review }: { title: string; review: BadCodeReviewExercise }) {
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set())
-  // The score stays in state until the result view (#154) shows it.
   const [score, setScore] = useState<ReviewScore | undefined>()
 
   const toggle = (line: number) => {
-    if (score) return
     setSelected((prev) => {
       const next = new Set(prev)
       if (!next.delete(line)) next.add(line)
       return next
     })
+  }
+
+  if (score) {
+    return (
+      <ReviewResult
+        title={title}
+        review={review}
+        score={score}
+        retry={() => {
+          setSelected(new Set())
+          setScore(undefined)
+        }}
+      />
+    )
   }
 
   return (
@@ -75,28 +88,24 @@ function ReviewExercise({ title, review }: { title: string; review: BadCodeRevie
       <CodeBlock
         code={review.code.source}
         label={title}
-        selectable={!score}
+        selectable
         selected={selected}
         onToggle={toggle}
       />
-      {score ? (
-        <p>✓ submitted</p>
-      ) : (
-        <button
-          type="button"
-          className="lb-btn lb-btn--primary"
-          onClick={() =>
-            setScore(
-              scoreReview(
-                review.flaggedLines.map((f) => f.line),
-                selected,
-              ),
-            )
-          }
-        >
-          submit
-        </button>
-      )}
+      <button
+        type="button"
+        className="lb-btn lb-btn--primary"
+        onClick={() =>
+          setScore(
+            scoreReview(
+              review.flaggedLines.map((f) => f.line),
+              selected,
+            ),
+          )
+        }
+      >
+        submit
+      </button>
     </>
   )
 }

@@ -2,6 +2,10 @@ import { Fragment, useId, type ReactNode } from 'react'
 
 const NONE: ReadonlySet<number> = new Set()
 const NO_NOTES: Readonly<Record<number, string>> = {}
+const NO_MARKS: Readonly<Record<number, Mark>> = {}
+
+/** The verdict on a line in a result view: `✓` for a right call, `✗` for a wrong or missed one. */
+export type Mark = 'right' | 'wrong'
 
 export type CodeBlockProps = {
   /** Source as plain text; React escapes it. Lines are split on `\n`. */
@@ -10,6 +14,8 @@ export type CodeBlockProps = {
   flagged?: Readonly<Record<number, string>>
   /** Lets the learner toggle lines. Needs `onToggle`. */
   selectable?: boolean
+  /** Verdicts by 1-based line number; they replace the flag and selection glyphs. */
+  marks?: Readonly<Record<number, Mark>>
   /** 1-based numbers of the selected lines. */
   selected?: ReadonlySet<number>
   onToggle?: (line: number) => void
@@ -25,6 +31,7 @@ export function CodeBlock({
   flagged = NO_NOTES,
   selectable = false,
   selected = NONE,
+  marks = NO_MARKS,
   onToggle,
   renderLine = (text) => text,
   label = 'code',
@@ -46,6 +53,7 @@ export function CodeBlock({
               note !== undefined && 'lb-code__line--flag',
               selectable && 'lb-code__line--selectable',
               on && 'lb-code__line--selected',
+              marks[no] && `lb-code__line--${marks[no]}`,
             ]
               .filter(Boolean)
               .join(' ')

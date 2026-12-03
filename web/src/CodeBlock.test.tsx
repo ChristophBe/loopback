@@ -75,4 +75,13 @@ describe('CodeBlock', () => {
     await userEvent.click(lines[2])
     expect(onToggle).toHaveBeenCalledWith(3)
   })
+
+  it('marks lines with a verdict', () => {
+    const { container } = render(<CodeBlock code={code} marks={{ 1: 'right', 3: 'wrong' }} />)
+
+    const lines = container.querySelectorAll('.lb-code__line')
+    expect(lines[0]).toHaveClass('lb-code__line--right')
+    expect(lines[1].className).toBe('lb-code__line')
+    expect(lines[2]).toHaveClass('lb-code__line--wrong')
+  })
 })
