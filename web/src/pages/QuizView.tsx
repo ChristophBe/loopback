@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import type { QuizExercise } from '../gen/content'
+import { AttemptStatusLine, useAttemptPost } from '../useAttemptPost'
 
 export type Question = QuizExercise['questions'][number]
 
@@ -26,11 +27,13 @@ export function readQuestions(payload: { [key: string]: unknown }): Question[] |
   return valid ? (questions as Question[]) : undefined
 }
 
-/** One question at a time. Answers are checked in the browser; nothing is posted. */
+/** One question at a time. Answers are checked in the browser; the finished quiz is posted. */
 export function QuizView({
+  id,
   title,
   payload,
 }: {
+  id: number
   title: string
   payload: { [key: string]: unknown }
 }) {
@@ -38,6 +41,8 @@ export function QuizView({
   const [index, setIndex] = useState(0)
   const [choice, setChoice] = useState<number | undefined>()
   const [score, setScore] = useState(0)
+  const [choices, setChoices] = useState<number[]>([])
+  const attempt = useAttemptPost(id)
 
   if (!questions) {
     return (
@@ -53,6 +58,8 @@ export function QuizView({
     setIndex(0)
     setChoice(undefined)
     setScore(0)
+    setChoices([])
+    attempt.reset()
   }
 
   if (done) {
@@ -62,6 +69,7 @@ export function QuizView({
         <p role="status">
           score: {score} / {questions.length}
         </p>
+        <AttemptStatusLine status={attempt.status} onRetry={() => void attempt.retry()} />
         <button type="button" className="lb-btn lb-btn--primary" onClick={restart}>
           retry
         </button>
@@ -78,8 +86,13 @@ export function QuizView({
     if (isCorrect(question, i)) setScore((s) => s + 1)
   }
   const next = () => {
+    const chosen = [...choices, choice!]
+    setChoices(chosen)
     setIndex((n) => n + 1)
     setChoice(undefined)
+    if (index + 1 === questions.length) {
+      void attempt.post({ choices: chosen, score, total: questions.length })
+    }
   }
 
   return (

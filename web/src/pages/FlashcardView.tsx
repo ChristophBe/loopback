@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { components } from '../gen/api'
 import type { FlashcardExercise } from '../gen/content'
+import { AttemptStatusLine, useAttemptPost } from '../useAttemptPost'
 
 type Card = FlashcardExercise['cards'][number]
 
@@ -23,6 +24,7 @@ export function FlashcardView({ set }: { set: components['schemas']['Exercise'] 
   const [index, setIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
   const [missed, setMissed] = useState<Card[]>([])
+  const attempt = useAttemptPost(set.id)
 
   if (!all) {
     return (
@@ -40,11 +42,19 @@ export function FlashcardView({ set }: { set: components['schemas']['Exercise'] 
     setIndex(0)
     setRevealed(false)
     setMissed([])
+    attempt.reset()
   }
   const mark = (known: boolean) => {
-    if (!known) setMissed([...missed, deck[index]])
+    const notKnown = known ? missed : [...missed, deck[index]]
+    setMissed(notKnown)
     setIndex(index + 1)
     setRevealed(false)
+    if (index + 1 === deck.length) {
+      void attempt.post({
+        known: deck.filter((c) => !notKnown.includes(c)),
+        notKnown,
+      })
+    }
   }
 
   return (
@@ -59,6 +69,7 @@ export function FlashcardView({ set }: { set: components['schemas']['Exercise'] 
               {missed.length ? '✗' : '✓'} {missed.length} not known
             </span>
           </p>
+          <AttemptStatusLine status={attempt.status} onRetry={() => void attempt.retry()} />
           <div className="login-row">
             {missed.length > 0 && (
               <button
