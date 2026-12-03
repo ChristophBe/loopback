@@ -53,8 +53,9 @@ type Profile struct {
 
 // Provider is an OAuth identity provider. Tests replace it with a fake.
 type Provider interface {
-	// AuthURL returns the authorization URL for the state.
-	AuthURL(state, redirectURL string) string
+	// AuthURL returns the authorization URL for the state. It fails when the
+	// provider's endpoints cannot be discovered.
+	AuthURL(state, redirectURL string) (string, error)
 	// Exchange trades the authorization code for the account profile.
 	Exchange(ctx context.Context, code, redirectURL string) (Profile, error)
 }
@@ -67,7 +68,7 @@ type OAuthConfig struct {
 	// WebBaseURL is the origin of the web app. The callback redirects to
 	// WebBaseURL/auth/callback with a one-time code or an error code.
 	WebBaseURL string
-	// Providers maps "github" and "google" to their implementation.
+	// Providers maps "github", "google" and "dex" to their implementation.
 	Providers map[string]Provider
 }
 
@@ -100,7 +101,11 @@ func (s *Service) StartOAuth(provider string) (authURL string, cookie *http.Cook
 	}
 	expires := s.now().Add(oauthStateTTL)
 	cookie = s.stateCookie(nonce, expires, int(oauthStateTTL.Seconds()))
-	return p.AuthURL(s.signState(provider, nonce, expires), redirect), cookie, nil
+	authURL, err = p.AuthURL(s.signState(provider, nonce, expires), redirect)
+	if err != nil {
+		return "", nil, err
+	}
+	return authURL, cookie, nil
 }
 
 // ClearOAuthStateCookie returns the cookie that deletes the state cookie. The
