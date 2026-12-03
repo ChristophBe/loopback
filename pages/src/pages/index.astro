@@ -1,0 +1,135 @@
+---
+import {
+  CodeBlock,
+  ContentTypeCard,
+  ContributeCards,
+  CtaBand,
+  GithubStars,
+  Hero,
+  LessonCard,
+  LinkButton,
+  LoopDemo,
+  Prompt,
+  Section,
+  StepCards,
+  TypeGrid,
+  IdeDemo,
+  XpBar,
+} from '@loopback/ui'
+import Page from '../layouts/Page.astro'
+import { demo, firstSteps, hero, ide, ways } from '../content/home'
+import { exampleReview } from '../content/loop'
+import { pillars, repo } from '../content/site'
+---
+
+<Page
+  title="loopback"
+  description="An open source coding trainer. Learn by building real projects in your own IDE, with short gamified lessons. Starting with Go and Rust."
+>
+  <Hero label={hero.label} title={hero.title}>
+    <Fragment slot="actions">
+      <GithubStars client:load repo={repo} primary />
+      <LinkButton href="#try">try the loop</LinkButton>
+    </Fragment>
+    <Fragment slot="aside">
+      <IdeDemo client:load script={ide} />
+    </Fragment>
+    {hero.lead}
+  </Hero>
+
+  <Section id="approach" label="the approach" title="learn the way you will work">
+    <StepCards large steps={pillars} />
+  </Section>
+
+  <Section id="try" label="try it" title="one loop, in your browser">
+    <p>
+      A real lesson from the Redis-style server. Edit the highlighted line, run the checks and read
+      the trace. Stuck? Ask for a hint.
+    </p>
+    <LoopDemo client:load {...demo} />
+  </Section>
+
+  <Section id="content" label="learning content" title="four ways to practice">
+    <p>
+      Lessons build the project. The rest keep what you learned sharp, on your phone or at your
+      desk. One account, one progress.
+    </p>
+    <TypeGrid>
+      <ContentTypeCard illustration="lesson" name="coding lessons" where="in your ide" status="mvp">
+        One small change in your own project, verified by tests. About 5 minutes.
+        <Fragment slot="preview">
+          <LessonCard
+            language="go"
+            project="redis server"
+            number={4}
+            minutes={5}
+            title="Parse a simple string"
+            xp={50}
+            current
+          />
+        </Fragment>
+      </ContentTypeCard>
+      <ContentTypeCard
+        illustration="review"
+        name="bad-code reviews"
+        where="in your ide and on your phone"
+        status="mvp"
+      >
+        Read bad code, work out why it is bad and improve it.
+        <Fragment slot="preview">
+          <CodeBlock label="bad code to review" lines={exampleReview} />
+        </Fragment>
+      </ContentTypeCard>
+      <ContentTypeCard illustration="quiz" name="quizzes" where="on your phone" status="mvp">
+        Short questions about the code you just wrote.
+        <Fragment slot="preview">
+          <Prompt
+            id="quiz"
+            label="what does the server reply to PING?"
+            placeholder="+PONG"
+            readOnly
+          />
+        </Fragment>
+      </ContentTypeCard>
+      <ContentTypeCard
+        illustration="flashcards"
+        name="flashcards"
+        where="on your phone"
+        status="mvp"
+      >
+        Recall the idioms, errors and commands the project taught you.
+        <Fragment slot="preview">
+          <XpBar level={1} xp={150} target={500} streak={3} dailyDone />
+        </Fragment>
+      </ContentTypeCard>
+      <ContentTypeCard
+        illustration="architecture"
+        name="architecture decisions"
+        where="in your ide"
+        status="later"
+      >
+        As the project grows you face real design choices, with the trade-offs explained.
+      </ContentTypeCard>
+    </TypeGrid>
+    <p>
+      <a class="lb-link" href={`${repo}/blob/main/mvp.md`}>
+        what the first version contains →
+      </a>
+    </p>
+  </Section>
+
+  <Section id="contribute" label="open source" title="help build it">
+    <ContributeCards ways={ways} />
+    <h3>your first contribution</h3>
+    <StepCards steps={firstSteps} />
+  </Section>
+
+  <CtaBand illustration="loop-mark" title="star it, pick an issue, write a lesson">
+    <Fragment slot="actions">
+      <GithubStars client:load repo={repo} primary />
+      <LinkButton href="#contribute">how to contribute</LinkButton>
+    </Fragment>
+    loopback is MIT licensed and built in the open. Go and Rust come first; more languages and
+    frameworks can be added by anyone.
+  </CtaBand>
+</Page>

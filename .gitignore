@@ -10,3 +10,5 @@ build/
 .kotlin/
 .claude/worktrees/
 content/template-*/target/
+dist/
+.astro/
