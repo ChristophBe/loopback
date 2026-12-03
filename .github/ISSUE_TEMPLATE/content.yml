@@ -33,6 +33,13 @@ body:
     validations:
       required: true
   - type: textarea
+    id: pages
+    attributes:
+      label: Pages impact
+      description: Routes and pages/src/content files that change on the site (see pages/README.md), or `none`. Include "pages updated (/pages)" in the acceptance criteria when it is not none.
+    validations:
+      required: true
+  - type: textarea
     id: dependencies
     attributes:
       label: Dependencies

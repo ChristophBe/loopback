@@ -8,7 +8,7 @@ body:
     attributes:
       label: Component
       description: A maintainer adds the matching component label.
-      options: [backend, web, plugin, content, api-spec, infra]
+      options: [backend, web, plugin, content, api-spec, infra, pages, ui]
       multiple: true
     validations:
       required: true

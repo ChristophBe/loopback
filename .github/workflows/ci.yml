@@ -28,7 +28,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
+          cache-dependency-path: |
+            web/pnpm-lock.yaml
+            pnpm-lock.yaml
       - run: make check-gen
 
   backend:
@@ -74,6 +76,20 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
       - run: make lint-web test-web
       - run: cd web && pnpm exec vite build
+
+  ui-pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: pages/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: make lint-ui test-ui lint-pages test-pages build-pages
 
   plugin:
     runs-on: ubuntu-latest
