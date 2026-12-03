@@ -5,6 +5,7 @@ import { CodeBlock } from '../CodeBlock'
 import type { components } from '../gen/api'
 import type { BadCodeReviewExercise } from '../gen/content'
 import { scoreReview, type ReviewScore } from '../reviewScore'
+import { useAttemptPost } from '../useAttemptPost'
 import { ReviewResult } from './ReviewResult'
 import { useSets } from './PracticePage'
 
@@ -44,7 +45,7 @@ function ReviewView({ retry }: { retry: () => void }) {
       ) : !sets ? (
         <p>$ loading</p>
       ) : exercise && review ? (
-        <ReviewExercise key={exercise.id} title={exercise.title} review={review} />
+        <ReviewExercise key={exercise.id} id={exercise.id} title={exercise.title} review={review} />
       ) : (
         <>
           <h1>review not found</h1>
@@ -55,9 +56,18 @@ function ReviewView({ retry }: { retry: () => void }) {
   )
 }
 
-function ReviewExercise({ title, review }: { title: string; review: BadCodeReviewExercise }) {
+function ReviewExercise({
+  id,
+  title,
+  review,
+}: {
+  id: number
+  title: string
+  review: BadCodeReviewExercise
+}) {
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set())
   const [score, setScore] = useState<ReviewScore | undefined>()
+  const attempt = useAttemptPost(id)
 
   const toggle = (line: number) => {
     setSelected((prev) => {
@@ -73,9 +83,12 @@ function ReviewExercise({ title, review }: { title: string; review: BadCodeRevie
         title={title}
         review={review}
         score={score}
+        status={attempt.status}
+        onSend={attempt.retry}
         retry={() => {
           setSelected(new Set())
           setScore(undefined)
+          attempt.reset()
         }}
       />
     )
@@ -95,14 +108,14 @@ function ReviewExercise({ title, review }: { title: string; review: BadCodeRevie
       <button
         type="button"
         className="lb-btn lb-btn--primary"
-        onClick={() =>
-          setScore(
-            scoreReview(
-              review.flaggedLines.map((f) => f.line),
-              selected,
-            ),
+        onClick={() => {
+          const result = scoreReview(
+            review.flaggedLines.map((f) => f.line),
+            selected,
           )
-        }
+          setScore(result)
+          attempt.post({ selectedLines: [...selected].sort((a, b) => a - b), ...result })
+        }}
       >
         submit
       </button>

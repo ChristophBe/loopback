@@ -25,13 +25,28 @@ const review = {
   },
 }
 
-function setup(path: string, { failing = false, list = [review] } = {}) {
+type Call = { path: string; body: unknown }
+
+function setup(
+  path: string,
+  {
+    failing = false,
+    list = [review],
+    onPost = () => json({ id: 1, exerciseId: 40, createdAt: '2026-01-01T00:00:00Z' }, 201),
+  }: { failing?: boolean; list?: unknown[]; onPost?: () => Response } = {},
+) {
+  const calls: Call[] = []
   localStorage.setItem(refreshTokenKey, 'r')
   const requests: URL[] = []
   const fetchImpl = async (input: RequestInfo | URL) => {
-    const url = new URL((input as Request).url)
+    const request = input as Request
+    const url = new URL(request.url)
     if (url.pathname.endsWith('/auth/refresh')) {
       return json({ accessToken: 'a', refreshToken: 'r2', expiresIn: 900 })
+    }
+    if (request.method === 'POST') {
+      calls.push({ path: url.pathname, body: await request.clone().json() })
+      return onPost()
     }
     requests.push(url)
     if (failing) return json({ error: 'internal' }, 500)
@@ -45,7 +60,7 @@ function setup(path: string, { failing = false, list = [review] } = {}) {
       </AuthProvider>
     </MemoryRouter>,
   )
-  return requests
+  return Object.assign(requests, { calls })
 }
 
 beforeEach(() => localStorage.clear())
@@ -93,6 +108,41 @@ describe('review page', () => {
     expect(container.querySelectorAll('.lb-code__note')).toHaveLength(2)
     expect(screen.getByText('b leaks')).toBeInTheDocument()
     expect(screen.getByText('c leaks')).toBeInTheDocument()
+  })
+
+  it('posts the selected lines and the score once', async () => {
+    const requests = setup('/review/40')
+    await userEvent.click(await screen.findByRole('button', { name: 'line 3' }))
+    await userEvent.click(screen.getByRole('button', { name: 'line 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'submit' }))
+
+    expect(await screen.findByText('✓ result saved')).toBeInTheDocument()
+    expect(requests.calls).toEqual([
+      {
+        path: '/api/v1/exercises/40/attempts',
+        body: { answers: { selectedLines: [1, 3], correct: [3], wrong: [1], missed: [2] } },
+      },
+    ])
+  })
+
+  it('keeps the result and posts it again after a failure', async () => {
+    let status = 500
+    const requests = setup('/review/40', { onPost: () => json({}, status) })
+    await userEvent.click(await screen.findByRole('button', { name: 'submit' }))
+    expect(await screen.findByText('✗ fail: could not save your result')).toBeInTheDocument()
+    expect(screen.getByText('✗ 0 / 2 bad lines found')).toBeInTheDocument()
+
+    status = 201
+    await userEvent.click(screen.getByRole('button', { name: 'send again' }))
+    expect(await screen.findByText('✓ result saved')).toBeInTheDocument()
+    expect(requests.calls).toHaveLength(2)
+    expect(requests.calls[1]).toEqual(requests.calls[0])
+  })
+
+  it('goes to the login page on a 401', async () => {
+    setup('/review/40', { onPost: () => json({}, 401) })
+    await userEvent.click(await screen.findByRole('button', { name: 'submit' }))
+    expect(await screen.findByRole('heading', { name: /sign in|log ?in/i })).toBeInTheDocument()
   })
 
   it('retries with a fresh selection', async () => {
