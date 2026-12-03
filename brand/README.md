@@ -6,6 +6,8 @@ loopback is a daily coding trainer for intermediate developers learning Rust and
 
 ## Content fundamentals
 
+The loopback-specific words (loop, run, checks, trace, the path, build) and the rules for using them are in [voice.md](voice.md).
+
 - Write lowercase for the name, buttons, labels and meta lines: `loopback`, `run checks`, `lesson 04 · 5 min`. Capitalize only code identifiers and proper nouns (Rust, Go, Redis).
 - Address the learner as "you" and give imperative instructions: "Return an error when the input has no `+` prefix."
 - Keep sentences short and literal. Name the exact function, test or file. No exclamation marks, no emoji, no praise filler.
@@ -32,7 +34,7 @@ Use no icon set. Use the characters `>`, `$`, `_`, `✓`, `✗`, `!`, `·` and `
 
 ## Components
 
-The components are plain markup with `lb-` class names. The reference styles and live previews are in the design system artifact: <https://claude.ai/artifact/5dp6AJLGrT2i3xDkWGHVHa> (private to the owner). Rules for each:
+The components are implemented once in [`ui/`](../ui) (`@loopback/ui`, React components with `lb-` class names and their CSS built on the generated tokens). Every UI, in `web/` and in `pages/`, imports them from there and adds no local colors or sizes. If a view needs something the library lacks, add it to `ui/` first. The design system artifact is a visual reference only: <https://claude.ai/artifact/5dp6AJLGrT2i3xDkWGHVHa> (private to the owner). Rules for each:
 
 ### Button
 
@@ -73,3 +75,17 @@ The text always states the numbers (`340 / 500 xp`, `7-day streak`), so the bar 
 Shows source code with a gutter of line numbers. Use `lb-code__line` per line with an `lb-code__no` and an `lb-code__src`, and color tokens with `syn-k` (keyword), `syn-s` (string), `syn-f` (function and type), `syn-n` (number) and `syn-c` (comment).
 
 For a bad-code review, add `lb-code__line--flag` to the flagged line (the gutter shows `✗` before the number) and an `lb-code__note` row directly under it that says what is wrong and what to do. The consumer provides the code as text; escape `<`, `>` and `&`. Long lines scroll inside the block; never wrap code.
+
+## Marketing surfaces
+
+The public site in [`pages/`](../pages/README.md) sells the project, so it may go further than the product. These rules apply to the site only. The plugin and the web app never use them.
+
+- **Allowed:** a faint dot grid drawn with the `line` token, one soft `accent-subtle` radial glow behind the hero, a typing animation in the hero terminal, content that fades in and out with the scroll position (CSS scroll-driven animations: opacity and a small shift only, no JavaScript), a larger `display` size (up to twice the token, set with `clamp`), numbered step cards and a sticky header.
+- **Structure:** section titles may use up to the `display` size (via `clamp`) in weight 700. Bands are separated by `2 x space-12` of padding (`space-12` on a phone). The page has one seamless `surface-0` background with no borders between bands: each band paints the dot grid plus a glow in the band's hue (alternating sides). Each layer fades out at the top and bottom, so bands blend into each other. The dot grid is the only pattern: no rules, hatching or stripes. On wide screens a band is two columns: a sticky head (accent rule, label, title) and the content. Text stays in a 60ch measure; cards use the whole content column.
+- **Illustrations:** the site may use custom line art, drawn for loopback in the logo's geometry (chevrons, blocks, cursors, brackets). 2px stroke, square caps, mitered joins, `currentColor` in the band's or card's hue, no fills except cursor blocks, no gradients and no faces or mascots. They are decorative and hidden from readers, so the meaning is always in the text next to them. They do not move. This is a small custom set (`ui/src/illustrations/`), not a generic icon set, and it is never used in the plugin or the web app.
+- **Hues:** besides the accent, the site may use `syn-keyword`, `syn-string` and `syn-number` as quiet decoration: section rules, glows, card edges and numerals, one hue per band or card. The accent stays the action color (buttons, links, focus, prompt glyphs). `pass`, `fail` and `warn` keep their meaning and are never decorative. Text on a hue is always `ink`.
+- **Spacing:** bands, cards and groups use the spacing variables at the top of `ui/src/styles/marketing.css` (`--lb-band`, `--lb-stack`, `--lb-card-pad`, `--lb-card-gap`). A test rejects raw lengths for padding, margin and gap there.
+- **Still forbidden:** shadows, emoji, mascots, icon sets, other fonts, colors that are not tokens, and any motion when `prefers-reduced-motion` is set. The text of an animation is always readable without it.
+- **Source:** every effect lives in `ui/src/styles/marketing.css` and uses tokens. Pages contain no hex colors and no font sizes.
+- **Honesty:** show only what exists. Planned work is marked `later`. Numbers come from the content data or the live GitHub API, never from the copy.
+- **Every page ends in an action:** star the repository, pick an issue or write a lesson.
