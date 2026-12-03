@@ -19,8 +19,8 @@ type fakeProvider struct {
 	err     error
 }
 
-func (f *fakeProvider) AuthURL(state, redirectURL string) string {
-	return "https://provider.test/authorize?" + url.Values{"state": {state}, "redirect_uri": {redirectURL}}.Encode()
+func (f *fakeProvider) AuthURL(state, redirectURL string) (string, error) {
+	return "https://provider.test/authorize?" + url.Values{"state": {state}, "redirect_uri": {redirectURL}}.Encode(), nil
 }
 
 func (f *fakeProvider) Exchange(_ context.Context, code, _ string) (auth.Profile, error) {
@@ -266,12 +266,19 @@ func TestLoadOAuthConfig(t *testing.T) {
 		"OAUTH_GITHUB_CLIENT_ID":     "id",
 		"OAUTH_GITHUB_CLIENT_SECRET": "secret",
 		"OAUTH_GOOGLE_CLIENT_ID":     "id-only",
+		"OAUTH_DEX_ISSUER":           "https://dex.test",
+		"OAUTH_DEX_CLIENT_ID":        "id",
 	}))
-	if cfg.BaseURL != "https://x.test/api/v1" || cfg.WebBaseURL != "https://app.x.test" || cfg.Providers["github"] == nil || cfg.Providers["google"] != nil {
+	if cfg.BaseURL != "https://x.test/api/v1" || cfg.WebBaseURL != "https://app.x.test" || cfg.Providers["github"] == nil || cfg.Providers["google"] != nil || cfg.Providers["dex"] != nil {
 		t.Errorf("configured: %+v", cfg)
 	}
-	u, _ := url.Parse(cfg.Providers["github"].AuthURL("st", "https://x.test/cb"))
+	ghURL, _ := cfg.Providers["github"].AuthURL("st", "https://x.test/cb")
+	u, _ := url.Parse(ghURL)
 	if u.Host != "github.com" || u.Query().Get("state") != "st" || u.Query().Get("client_id") != "id" || u.Query().Get("redirect_uri") != "https://x.test/cb" {
 		t.Errorf("github auth url: %s", u)
+	}
+	cfg = auth.LoadOAuthConfig(env(map[string]string{"OAUTH_DEX_ISSUER": "https://dex.test", "OAUTH_DEX_CLIENT_ID": "id", "OAUTH_DEX_CLIENT_SECRET": "secret"}))
+	if cfg.Providers["dex"] == nil {
+		t.Error("dex is not registered with issuer, id and secret")
 	}
 }

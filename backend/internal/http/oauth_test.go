@@ -25,8 +25,8 @@ import (
 
 type fakeProvider struct{ profile auth.Profile }
 
-func (f fakeProvider) AuthURL(state, _ string) string {
-	return "https://provider.test/authorize?state=" + url.QueryEscape(state)
+func (f fakeProvider) AuthURL(state, _ string) (string, error) {
+	return "https://provider.test/authorize?state=" + url.QueryEscape(state), nil
 }
 
 func (f fakeProvider) Exchange(_ context.Context, code, _ string) (auth.Profile, error) {

@@ -21,7 +21,8 @@ const (
 
 // LoadOAuthConfig reads OAUTH_BASE_URL (default http://localhost:8080/api/v1)
 // and the OAUTH_GITHUB_* and OAUTH_GOOGLE_* client id and secret pairs with
-// getenv. A provider without both values is not configured.
+// getenv. A provider without both values is not configured. The dex provider
+// also needs OAUTH_DEX_ISSUER.
 func LoadOAuthConfig(getenv func(string) string) OAuthConfig {
 	cfg := OAuthConfig{BaseURL: getenv("OAUTH_BASE_URL"), WebBaseURL: getenv("WEB_BASE_URL"), Providers: map[string]Provider{}}
 	if cfg.BaseURL == "" {
@@ -42,6 +43,9 @@ func LoadOAuthConfig(getenv func(string) string) OAuthConfig {
 			profile: googleProfile,
 		}
 	}
+	if issuer, id, secret := getenv("OAUTH_DEX_ISSUER"), getenv("OAUTH_DEX_CLIENT_ID"), getenv("OAUTH_DEX_CLIENT_SECRET"); issuer != "" && id != "" && secret != "" {
+		cfg.Providers["dex"] = &oidcProvider{issuer: issuer, clientID: id, clientSecret: secret}
+	}
 	return cfg
 }
 
@@ -51,10 +55,10 @@ type httpProvider struct {
 	profile func(ctx context.Context, client *http.Client) (Profile, error)
 }
 
-func (p *httpProvider) AuthURL(state, redirectURL string) string {
+func (p *httpProvider) AuthURL(state, redirectURL string) (string, error) {
 	cfg := p.oauth
 	cfg.RedirectURL = redirectURL
-	return cfg.AuthCodeURL(state)
+	return cfg.AuthCodeURL(state), nil
 }
 
 func (p *httpProvider) Exchange(ctx context.Context, code, redirectURL string) (Profile, error) {
@@ -62,15 +66,22 @@ func (p *httpProvider) Exchange(ctx context.Context, code, redirectURL string) (
 	cfg.RedirectURL = redirectURL
 	ctx, cancel := context.WithTimeout(ctx, providerTimeout)
 	defer cancel()
-	token, err := cfg.Exchange(ctx, code)
-	var rejected *oauth2.RetrieveError
-	if errors.As(err, &rejected) && rejected.Response != nil && rejected.Response.StatusCode < 500 {
-		return Profile{}, fmt.Errorf("%w: %v", ErrOAuthExchange, err)
-	}
+	token, err := exchangeCode(ctx, &cfg, code)
 	if err != nil {
 		return Profile{}, err
 	}
 	return p.profile(ctx, cfg.Client(ctx, token))
+}
+
+// exchangeCode trades the code for a token. A rejection by the provider
+// wraps ErrOAuthExchange, so outages stay server errors.
+func exchangeCode(ctx context.Context, cfg *oauth2.Config, code string) (*oauth2.Token, error) {
+	token, err := cfg.Exchange(ctx, code)
+	var rejected *oauth2.RetrieveError
+	if errors.As(err, &rejected) && rejected.Response != nil && rejected.Response.StatusCode < 500 {
+		return nil, fmt.Errorf("%w: %v", ErrOAuthExchange, err)
+	}
+	return token, err
 }
 
 func getJSON(ctx context.Context, client *http.Client, url string, dst any) error {
