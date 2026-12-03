@@ -69,7 +69,7 @@ up: .env ## Start the local stack
 	CONTENT_SHA="$$(git rev-parse HEAD)" $(COMPOSE) up --build -d --wait --wait-timeout 900
 	@set -a; . ./.env; set +a; echo "web http://localhost:$${WEB_PORT:-5173}  api http://localhost:$${API_PORT:-8080}/api/v1  mail http://localhost:$${MAILPIT_UI_PORT:-8025}"
 
-check-up: .env ## Check the running stack: healthz, dev login, lessons, web app
+check-up: .env ## Check the running stack: healthz, Dex sign-in, lessons, web app
 	deploy/check.sh
 
 down: ## Stop the local stack
