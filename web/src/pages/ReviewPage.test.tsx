@@ -142,7 +142,7 @@ describe('review page', () => {
   it('goes to the login page on a 401', async () => {
     setup('/review/40', { onPost: () => json({}, 401) })
     await userEvent.click(await screen.findByRole('button', { name: 'submit' }))
-    expect(await screen.findByRole('heading', { name: /sign in|log ?in/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'login' })).toBeInTheDocument()
   })
 
   it('retries with a fresh selection', async () => {
