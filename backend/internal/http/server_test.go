@@ -98,31 +98,6 @@ func TestAuthEndpointsNotImplemented(t *testing.T) {
 	}
 }
 
-func TestProgressEndpointsNotImplemented(t *testing.T) {
-	tests := []struct {
-		method string
-		path   string
-		body   string
-	}{
-		{nethttp.MethodPost, "/api/v1/exercises/1/attempts", `{"answers":{}}`},
-	}
-	srv, token := newServerWithToken()
-	for _, tt := range tests {
-		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
-			req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
-			req.Header.Set("Content-Type", "application/json")
-			req.Header.Set("Authorization", "Bearer "+token)
-			req.Header.Set("Idempotency-Key", "k1")
-			rec := httptest.NewRecorder()
-			srv.ServeHTTP(rec, req)
-
-			if rec.Code != nethttp.StatusNotImplemented {
-				t.Fatalf("status = %d, want 501", rec.Code)
-			}
-		})
-	}
-}
-
 func TestProgressEndpointsRequireToken(t *testing.T) {
 	for _, path := range []string{"/api/v1/me", "/api/v1/me/progress", "/api/v1/me/stats", "/api/v1/me/xp-events"} {
 		rec := httptest.NewRecorder()
