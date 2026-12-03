@@ -21,7 +21,7 @@ import com.google.gson.annotations.SerializedName
 /**
  * 
  *
- * Values: github,google
+ * Values: github,google,dex
  */
 
 enum class OAuthProvider(val value: kotlin.String) {
@@ -30,7 +30,10 @@ enum class OAuthProvider(val value: kotlin.String) {
     github("github"),
 
     @SerializedName(value = "google")
-    google("google");
+    google("google"),
+
+    @SerializedName(value = "dex")
+    dex("dex");
 
     /**
      * Override [toString()] to avoid using the enum variable name as the value, and instead use

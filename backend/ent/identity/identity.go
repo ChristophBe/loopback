@@ -77,6 +77,7 @@ type Provider string
 const (
 	ProviderGithub Provider = "github"
 	ProviderGoogle Provider = "google"
+	ProviderDex    Provider = "dex"
 	ProviderEmail  Provider = "email"
 )
 
@@ -87,7 +88,7 @@ func (pr Provider) String() string {
 // ProviderValidator is a validator for the "provider" field enum values. It is called by the builders before save.
 func ProviderValidator(pr Provider) error {
 	switch pr {
-	case ProviderGithub, ProviderGoogle, ProviderEmail:
+	case ProviderGithub, ProviderGoogle, ProviderDex, ProviderEmail:
 		return nil
 	default:
 		return fmt.Errorf("identity: invalid enum value for provider field: %q", pr)

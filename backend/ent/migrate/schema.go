@@ -144,7 +144,7 @@ var (
 	// IdentitiesColumns holds the columns for the "identities" table.
 	IdentitiesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "provider", Type: field.TypeEnum, Enums: []string{"github", "google", "email"}},
+		{Name: "provider", Type: field.TypeEnum, Enums: []string{"github", "google", "dex", "email"}},
 		{Name: "provider_user_id", Type: field.TypeString},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "user_identities", Type: field.TypeInt},

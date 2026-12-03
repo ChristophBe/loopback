@@ -597,7 +597,7 @@ components:
           description: The one-time code from the redirect of the OAuth callback.
     OAuthProvider:
       type: string
-      enum: [github, google]
+      enum: [github, google, dex]
     DeviceAuthorization:
       type: object
       required: [deviceCode, userCode, verificationUri, interval, expiresIn]
