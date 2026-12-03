@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/ChristophBe/loopback/backend/ent/exercise"
+	"github.com/ChristophBe/loopback/backend/ent"
 	"github.com/ChristophBe/loopback/backend/gen"
 	"github.com/ChristophBe/loopback/backend/internal/auth"
 )
@@ -19,18 +19,16 @@ func (s *Server) CreateExerciseAttempt(ctx context.Context, req gen.CreateExerci
 	if req.Body == nil || req.Body.Answers == nil {
 		return gen.CreateExerciseAttempt400JSONResponse{ErrorJSONResponse: gen.ErrorJSONResponse{Error: gen.InvalidRequest}}, nil
 	}
-	exists, err := s.db.Exercise.Query().Where(exercise.ID(req.Id)).Exist(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if !exists {
-		return gen.CreateExerciseAttempt404JSONResponse{Error: gen.NotFound}, nil
-	}
 	created, err := s.db.Attempt.Create().
 		SetResult(req.Body.Answers).
 		SetUserID(userID).
 		SetExerciseID(req.Id).
 		Save(ctx)
+	// The foreign key rejects an exercise that does not exist or was deleted
+	// by a content re-sync, so no separate existence check is needed.
+	if ent.IsConstraintError(err) {
+		return gen.CreateExerciseAttempt404JSONResponse{Error: gen.NotFound}, nil
+	}
 	if err != nil {
 		return nil, err
 	}

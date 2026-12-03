@@ -127,6 +127,7 @@ func TestCreateExerciseAttemptErrors(t *testing.T) {
 		want  int
 	}{
 		{"unknown exercise", f.exercise.ID + 1000, f.token, `{"answers":{}}`, nethttp.StatusNotFound},
+		{"invalid body for unknown exercise", f.exercise.ID + 1000, f.token, `{}`, nethttp.StatusBadRequest},
 		{"malformed json", f.exercise.ID, f.token, `{`, nethttp.StatusBadRequest},
 		{"missing answers", f.exercise.ID, f.token, `{}`, nethttp.StatusBadRequest},
 		{"answers not an object", f.exercise.ID, f.token, `{"answers":[1]}`, nethttp.StatusBadRequest},
