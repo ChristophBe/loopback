@@ -18,7 +18,7 @@ type Identity struct {
 // Fields of the Identity.
 func (Identity) Fields() []ent.Field {
 	return []ent.Field{
-		field.Enum("provider").Values("github", "google", "email").Immutable(),
+		field.Enum("provider").Values("github", "google", "dex", "email").Immutable(),
 		field.String("provider_user_id").NotEmpty().Immutable(),
 		field.Time("created_at").Default(time.Now).Immutable(),
 	}

@@ -450,7 +450,7 @@ export interface components {
             code: string;
         };
         /** @enum {string} */
-        OAuthProvider: "github" | "google";
+        OAuthProvider: "github" | "google" | "dex";
         DeviceAuthorization: {
             /** @description Secret the plugin sends to POST /auth/token. */
             deviceCode: string;
