@@ -44,7 +44,7 @@ function ReviewView({ retry }: { retry: () => void }) {
       ) : !sets ? (
         <p>$ loading</p>
       ) : exercise && review ? (
-        <ReviewExercise title={exercise.title} review={review} />
+        <ReviewExercise key={exercise.id} title={exercise.title} review={review} />
       ) : (
         <>
           <h1>review not found</h1>

@@ -20,7 +20,7 @@ export function ReviewResult({
   for (const n of score.correct) marks[n] = 'right'
   for (const n of [...score.wrong, ...score.missed]) marks[n] = 'wrong'
   const notes = Object.fromEntries(review.flaggedLines.map((f) => [f.line, f.note]))
-  const total = review.flaggedLines.length
+  const total = score.correct.length + score.missed.length
 
   return (
     <>
