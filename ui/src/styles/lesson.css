@@ -1,0 +1,27 @@
+.lb-lesson {
+  padding: var(--lb-space-4);
+  border: 1px solid var(--lb-line);
+  background: var(--lb-surface-1);
+}
+
+.lb-lesson--current {
+  border-color: var(--lb-accent);
+  background: var(--lb-accent-subtle);
+}
+
+.lb-lesson__title {
+  margin: 0 0 var(--lb-space-2);
+}
+
+.lb-lesson__body {
+  margin: 0 0 var(--lb-space-4);
+}
+
+.lb-lesson__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lb-space-4);
+  color: var(--lb-ink-muted);
+  font-size: var(--lb-type-label-size);
+}

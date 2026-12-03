@@ -1,0 +1,951 @@
+/* Marketing surfaces: the public site only. See brand/README.md, "Marketing surfaces". */
+
+/*
+ * Spacing system. Every gap, margin and padding on the site comes from these variables, which are
+ * built from the space tokens. Nothing below sets a spacing value of its own.
+ */
+:root {
+  --lb-gutter: max(var(--lb-space-4), calc(50% - 40rem));
+  /* Height of the sticky header. The header publishes its real height at run time. */
+  --lb-header-h: 4.5rem;
+  /* Top and bottom padding of a band. Two neighbouring bands are 2 x band apart. */
+  --lb-band: calc(var(--lb-space-12) * 2.5);
+  /* Gap between the head and the body of a band. */
+  --lb-head-gap: var(--lb-space-12);
+  /* Gap between groups inside a band. */
+  --lb-stack: var(--lb-space-8);
+  --lb-card-pad: var(--lb-space-6);
+  --lb-card-gap: var(--lb-space-6);
+  /* Gap between the label, title and text inside a card. */
+  --lb-inner: var(--lb-space-3);
+  --lb-hue: var(--lb-accent);
+}
+
+@media (max-width: 48rem) {
+  :root {
+    /* The nav and the buttons wrap onto more rows on a phone. */
+    --lb-header-h: 9rem;
+    --lb-band: calc(var(--lb-space-12) * 1.5);
+    --lb-head-gap: var(--lb-space-6);
+    --lb-stack: var(--lb-space-6);
+    --lb-card-pad: var(--lb-space-4);
+    --lb-card-gap: var(--lb-space-4);
+  }
+}
+
+.lb-skip {
+  position: absolute;
+  left: var(--lb-space-4);
+  top: calc(-1 * var(--lb-space-12));
+  padding: var(--lb-space-2) var(--lb-space-3);
+  background: var(--lb-surface-2);
+  color: var(--lb-ink);
+}
+
+.lb-skip:focus {
+  top: var(--lb-space-2);
+}
+
+/* A link scrolls to the top of a band. The band's top padding is partly hidden by the sticky
+   header, and the content starts one space-6 below it. */
+.lb-section,
+.lb-cta-band {
+  scroll-margin-top: calc(var(--lb-header-h) - var(--lb-band) + var(--lb-space-6));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+.lb-btn {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.lb-label {
+  margin-bottom: var(--lb-inner);
+  letter-spacing: 0.04em;
+}
+
+.lb-site-main {
+  width: 100%;
+}
+
+/* Header: minimal. No border until the page scrolls, text links, current section marked. */
+.lb-site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lb-space-4);
+  padding: var(--lb-space-3) var(--lb-gutter);
+  border-bottom: 1px solid transparent;
+  background: color-mix(in srgb, var(--lb-surface-0) 88%, transparent);
+  transition: border-color 0.2s steps(3, end);
+}
+
+.lb-site-header--scrolled {
+  border-bottom-color: var(--lb-line);
+}
+
+.lb-site-header nav {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--lb-space-6);
+}
+
+.lb-site-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-2);
+}
+
+.lb-site-header__actions .lb-btn {
+  padding: var(--lb-space-1) var(--lb-space-3);
+  border-color: var(--lb-line);
+  font-size: var(--lb-type-label-size);
+}
+
+.lb-site-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lb-space-1);
+  color: var(--lb-ink);
+  font-size: var(--lb-type-subheading-size);
+  font-weight: var(--lb-type-subheading-weight);
+  text-decoration: none;
+}
+
+.lb-site-name .lb-cursor {
+  margin-left: var(--lb-space-1);
+}
+
+.lb-nav__link {
+  color: var(--lb-ink-muted);
+  font-size: var(--lb-type-label-size);
+  text-decoration: none;
+}
+
+.lb-nav__link::before {
+  content: '';
+  display: inline-block;
+  width: 1.5ch;
+  color: var(--lb-accent);
+}
+
+.lb-nav__link:hover,
+.lb-nav__link[aria-current] {
+  color: var(--lb-ink);
+}
+
+.lb-nav__link[aria-current]::before {
+  content: '>';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-site-header {
+    transition: none;
+  }
+}
+
+/* Theme switch: a square track, a sliding block, a moon on the left and a sun on the right. */
+.lb-switch {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  width: 3.5rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--lb-line-strong);
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-surface-0);
+  color: var(--lb-ink-muted);
+  cursor: pointer;
+}
+
+.lb-switch:hover {
+  background: var(--lb-surface-2);
+}
+
+.lb-switch__icon {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+/* The icon under the block is the active one. */
+.lb-switch[aria-checked='false'] .lb-switch__icon:first-of-type,
+.lb-switch[aria-checked='true'] .lb-switch__icon:nth-of-type(2) {
+  color: var(--lb-accent);
+}
+
+.lb-switch__thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border: 1px solid var(--lb-accent);
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-accent-subtle);
+}
+
+.lb-switch[aria-checked='true'] .lb-switch__thumb {
+  translate: 100% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lb-switch__thumb {
+    transition: translate 0.15s steps(4, end);
+  }
+}
+
+/* Footer */
+.lb-site-footer {
+  position: relative;
+  padding: var(--lb-space-12) var(--lb-gutter) var(--lb-space-8);
+}
+
+.lb-footer__cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--lb-space-8);
+  margin: 0 0 var(--lb-space-6);
+}
+
+.lb-footer__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Hero: text and the demo share the row, both centred on the same line. */
+.lb-hero {
+  display: grid;
+  gap: var(--lb-stack);
+  align-items: center;
+  min-height: min(70vh, 48rem);
+  margin: 0;
+  padding: var(--lb-band) var(--lb-gutter) calc(var(--lb-band) * 0.75);
+}
+
+@media (min-width: 60rem) {
+  .lb-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: var(--lb-head-gap);
+  }
+}
+
+.lb-hero__text,
+.lb-hero__aside {
+  min-width: 0;
+}
+
+.lb-hero__aside .lb-ide {
+  width: 100%;
+}
+
+.lb-hero__title {
+  margin: 0 0 var(--lb-space-6);
+  font-size: clamp(2.25rem, 4.4vw, 4rem);
+  line-height: 1.1;
+  font-weight: var(--lb-type-display-weight);
+  letter-spacing: var(--lb-type-display-tracking);
+}
+
+.lb-hero__lead {
+  max-width: 36ch;
+  margin: 0 0 var(--lb-stack);
+  color: var(--lb-ink-muted);
+  font-size: var(--lb-type-subheading-size);
+  line-height: 1.7;
+}
+
+.lb-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-3);
+}
+
+/* Bands: head left, body right on a wide screen. */
+.lb-section {
+  display: grid;
+  gap: var(--lb-head-gap);
+  padding: var(--lb-band) var(--lb-gutter);
+}
+
+@media (min-width: 60rem) {
+  .lb-section {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+    align-items: start;
+  }
+
+  .lb-section__head {
+    position: sticky;
+    top: calc(var(--lb-header-h) + var(--lb-space-6));
+  }
+}
+
+.lb-section__rule {
+  display: block;
+  width: 3rem;
+  margin-bottom: var(--lb-space-4);
+  border-top: 2px solid var(--lb-hue);
+}
+
+.lb-section__title {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  line-height: 1.1;
+  font-weight: var(--lb-type-display-weight);
+  letter-spacing: var(--lb-type-display-tracking);
+}
+
+.lb-section__body {
+  display: grid;
+  gap: var(--lb-stack);
+  min-width: 0;
+}
+
+.lb-section__body > p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.lb-section--wide {
+  grid-template-columns: 1fr !important;
+}
+
+.lb-section--wide .lb-section__head {
+  position: static;
+}
+
+/* Cards: one padding, one gap, one top edge in the card's hue. */
+.lb-steps__item,
+.lb-type,
+.lb-ways__item,
+.lb-demo {
+  position: relative;
+  padding: var(--lb-card-pad);
+}
+
+.lb-steps,
+.lb-types,
+.lb-ways {
+  display: grid;
+  gap: var(--lb-card-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-steps {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+.lb-types {
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+}
+
+.lb-ways {
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+}
+
+.lb-steps__item,
+.lb-type,
+.lb-ways__item {
+  border-top: 3px solid var(--lb-hue);
+  background: var(--lb-surface-1);
+}
+
+.lb-steps__item,
+.lb-ways__item {
+  border: 1px solid var(--lb-line);
+  border-top: 3px solid var(--lb-hue);
+}
+
+.lb-type {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lb-inner);
+  border: 1px solid var(--lb-line-strong);
+  border-top: 3px solid var(--lb-hue);
+}
+
+.lb-type--later {
+  --lb-hue: var(--lb-line-strong);
+  grid-column: 1 / -1;
+  border-style: dashed;
+  background: transparent;
+}
+
+.lb-type h3,
+.lb-type p,
+.lb-ways__item h3 {
+  margin: 0;
+}
+
+.lb-type h3,
+.lb-ways__item h3 {
+  font-size: var(--lb-type-heading-size);
+  font-weight: var(--lb-type-display-weight);
+}
+
+.lb-ways__item p {
+  margin: var(--lb-inner) 0 var(--lb-space-4);
+}
+
+.lb-ways__item .lb-link {
+  color: var(--lb-hue);
+}
+
+.lb-type__preview {
+  margin-top: auto;
+  padding-top: var(--lb-inner);
+  border-top: 1px solid var(--lb-line);
+}
+
+/* Card illustrations sit in the top right corner. The label and title leave room for them. In the
+   approach cards the illustration floats right inside the text column. */
+.lb-steps__text > .lb-illo {
+  float: right;
+  margin: 0 0 var(--lb-space-2) var(--lb-space-4);
+}
+
+.lb-type > .lb-illo {
+  position: absolute;
+  top: var(--lb-card-pad);
+  right: var(--lb-card-pad);
+}
+
+.lb-ways__item > .lb-illo {
+  float: right;
+  margin: 0 0 var(--lb-space-2) var(--lb-space-4);
+}
+
+.lb-type > .lb-label,
+.lb-type > h3 {
+  padding-right: calc(var(--lb-space-12) + var(--lb-space-8));
+}
+
+.lb-illo {
+  display: block;
+  flex: none;
+  color: var(--lb-hue);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.lb-illo--head {
+  width: 12rem;
+  height: 12rem;
+}
+
+.lb-illo--card {
+  width: 6rem;
+  height: 6rem;
+}
+
+.lb-illo--small {
+  width: 4rem;
+  height: 4rem;
+}
+
+/* Approach cards: numeral left, text in the middle, the example panel at the right edge. */
+.lb-steps--big {
+  grid-template-columns: 1fr;
+}
+
+.lb-steps--big .lb-steps__item {
+  display: grid;
+  gap: var(--lb-inner) var(--lb-space-6);
+  align-items: start;
+}
+
+@media (min-width: 48rem) {
+  .lb-steps--big .lb-steps__item {
+    padding: var(--lb-space-8);
+  }
+}
+
+@media (min-width: 40rem) {
+  .lb-steps--big .lb-steps__item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .lb-steps--big .lb-art {
+    grid-column: 2;
+  }
+}
+
+@media (min-width: 72rem) {
+  .lb-steps--big .lb-steps__item {
+    grid-template-columns: auto minmax(0, 1fr) minmax(16rem, 19rem);
+    column-gap: var(--lb-space-8);
+  }
+
+  .lb-steps--big .lb-art {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: end;
+  }
+}
+
+@media (max-width: 40rem) {
+  .lb-steps--big .lb-steps__text > .lb-illo {
+    display: none;
+  }
+}
+
+.lb-steps__no {
+  margin: 0 0 var(--lb-space-2);
+  color: var(--lb-hue);
+  font-size: var(--lb-type-title-size);
+  font-weight: var(--lb-type-title-weight);
+}
+
+.lb-steps--big .lb-steps__no {
+  margin: 0;
+  font-size: var(--lb-type-display-size);
+  line-height: 1;
+}
+
+.lb-steps--big h3 {
+  margin: 0 0 var(--lb-space-2);
+  font-size: var(--lb-type-title-size);
+  line-height: var(--lb-type-title-line);
+  font-weight: var(--lb-type-display-weight);
+}
+
+.lb-steps--big p {
+  margin: 0;
+}
+
+.lb-art {
+  min-width: 0;
+  border: 1px solid var(--lb-line-strong);
+  background: var(--lb-surface-0);
+  font-size: var(--lb-type-code-size);
+  line-height: var(--lb-type-code-line);
+}
+
+.lb-art__bar {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: var(--lb-space-2) var(--lb-space-4);
+  border-bottom: 1px solid var(--lb-line);
+  color: var(--lb-ink-muted);
+  font-size: var(--lb-type-label-size);
+}
+
+.lb-art__body {
+  margin: 0;
+  padding: var(--lb-space-4);
+  overflow-x: auto;
+  font: inherit;
+}
+
+.lb-art__mark {
+  color: var(--lb-hue);
+}
+
+/* Interactive lesson */
+.lb-demo {
+  display: grid;
+  gap: var(--lb-space-4);
+  border: 1px solid var(--lb-line-strong);
+  background: var(--lb-surface-0);
+}
+
+.lb-demo__title {
+  margin: 0;
+}
+
+.lb-demo__code {
+  overflow-x: auto;
+}
+
+.lb-demo__edit {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--lb-space-2);
+  border: 0;
+  border-left: 2px solid var(--lb-accent);
+  background: var(--lb-accent-subtle);
+  color: var(--lb-ink);
+  caret-color: var(--lb-accent);
+  font: inherit;
+  white-space: pre;
+}
+
+.lb-demo__edit:focus-visible {
+  outline: 2px solid var(--lb-accent);
+  outline-offset: -2px;
+}
+
+.lb-demo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-3);
+}
+
+.lb-demo__hint {
+  margin: 0;
+  padding: var(--lb-space-2) var(--lb-space-4);
+  background: var(--lb-warn-subtle);
+  color: var(--lb-warn);
+}
+
+.lb-demo__idle {
+  margin: 0;
+  color: var(--lb-ink-muted);
+}
+
+.lb-demo__result {
+  display: grid;
+  gap: var(--lb-space-3);
+  min-height: 8rem;
+}
+
+/* Hero demo: a miniature of the plugin, playing the loop */
+.lb-ide {
+  border: 1px solid var(--lb-line-strong);
+  background: var(--lb-surface-1);
+  font-size: var(--lb-type-code-size);
+  line-height: var(--lb-type-code-line);
+}
+
+.lb-ide__bar {
+  margin: 0;
+  padding: var(--lb-space-2) var(--lb-space-4);
+  border-bottom: 1px solid var(--lb-line);
+  color: var(--lb-ink-muted);
+  font-size: var(--lb-type-label-size);
+}
+
+.lb-ide__body {
+  display: grid;
+  /* A fixed height, so the page never jumps while the demo changes scene. */
+  height: 40rem;
+  overflow-y: auto;
+}
+
+@media (min-width: 40rem) {
+  .lb-ide__body {
+    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+    height: 30rem;
+  }
+}
+
+.lb-ide__lesson {
+  display: grid;
+  align-content: start;
+  gap: var(--lb-inner);
+  padding: var(--lb-space-4);
+  border-bottom: 1px solid var(--lb-line);
+}
+
+@media (min-width: 40rem) {
+  .lb-ide__lesson {
+    border-right: 1px solid var(--lb-line);
+    border-bottom: 0;
+  }
+}
+
+.lb-ide__lesson h3,
+.lb-ide__lesson p {
+  margin: 0;
+}
+
+.lb-ide__main {
+  display: grid;
+  gap: var(--lb-inner);
+  align-content: start;
+  min-width: 0;
+  padding: var(--lb-space-4);
+}
+
+.lb-ide__main--full {
+  grid-column: 1 / -1;
+}
+
+.lb-ide__main .lb-label {
+  margin: 0;
+}
+
+.lb-ide__term {
+  display: grid;
+  gap: var(--lb-inner);
+  min-height: 11rem;
+  padding: var(--lb-space-4);
+  border: 1px solid var(--lb-line);
+  background: var(--lb-surface-0);
+}
+
+.lb-ide__cmd {
+  margin: 0;
+  white-space: pre;
+}
+
+.lb-ide__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-4);
+  margin: 0;
+  padding: var(--lb-space-2) var(--lb-space-4);
+  border-top: 1px solid var(--lb-line);
+  list-style: none;
+  color: var(--lb-ink-muted);
+  font-size: var(--lb-type-label-size);
+}
+
+.lb-ide__tabs [aria-current] {
+  color: var(--lb-accent);
+}
+
+.lb-ide__tabs [aria-current]::before {
+  content: '> ';
+}
+
+.lb-card {
+  margin: 0;
+  padding: var(--lb-space-8) var(--lb-space-6);
+  border: 1px solid var(--lb-line-strong);
+  background: var(--lb-surface-0);
+  font-size: var(--lb-type-heading-size);
+  line-height: var(--lb-type-heading-line);
+  font-weight: var(--lb-type-heading-weight);
+}
+
+/* Closing band: centred, large */
+.lb-cta-band {
+  margin: 0;
+  padding: var(--lb-band) var(--lb-gutter);
+  text-align: center;
+}
+
+.lb-cta-band .lb-illo {
+  margin: 0 auto var(--lb-space-6);
+  color: var(--lb-accent);
+}
+
+.lb-cta-band h2 {
+  margin: 0 auto var(--lb-space-6);
+  font-size: clamp(1.75rem, 5vw, 3.5rem);
+  line-height: 1.1;
+  font-weight: var(--lb-type-display-weight);
+  letter-spacing: var(--lb-type-display-tracking);
+}
+
+.lb-cta-band p {
+  max-width: 56ch;
+  margin: 0 auto var(--lb-stack);
+  line-height: 1.7;
+}
+
+.lb-cta-band .lb-hero__actions {
+  justify-content: center;
+}
+
+/*
+ * One seamless background. Each band paints the dot grid and a glow in its hue on a layer behind
+ * its content, and the layer fades out at the top and bottom, so neighbouring bands blend into each
+ * other with no border and no change of background color. Patterns and glows use tokens only.
+ */
+.lb-hero,
+.lb-section,
+.lb-cta-band {
+  position: relative;
+  isolation: isolate;
+}
+
+.lb-hero::before,
+.lb-section::before,
+.lb-cta-band::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
+}
+
+.lb-hero::before {
+  background-image:
+    radial-gradient(ellipse at 85% 0%, var(--lb-accent-subtle), transparent 55%),
+    radial-gradient(
+      ellipse at 0% 100%,
+      color-mix(in srgb, var(--lb-syn-keyword) 14%, transparent),
+      transparent 50%
+    ),
+    radial-gradient(var(--lb-line) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    24px 24px;
+  -webkit-mask-image: linear-gradient(to bottom, black 60%, transparent);
+  mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+
+.lb-section::before {
+  background-image:
+    radial-gradient(ellipse at 0% 50%, var(--lb-hue-subtle), transparent 55%),
+    radial-gradient(var(--lb-line) 1px, transparent 1px);
+  background-size:
+    auto,
+    24px 24px;
+}
+
+.lb-section:nth-of-type(even)::before {
+  background-image:
+    radial-gradient(ellipse at 100% 50%, var(--lb-hue-subtle), transparent 55%),
+    radial-gradient(var(--lb-line) 1px, transparent 1px);
+}
+
+.lb-cta-band::before {
+  background-image:
+    radial-gradient(ellipse at 30% 100%, var(--lb-accent-subtle), transparent 60%),
+    radial-gradient(
+      ellipse at 75% 100%,
+      color-mix(in srgb, var(--lb-syn-string) 14%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(var(--lb-line) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    24px 24px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 40%);
+  mask-image: linear-gradient(to bottom, transparent, black 40%);
+}
+
+/*
+ * Color: decorative hues. The accent stays the action color (buttons, links, focus, prompt glyphs).
+ * The site also uses three of the code colors as quiet decoration on rules, numerals, glows and
+ * card edges, so each band and card has its own hue. pass, fail and warn keep their meaning and are
+ * never used for decoration.
+ */
+:where(.lb-section, .lb-steps__item, .lb-type, .lb-ways__item, .lb-cta-band) {
+  --lb-hue-subtle: color-mix(in srgb, var(--lb-hue) 16%, transparent);
+}
+
+.lb-section:nth-of-type(4n + 2),
+.lb-steps__item:nth-child(4n + 1),
+.lb-type:nth-child(4n + 1),
+.lb-ways__item:nth-child(4n + 1) {
+  --lb-hue: var(--lb-accent);
+}
+
+.lb-section:nth-of-type(4n + 3),
+.lb-steps__item:nth-child(4n + 2),
+.lb-type:nth-child(4n + 2),
+.lb-ways__item:nth-child(4n + 2) {
+  --lb-hue: var(--lb-syn-keyword);
+}
+
+.lb-section:nth-of-type(4n + 4),
+.lb-steps__item:nth-child(4n + 3),
+.lb-type:nth-child(4n + 3),
+.lb-ways__item:nth-child(4n + 3) {
+  --lb-hue: var(--lb-syn-string);
+}
+
+.lb-section:nth-of-type(4n + 1),
+.lb-steps__item:nth-child(4n + 4),
+.lb-type:nth-child(4n + 4),
+.lb-ways__item:nth-child(4n + 4) {
+  --lb-hue: var(--lb-syn-number);
+}
+
+.lb-type--later {
+  --lb-hue: var(--lb-line-strong);
+}
+
+/*
+ * Scroll-linked fades. Content fades in as it enters the viewport and out as it leaves, tied to the
+ * scroll position (CSS scroll-driven animations), with no JavaScript. Only opacity and a small
+ * shift move. Browsers without support, and anyone who asks for less motion, see the content
+ * as it is.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lb-section__body > *,
+    .lb-steps__item,
+    .lb-type,
+    .lb-ways__item,
+    .lb-cta-band > * {
+      animation:
+        lb-fade-in linear both,
+        lb-fade-out linear both;
+      animation-timeline: view(), view();
+      animation-range:
+        entry 0% entry 55%,
+        exit 45% exit 100%;
+    }
+
+    /* The whole band fades too: head, body and the pattern behind them. */
+    .lb-section,
+    .lb-cta-band {
+      animation:
+        lb-band-in linear both,
+        lb-band-out linear both;
+      animation-timeline: view(), view();
+      animation-range:
+        entry 0% entry 35%,
+        exit 65% exit 100%;
+    }
+
+    .lb-hero__text,
+    .lb-hero__aside {
+      animation: lb-fade-out linear both;
+      animation-timeline: view();
+      animation-range: exit 25% exit 100%;
+    }
+  }
+}
+
+@keyframes lb-band-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lb-band-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes lb-fade-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--lb-space-6);
+  }
+}
+
+@keyframes lb-fade-out {
+  to {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--lb-space-6));
+  }
+}

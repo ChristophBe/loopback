@@ -1,0 +1,38 @@
+.lb-btn {
+  padding: var(--lb-space-2) var(--lb-space-4);
+  border: 1px solid var(--lb-line-strong);
+  border-radius: var(--lb-radius-sm);
+  background: transparent;
+  color: var(--lb-ink);
+  font: inherit;
+  font-size: var(--lb-type-label-size);
+  cursor: pointer;
+}
+
+.lb-btn:hover {
+  background: var(--lb-surface-2);
+}
+
+.lb-btn--primary {
+  border-color: var(--lb-accent);
+  background: var(--lb-accent);
+  color: var(--lb-on-accent);
+}
+
+.lb-btn--primary:hover {
+  border-color: var(--lb-accent-strong);
+  background: var(--lb-accent-strong);
+}
+
+.lb-btn:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: var(--lb-ink-muted);
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .lb-btn--block {
+    width: 100%;
+  }
+}
