@@ -36,8 +36,9 @@ Implement `Dispatch` in `server/dispatch.go`. It is a `Handler`, so `Serve(l, Di
 
 - Look up `args[0]` in a table, ignoring case. The table has `PING`, which runs `Ping`, and `ECHO`.
 - `ECHO message` replies with `message` as a bulk string and takes exactly one argument. `PING` takes none.
-- An unknown command, or an empty `args`, gets an error that starts with `-ERR` and is one line.
+- An unknown command, a name longer than 32 bytes, or an empty `args` gets an error that starts with `-ERR` and is one line.
 - A command with the wrong number of arguments gets an error that starts with `-ERR wrong number of arguments`.
+- `Serve` and `Ping` from lesson 5 stay in `server/server.go`, and `Dispatch` uses `Ping`.
 - Never put what the client sent into an error reply. It may contain `\r\n` or be very long.
 
 ## Trade-off: a table instead of a switch

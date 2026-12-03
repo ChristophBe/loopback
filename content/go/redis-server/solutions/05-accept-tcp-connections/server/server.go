@@ -35,7 +35,7 @@ func serveConn(conn net.Conn, h Handler) {
 	for {
 		args, err := resp.ReadCommand(r)
 		if err != nil {
-			if err != io.EOF {
+			if isInvalidInput(err) {
 				_ = resp.WriteError(conn, "ERR protocol error")
 			}
 			return
@@ -44,6 +44,12 @@ func serveConn(conn net.Conn, h Handler) {
 			return
 		}
 	}
+}
+
+// isInvalidInput reports whether err comes from malformed data and not from the end of the stream or the network.
+func isInvalidInput(err error) bool {
+	var netErr net.Error
+	return !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.As(err, &netErr)
 }
 
 // Ping answers every command with "+PONG\r\n".
