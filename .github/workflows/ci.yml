@@ -135,7 +135,6 @@ jobs:
         run: |
           curl --fail --silent http://127.0.0.1:8080/api/v1/healthz
           curl --fail --silent http://127.0.0.1:8081/ | grep -q '<div id="root">'
-          test "$(curl --silent --output /dev/null --write-out '%{http_code}' --request POST http://127.0.0.1:8080/api/v1/auth/dev-login)" = 404
           test -z "$(docker port loopback-prod-db-prod-1)"
           # Dex belongs to the dev profile only.
           test -z "$(docker ps --quiet --filter label=com.docker.compose.project=loopback-prod --filter label=com.docker.compose.service=dex)"

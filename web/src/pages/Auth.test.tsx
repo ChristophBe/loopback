@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 
@@ -78,31 +78,20 @@ describe('login', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('✗ fail: the request was not valid')
   })
 
-  it('signs in with dev login and goes to the dashboard', async () => {
-    const calls = setup('/login', (call) =>
-      call.path === '/auth/dev-login' ? json(tokens) : home(),
-    )
+  it('offers the dex provider as a link to the OAuth start in DEV builds', async () => {
+    setup('/login', home)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'dev login' }))
-
-    expect(await screen.findByRole('heading', { name: 'today' })).toBeInTheDocument()
-    expect(calls.find((c) => c.path === '/auth/dev-login')!.method).toBe('POST')
-    expect(localStorage.getItem(refreshTokenKey)).toBe('refresh-1')
+    const link = await screen.findByRole('link', { name: 'dex' })
+    expect(link).toHaveAttribute('href', expect.stringMatching(/\/auth\/oauth\/dex$/))
   })
 
-  it('hides the dev login button when the API answers 404', async () => {
-    setup('/login', () => json({ error: 'not_found' }, 404))
-
-    await userEvent.click(await screen.findByRole('button', { name: 'dev login' }))
-
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'dev login' })).toBeNull())
-  })
-
-  it('does not offer dev login outside DEV builds', async () => {
+  it('does not offer dex or a dev login outside DEV builds', async () => {
     vi.stubEnv('DEV', false)
     setup('/login', home)
 
     await screen.findByRole('heading', { name: 'login' })
+    expect(screen.getByRole('link', { name: 'github' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'dex' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'dev login' })).toBeNull()
   })
 

@@ -33,6 +33,9 @@ type Server struct {
 
 var _ gen.StrictServerInterface = (*Server)(nil)
 
+// Option customises New.
+type Option func(*Server, *echo.Echo)
+
 // New returns the Echo router with all API routes registered.
 func New(version string, rules gamification.Rules, log *logrus.Logger, authSvc *auth.Service, db *ent.Client, opts ...Option) (*echo.Echo, error) {
 	if authSvc == nil {

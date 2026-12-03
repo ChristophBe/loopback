@@ -2,29 +2,22 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, type Location } from 'react-router'
 
 import { apiBaseUrl } from '../api'
-import { useAuth, type Tokens } from '../auth'
+import { useAuth } from '../auth'
 import { authErrorMessage, errorCode, unreachable } from './authErrors'
 
-const providers = ['github', 'google']
-
-// POST /auth/dev-login is not in the OpenAPI spec, so the typed client does not know it.
-type DevLoginClient = {
-  POST: (path: string) => Promise<{ data?: Tokens; response: Response }>
-}
+// The local Dex sign-in exists in the dev stack only, so the button is limited to DEV builds.
+const providersFor = (dev: boolean) => (dev ? ['github', 'google', 'dex'] : ['github', 'google'])
 
 type Notice = { kind: 'sent' | 'error'; text: string }
 
 const unreachableNotice: Notice = { kind: 'error', text: `✗ fail: ${unreachable}` }
 
 export function Login() {
-  const { status, api, signIn } = useAuth()
+  const { status, api } = useAuth()
   const location = useLocation()
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<Notice>()
-  // The dev button is shown in DEV builds (the local stack runs Vite). A 404 from
-  // the API means AUTH_DEV_LOGIN is off there, so the button disappears.
-  const [devLogin, setDevLogin] = useState(import.meta.env.DEV)
 
   if (status === 'signedIn') {
     const from = (location.state as { from?: Location } | null)?.from
@@ -49,21 +42,6 @@ export function Login() {
     }
   }
 
-  async function runDevLogin() {
-    setBusy(true)
-    setNotice(undefined)
-    try {
-      const { data, response } = await (api as unknown as DevLoginClient).POST('/auth/dev-login')
-      if (data) signIn(data)
-      else if (response.status === 404) setDevLogin(false)
-      else setNotice({ kind: 'error', text: `✗ fail: ${authErrorMessage(undefined)}` })
-    } catch {
-      setNotice(unreachableNotice)
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
     <main className="page">
       <p className="label">sign in</p>
@@ -71,7 +49,7 @@ export function Login() {
 
       <p className="label">continue with</p>
       <p className="login-row">
-        {providers.map((provider) => (
+        {providersFor(import.meta.env.DEV).map((provider) => (
           <a key={provider} className="lb-btn" href={`${apiBaseUrl}/auth/oauth/${provider}`}>
             {provider}
           </a>
@@ -110,14 +88,6 @@ export function Login() {
           className={notice.kind === 'error' ? 'fail' : undefined}
         >
           {notice.text}
-        </p>
-      )}
-
-      {devLogin && (
-        <p>
-          <button type="button" className="lb-btn" disabled={busy} onClick={runDevLogin}>
-            dev login
-          </button>
         </p>
       )}
     </main>
