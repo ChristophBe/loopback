@@ -353,33 +353,27 @@
 }
 
 /* Result view: the verdict replaces the flag and selection glyphs. */
-.lb-code__line--right,
-.lb-code__line--right.lb-code__line--flag {
+.lb-code__line--right {
   background: var(--lb-accent-subtle);
 }
 
-.lb-code__line--right .lb-code__no,
-.lb-code__line--right.lb-code__line--flag .lb-code__no {
+.lb-code__line--right .lb-code__no {
   color: var(--lb-accent);
 }
 
-.lb-code__line--right .lb-code__no::before,
-.lb-code__line--right.lb-code__line--flag .lb-code__no::before {
+.lb-code__line--right .lb-code__no::before {
   content: '✓ ';
 }
 
-.lb-code__line--wrong,
-.lb-code__line--wrong.lb-code__line--selected {
+.lb-code__line--wrong {
   background: var(--lb-fail-subtle);
 }
 
-.lb-code__line--wrong .lb-code__no,
-.lb-code__line--wrong.lb-code__line--selected .lb-code__no {
+.lb-code__line--wrong .lb-code__no {
   color: var(--lb-fail);
 }
 
-.lb-code__line--wrong .lb-code__no::before,
-.lb-code__line--wrong.lb-code__line--selected .lb-code__no::before {
+.lb-code__line--wrong .lb-code__no::before {
   content: '✗ ';
 }
 
