@@ -70,14 +70,49 @@ describe('review page', () => {
     expect(line).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('locks the lines after submit', async () => {
+  it('shows the result after submit: verdicts, notes, score', async () => {
+    setup('/review/40')
+    const container = document.body
+    await userEvent.click(await screen.findByRole('button', { name: 'line 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'line 2' }))
+    await userEvent.click(screen.getByRole('button', { name: 'submit' }))
+
+    expect(screen.getByText('✗ 1 / 2 bad lines found')).toBeInTheDocument()
+    expect(screen.getByText('✓ found: 2')).toBeInTheDocument()
+    expect(screen.getByText('✗ missed: 3')).toBeInTheDocument()
+    expect(screen.getByText('✗ not a problem: 1')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'submit' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'line 1' })).toBeNull()
+
+    const verdict = (n: number) =>
+      [...container.querySelectorAll('.lb-code__line')][n - 1].className
+    expect(verdict(1)).toContain('lb-code__line--wrong')
+    expect(verdict(2)).toContain('lb-code__line--right')
+    expect(verdict(3)).toContain('lb-code__line--wrong')
+    // both flagged lines show their note, the unflagged one does not
+    expect(container.querySelectorAll('.lb-code__note')).toHaveLength(2)
+    expect(screen.getByText('b leaks')).toBeInTheDocument()
+    expect(screen.getByText('c leaks')).toBeInTheDocument()
+  })
+
+  it('retries with a fresh selection', async () => {
     setup('/review/40')
     await userEvent.click(await screen.findByRole('button', { name: 'line 1' }))
     await userEvent.click(screen.getByRole('button', { name: 'submit' }))
+    await userEvent.click(screen.getByRole('button', { name: 'retry' }))
 
-    expect(screen.getByText('✓ submitted')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'submit' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'line 1' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'submit' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'line 1' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('scores a perfect review', async () => {
+    setup('/review/40')
+    await userEvent.click(await screen.findByRole('button', { name: 'line 2' }))
+    await userEvent.click(screen.getByRole('button', { name: 'line 3' }))
+    await userEvent.click(screen.getByRole('button', { name: 'submit' }))
+
+    expect(screen.getByText('✓ 2 / 2 bad lines found')).toBeInTheDocument()
+    expect(screen.queryByText(/missed|not a problem/)).toBeNull()
   })
 
   it.each(['/review/99', '/review/abc'])('says so when %s does not exist', async (path) => {
