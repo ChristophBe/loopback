@@ -5,6 +5,13 @@ import (
 	"errors"
 	"io"
 	"strconv"
+	"strings"
+)
+
+// Limits protect the server from a client that announces huge sizes.
+const (
+	maxArgs    = 1 << 20
+	maxBulkLen = 512 << 20
 )
 
 // ReadCommand reads one command, an array of bulk strings such as
@@ -22,10 +29,10 @@ func ReadCommand(r *bufio.Reader) ([]string, error) {
 		return nil, errors.New("resp: command must be an array")
 	}
 	count, err := strconv.Atoi(header[1 : len(header)-2])
-	if err != nil || count < 0 {
+	if err != nil || count < 0 || count > maxArgs {
 		return nil, errors.New("resp: invalid array length")
 	}
-	args := make([]string, 0, count)
+	var args []string
 	for range count {
 		arg, err := readBulk(r)
 		if err != nil {
@@ -42,16 +49,20 @@ func readBulk(r *bufio.Reader) (string, error) {
 	if err != nil {
 		return "", unexpected(err)
 	}
-	if len(line) < 3 || line[0] != '$' {
+	if len(line) < 3 || line[0] != '$' || !strings.HasSuffix(line, "\r\n") {
 		return "", errors.New("resp: array element must be a bulk string")
 	}
 	n, err := strconv.Atoi(line[1 : len(line)-2])
-	if err != nil || n < 0 {
+	if err != nil || n < 0 || n > maxBulkLen {
 		return "", errors.New("resp: invalid bulk string length")
 	}
-	payload := make([]byte, n+2)
-	if _, err := io.ReadFull(r, payload); err != nil {
-		return "", unexpected(err)
+	// Read through a LimitReader so memory grows with the data that arrives, not with the announced length.
+	payload, err := io.ReadAll(io.LimitReader(r, int64(n)+2))
+	if err != nil {
+		return "", err
+	}
+	if len(payload) < n+2 {
+		return "", io.ErrUnexpectedEOF
 	}
 	value, _, err := ParseBulkString(line + string(payload))
 	return value, err
