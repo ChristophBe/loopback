@@ -22,7 +22,7 @@ failureExplanations:
   TestServeAnswersPing: 'A `PING` command must get `+PONG\r\n`, and the connection must stay open for the next command. Read in a loop and write each reply with `conn.Write`.'
   TestServeTwoClientsAtOnce: 'A second client must be served while the first one is connected and silent. Handle each connection in its own goroutine (`go serveConn(...)`) instead of in the accept loop.'
   TestServeClosesOnEOF: 'When the client closes its side, `ReadCommand` returns `io.EOF`. Return from the connection loop and close the connection, or it stays open forever.'
-  TestServeRejectsMalformedInput: Input that is not a command, such as `+OK\r\n`, must get an error reply that starts with `-ERR `, and then the server closes the connection. The stream cannot be trusted after a protocol error.
+  TestServeRejectsMalformedInput: Input that is not a command, such as `+OK\r\n`, must get an error reply that starts with `-ERR`, and then the server closes the connection. The stream cannot be trusted after a protocol error.
   TestServeStopsWhenListenerCloses: Closing the listener makes `Accept` fail with `net.ErrClosed`. Return nil for that error so the caller can tell a clean stop from a failure.
 ---
 
