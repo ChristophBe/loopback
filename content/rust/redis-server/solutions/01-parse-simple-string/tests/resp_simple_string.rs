@@ -7,5 +7,8 @@ fn parse_simple_string() {
 
 #[test]
 fn parse_simple_string_missing_prefix() {
-    assert_eq!(resp::parse_simple_string("OK\r\n"), Err(ParseError::MissingPrefix));
+    assert_eq!(
+        resp::parse_simple_string("OK\r\n"),
+        Err(ParseError::MissingPrefix)
+    );
 }

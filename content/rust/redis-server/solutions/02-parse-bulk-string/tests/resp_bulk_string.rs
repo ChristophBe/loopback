@@ -3,7 +3,10 @@ use redis_server::resp::ParseError;
 
 #[test]
 fn parse_bulk_string() {
-    assert_eq!(bulk::parse_bulk_string(b"$5\r\nhello\r\n"), Ok(Some(&b"hello"[..])));
+    assert_eq!(
+        bulk::parse_bulk_string(b"$5\r\nhello\r\n"),
+        Ok(Some(&b"hello"[..]))
+    );
 }
 
 #[test]
