@@ -47,10 +47,14 @@ fn read_bulk_string<R: BufRead>(reader: &mut R) -> Result<Vec<u8>, ParseError> {
     Ok(data)
 }
 
+/// The longest header line (`*<count>` or `$<length>`) we accept.
+const MAX_LINE: u64 = 64;
+
 /// Reads one line and returns it without the `\r\n`, or `None` at the end of the stream.
 fn read_line<R: BufRead>(reader: &mut R) -> Result<Option<Vec<u8>>, ParseError> {
     let mut line = Vec::new();
-    if reader.read_until(b'\n', &mut line)? == 0 {
+    // `take` stops a client that never sends a newline from growing the buffer.
+    if reader.take(MAX_LINE).read_until(b'\n', &mut line)? == 0 {
         return Ok(None);
     }
     if !line.ends_with(b"\r\n") {

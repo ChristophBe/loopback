@@ -22,6 +22,9 @@ failureExplanations:
   parse_bulk_string: 'For `$5\r\nhello\r\n` the function must return `Ok(Some(b"hello"))`: exactly the number of bytes the length announces.'
   parse_bulk_string_with_crlf_inside: 'The data `he\r\nllo!` holds a `\r\n`. Take as many bytes as the length says and do not stop at the first `\r\n` in the data.'
   parse_bulk_string_null: 'The null bulk string `$-1\r\n` means there is no value. Return `Ok(None)` before you try to parse `-1` as a `usize`, which fails.'
+  parse_bulk_string_invalid_length: 'The length `abc` is not a number. Return `Err(ParseError::InvalidLength)`.'
+  parse_bulk_string_length_longer_than_data: 'The length says 50 bytes but only a few follow. Use `get(..length)` and return `Err(ParseError::Incomplete)`. Slicing directly would panic.'
+  parse_bulk_string_missing_terminator: 'The data is not followed by `\r\n`. Return `Err(ParseError::MissingTerminator)`.'
   parse_bulk_string_short_data: 'The length says 5 bytes but fewer arrived. Return `Err(ParseError::Incomplete)` and do not slice past the end of the input, which would panic.'
 ---
 
