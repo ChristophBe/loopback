@@ -3,16 +3,16 @@ id: go-redis-10-sweep-expired-keys
 type: lesson
 language: go
 project: redis-server
-order: 10
+order: 11
 title: Sweep expired keys and stop cleanly
 minutes: 5
 xp: 110
 ownedFiles:
   - store/sweeper.go
   - store/sweeper_test.go
-referenceSolution: solutions/10-sweep-expired-keys
-starterFiles: starter/10-sweep-expired-keys
-testFiles: tests/10-sweep-expired-keys
+referenceSolution: solutions/11-sweep-expired-keys
+starterFiles: starter/11-sweep-expired-keys
+testFiles: tests/11-sweep-expired-keys
 hints:
   - '`Sweep` takes the write lock and loops over `s.deadlines`. Deleting from a map while you range over it is allowed in Go. Remove the key from both maps and count it.'
   - 'Reuse `s.expired(key)` for the check. `Sweep` already holds the lock, so it must not call `Get`.'

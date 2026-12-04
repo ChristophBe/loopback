@@ -138,6 +138,10 @@
       "back": "It clears the deadline, so the key no longer expires."
     },
     {
+      "front": "Why does the SET parser check the range of seconds before it multiplies by time.Second?",
+      "back": "A huge number overflows time.Duration and the deadline would land in the past. Reject values below 1 or above maxExpirySeconds first, with a short fixed error."
+    },
+    {
       "front": "What does sync.RWMutex allow?",
       "back": "Many readers at once with RLock, or one writer with Lock."
     },

@@ -3,7 +3,7 @@ id: go-redis-09-make-the-store-concurrent
 type: lesson
 language: go
 project: redis-server
-order: 9
+order: 10
 title: Make the store safe for concurrent use
 minutes: 5
 xp: 100
@@ -11,9 +11,9 @@ ownedFiles:
   - store/store.go
   - store/expiry.go
   - store/race_test.go
-referenceSolution: solutions/09-make-the-store-concurrent
-starterFiles: starter/09-make-the-store-concurrent
-testFiles: tests/09-make-the-store-concurrent
+referenceSolution: solutions/10-make-the-store-concurrent
+starterFiles: starter/10-make-the-store-concurrent
+testFiles: tests/10-make-the-store-concurrent
 hints:
   - 'Add a `mu sync.RWMutex` field to `Store`. Writers call `s.mu.Lock()` and readers `s.mu.RLock()`. Write `defer s.mu.Unlock()` on the next line, so no return path forgets it.'
   - '`Set` and `SetEx` write, so they take the write lock. `Get` and `Len` only read, so they take the read lock and can run in parallel.'
