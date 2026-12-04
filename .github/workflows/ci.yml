@@ -125,6 +125,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: make up
       - run: make check-up
+      - name: Run the reports
+        run: |
+          make report > report.out
+          cat report.out
+          test "$(grep -c '^== ' report.out)" = "$(ls backend/reports/*.sql | wc -l)"
+          ! grep -q '@' report.out
       - run: make reset
       - run: make check-up
       - if: failure()
