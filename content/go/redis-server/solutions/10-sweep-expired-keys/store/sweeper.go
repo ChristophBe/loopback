@@ -6,7 +6,8 @@ import (
 )
 
 // Sweep removes every key whose deadline has passed and returns how many it removed.
-// It holds the write lock for the whole scan, so every other command waits for it.
+// It holds the write lock for the whole scan, so every other command waits for it,
+// and the clock function runs under that lock.
 func (s *Store) Sweep() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
