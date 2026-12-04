@@ -1,6 +1,7 @@
 package dev.loopback
 
 import dev.loopback.api.model.CheckResult
+import java.time.ZoneId
 import java.util.UUID
 
 /** A queued report the server answered for good, so it left the queue. */
@@ -26,6 +27,7 @@ class QueuedCompletionReporter(
     private val reporter: CompletionReporter,
     private val queue: ReportQueue,
     private val newKey: () -> String = { UUID.randomUUID().toString() },
+    private val timeZone: () -> String = { ZoneId.systemDefault().id },
     private val onEvent: (FlushEvent) -> Unit = {},
 ) {
     /**
@@ -58,11 +60,11 @@ class QueuedCompletionReporter(
         lessonId: Int,
         result: CheckResult,
     ): ReportOutcome {
-        val pending = PendingReport(lessonId, newKey(), result)
+        val pending = PendingReport(lessonId, newKey(), result, timeZone())
         flushLocked()
         val outcome =
             if (queue.isEmpty()) {
-                reporter.report(lessonId, result, pending.idempotencyKey) ?: ReportOutcome.Failed("not passed")
+                send(pending) ?: ReportOutcome.Failed("not passed")
             } else {
                 ReportOutcome.Offline("queued behind earlier reports")
             }
@@ -70,9 +72,11 @@ class QueuedCompletionReporter(
         return outcome
     }
 
+    private fun send(p: PendingReport) = reporter.report(p.lessonId, p.result, p.idempotencyKey, p.timeZone)
+
     /** Null while the report has to stay queued: offline, signed out or a server error. */
     private fun settle(pending: PendingReport): FlushEvent? =
-        when (val outcome = reporter.report(pending.lessonId, pending.result, pending.idempotencyKey)) {
+        when (val outcome = send(pending)) {
             is ReportOutcome.Reported -> FlushEvent.Sent(pending)
             is ReportOutcome.EarlierLessonUnfinished -> FlushEvent.Dropped(pending, outcome.message)
             is ReportOutcome.LessonNotFound -> FlushEvent.Dropped(pending, outcome.message)

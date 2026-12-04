@@ -44,18 +44,19 @@ class CompletionReporter(
 ) {
     /**
      * Null when [result] did not pass: a failed run is not a completion.
-     * A retry of a stored report passes its original [key].
+     * A retry of a stored report passes its original [key] and [zone].
      */
     fun report(
         lessonId: Int,
         result: CheckResult,
         key: String = newKey(),
+        zone: String? = null,
     ): ReportOutcome? {
         if (!result.passed) return null
-        var response = client.report(lessonId, result, key)
+        var response = client.report(lessonId, result, key, zone)
         var attempt = 1
         while (attempt < maxAttempts && retryable(response)) {
-            response = client.report(lessonId, result, key)
+            response = client.report(lessonId, result, key, zone)
             attempt++
         }
         return when (response) {

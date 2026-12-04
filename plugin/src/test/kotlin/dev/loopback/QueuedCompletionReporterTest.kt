@@ -21,6 +21,9 @@ class QueuedCompletionReporterTest {
     private val seen = mutableListOf<Pair<String, String?>>()
     private val answers = ArrayDeque<Int>()
     private val events = mutableListOf<FlushEvent>()
+    private val zones = mutableListOf<String?>()
+    private var clientZone = "Europe/Berlin"
+    private var captureZone = "Europe/Berlin"
 
     private val passed = CheckResult(true, listOf(CheckResultTestsInner("t", Status.pass)))
     private val completion = """{"lessonId":7,"completedAt":"2026-12-02T10:00:00Z"}"""
@@ -31,6 +34,7 @@ class QueuedCompletionReporterTest {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { ex ->
             seen += ex.requestURI.path to ex.requestHeaders.getFirst("Idempotency-Key")
+            zones += ex.requestHeaders.getFirst("X-Time-Zone")
             ex.requestBody.readBytes()
             val status = answers.removeFirstOrNull() ?: 201
             val bytes = (if (status < 300) completion else """{"error":"x","errorDescription":"nope"}""").toByteArray()
@@ -52,12 +56,13 @@ class QueuedCompletionReporterTest {
         keys: List<String> = listOf("k1", "k2", "k3"),
     ): QueuedCompletionReporter {
         val port = if (reachable) server.address.port else 1
-        val client = CompletionClient({ "http://127.0.0.1:$port/api/v1" }, { "tok" }, { "Europe/Berlin" })
+        val client = CompletionClient({ "http://127.0.0.1:$port/api/v1" }, { "tok" }, { clientZone })
         val next = ArrayDeque(keys)
         return QueuedCompletionReporter(
             CompletionReporter(client, maxAttempts = 1),
             ReportQueue(dir.resolve("queue.json")),
             { next.removeFirst() },
+            { captureZone },
             { events += it },
         )
     }
@@ -152,6 +157,30 @@ class QueuedCompletionReporterTest {
     fun `a failed run is neither sent nor queued`() {
         assertNull(reporter(false).report(7, CheckResult(false, emptyList())))
         assertTrue(queue().isEmpty())
+    }
+
+    @Test
+    fun `a queued report is replayed with the time zone of its completion`() {
+        captureZone = "Pacific/Auckland"
+        reporter(false).report(7, passed)
+        assertEquals("Pacific/Auckland", queue().all().single().timeZone)
+        clientZone = "America/New_York"
+        captureZone = "America/New_York"
+        reporter(true).flush()
+        assertEquals(listOf<String?>("Pacific/Auckland"), zones)
+    }
+
+    @Test
+    fun `a queue file without a time zone is still read and sent with the current zone`() {
+        Files.writeString(
+            dir.resolve("queue.json"),
+            """[{"lessonId":7,"idempotencyKey":"old","result":{"passed":true,"tests":[]}}]""",
+        )
+        val restored = queue().all().single()
+        assertNull(restored.timeZone)
+        clientZone = "Asia/Tokyo"
+        assertEquals(1, reporter(true).flush().count { it is FlushEvent.Sent })
+        assertEquals(listOf<String?>("Asia/Tokyo"), zones)
     }
 
     @Test
