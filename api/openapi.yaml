@@ -140,6 +140,25 @@ paths:
           $ref: "#/components/responses/Error"
         "401":
           $ref: "#/components/responses/Error"
+  /exercises/{id}:
+    get:
+      operationId: getExercise
+      summary: Return one exercise.
+      description: Returns the quiz, flashcard deck or review with its payload.
+      tags: [content]
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: The exercise.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exercise"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
   /lessons/{id}/completions:
     post:
       operationId: completeLesson
