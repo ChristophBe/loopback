@@ -59,7 +59,7 @@ services:
       db: {condition: service_healthy}
       migrate: {condition: service_completed_successfully}
       import: {condition: service_completed_successfully}
-      mailpit: {condition: service_started}
+      mailpit: {condition: service_healthy}
       dex: {condition: service_healthy}
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/api/v1/healthz"]
@@ -120,6 +120,11 @@ services:
     profiles: [dev]
     image: axllent/mailpit
     ports: ["${MAILPIT_UI_PORT:-8025}:8025", "${MAILPIT_SMTP_PORT:-1025}:1025"]
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8025/readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
 
   dex:
     profiles: [dev]

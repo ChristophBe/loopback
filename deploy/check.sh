@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Checks a running local stack: health, the Dex sign-in, the imported lessons, a lesson completion
+# Checks a running local stack: health, the Dex sign-in, the magic-link email, the imported lessons, a lesson completion
 # with its progress and stats, and the web app.
-# Reads the host ports from .env (API_PORT, WEB_PORT), like deploy/compose.yaml.
+# Reads the host ports from .env (API_PORT, WEB_PORT, MAILPIT_UI_PORT), like deploy/compose.yaml.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -10,6 +10,7 @@ set -a
 set +a
 api="http://localhost:${API_PORT:-8080}/api/v1"
 web="http://localhost:${WEB_PORT:-5173}"
+mailpit="http://localhost:${MAILPIT_UI_PORT:-8025}/api/v1"
 curl_retry=(--fail --silent --show-error --retry 10 --retry-delay 2 --retry-connrefused)
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -51,6 +52,33 @@ done
 tokens="$(curl "${curl_retry[@]}" --cookie "$jar" -X POST -H 'Content-Type: application/json' -d "{\"code\":\"$code\"}" "$api/auth/oauth/exchange")" || fail "oauth exchange"
 access="$(json 'print(d["accessToken"])' <<<"$tokens")"
 echo "ok dex sign-in"
+
+# Magic link: request a link for a fresh address, read the mail from Mailpit and verify its token.
+# The address is new on every run, so the check does not depend on the mails of earlier runs.
+magic_email="check-$(python3 -c 'import uuid; print(uuid.uuid4().hex[:12])')@loopback.localhost"
+curl "${curl_retry[@]}" -X POST -H 'Content-Type: application/json' -d "{\"email\":\"$magic_email\"}" \
+	"$api/auth/magic-link" >/dev/null || fail "POST /auth/magic-link"
+magic_token=""
+for _ in $(seq 1 10); do
+	msg="$(curl --silent --fail "$mailpit/message/latest?query=to:$magic_email" || true)"
+	if [ -n "$msg" ]; then
+		magic_token="$(json 'import re, urllib.parse
+m = re.search(r"/auth/verify\?token=([^\s&\"]+)", d["Text"])
+print(urllib.parse.unquote(m.group(1)) if m else "")' <<<"$msg")"
+		[ -z "$magic_token" ] || break
+	fi
+	sleep 1
+done
+[ -n "$magic_token" ] || fail "no magic-link mail for $magic_email in Mailpit ($mailpit)"
+verify() {
+	curl --silent --show-error --output /dev/null --write-out '%{http_code}' -X POST -H 'Content-Type: application/json' \
+		-d "{\"token\":\"$magic_token\"}" "$api/auth/magic-link/verify"
+}
+status="$(verify)" || fail "POST /auth/magic-link/verify"
+[ "$status" = 200 ] || fail "magic-link verify answered $status, want 200"
+status="$(verify)" || fail "POST /auth/magic-link/verify again"
+[ "$status" = 401 ] || fail "magic-link reuse answered $status, want 401 (the link works once)"
+echo "ok magic link"
 
 courses="$(curl "${curl_retry[@]}" -H "Authorization: Bearer $access" "$api/courses")" || fail "GET /courses"
 course="$(json 'print(d[0]["id"]) if d else sys.exit(1)' <<<"$courses")" || fail "GET /courses returned no course"
