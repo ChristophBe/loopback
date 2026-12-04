@@ -20,13 +20,13 @@ The loopback-specific words (loop, run, checks, trace, the path, build) and the 
 - **Color.** Put text in `ink` on `surface-0`, `surface-1` and `surface-2`; secondary text in `ink-muted`. The neutrals are IDE grey with no tint, so the interface sits next to an editor without competing with it. `accent` is the only brand color, a muted steel blue, and appears once or twice per screen: prompt glyphs, links, focus rings, the primary button, progress. Use `on-accent` for text on an accent fill.
 - **Status.** `pass` shares the accent hue, `fail` is orange and `warn` is yellow. Always add the glyph and the word; never rely on color alone. Put status text on its `-subtle` background only for the check result and review lines.
 - **Themes.** Follow the IDE: `dark` is the primary theme and `light` is its counterpart. The plugin sets `data-theme` from the IDE theme; the web app follows the system setting.
-- **Surfaces.** Separate regions with `line` hairlines and the step from `surface-0` to `surface-1` to `surface-2`. Draw control borders in `line-strong`. Use no shadows and no gradients.
+- **Surfaces.** Separate regions with `line` hairlines and the step from `surface-0` to `surface-1` to `surface-2`. Draw control borders in `line-strong`. Use no shadows. Gradients appear only in the dot grid, the glows and the fades of the [marketing surfaces](#marketing-surfaces); never on a control or a card.
 - **Shape.** Use `radius-none` for cards and code blocks, `radius-sm` for buttons, inputs and chips, `radius-md` only for popovers and dialogs.
 - **Spacing.** Use the `space-1` to `space-12` steps on a 4px grid. Cards pad with `space-4`; groups are `space-6` apart; the page gutter is `space-4`.
 - **Layout.** Left-align everything. Content columns stay under 72 characters wide. Put meta information in a `label` line above the title.
 - **Code.** Show code in the `code` style on `surface-1` with a `gutter` of line numbers in `ink-muted`. Color syntax with the `syn-*` tokens. Mark a flagged line in a review with `fail-subtle` and a `✗` in the gutter.
 - **Focus.** Draw a solid 2px `accent` outline with a 2px offset on every focusable element.
-- **Motion.** The only animation is a block cursor blinking in two steps per second. Stop it when `prefers-reduced-motion` is set. Nothing else moves.
+- **Motion.** The only animation is a block cursor blinking in two steps per second. Stop it when `prefers-reduced-motion` is set. Nothing else moves, except the [marketing surfaces](#marketing-surfaces) where they are allowed.
 
 ## Iconography
 
@@ -78,14 +78,17 @@ For a bad-code review, add `lb-code__line--flag` to the flagged line (the gutter
 
 ## Marketing surfaces
 
-The public site in [`pages/`](../pages/README.md) sells the project, so it may go further than the product. These rules apply to the site only. The plugin and the web app never use them.
+The public site in [`pages/`](../pages/README.md) sells the project, so it may go further than the product. The web app may use the surfaces below to look as designed as the site, on its own pages (a landing or overview view, the components page). The plugin never uses them.
+
+**Quiet screens.** The lesson, quiz and review screens never use a marketing surface: no dot grid, glow, hue accent, band, display size, reveal or typing animation there. The learner reads and types code on them, so they stay `surface-0` with the components above.
 
 - **Allowed:** a faint dot grid drawn with the `line` token, one soft `accent-subtle` radial glow behind the hero, a typing animation in the hero terminal, content that fades in and out with the scroll position (CSS scroll-driven animations: opacity and a small shift only, no JavaScript), a larger `display` size (up to twice the token, set with `clamp`), numbered step cards and a sticky header.
 - **Structure:** section titles may use up to the `display` size (via `clamp`) in weight 700. Bands are separated by `2 x space-12` of padding (`space-12` on a phone). The page has one seamless `surface-0` background with no borders between bands: each band paints the dot grid plus a glow in the band's hue (alternating sides). Each layer fades out at the top and bottom, so bands blend into each other. The dot grid is the only pattern: no rules, hatching or stripes. On wide screens a band is two columns: a sticky head (accent rule, label, title) and the content. Text stays in a 60ch measure; cards use the whole content column.
+- **In the web app:** the app may use the dot grid (`lb-dotgrid`), glows (`lb-glow`, `lb-glow--right`), hue accents (`lb-hue--accent`, `lb-hue--keyword`, `lb-hue--string`, `lb-hue--number`), section bands (`lb-band` with `lb-band__head`, `lb-band__rule` and `lb-band__body`), the sticky header (`lb-sticky`, `lb-sticky--scrolled`), display sizes (`lb-display`), numbered step cards (`lb-steps`, `lb-steps__item`, `lb-steps__no`), the typing animation (`lb-typing`) and the one-time reveal (`lb-reveal`). They are defined in `web/src/components.css`, ported from the site's `marketing.css`, and shown on the components page. The rules below (tokens only, no shadows, no emoji, no icon sets, reduced motion) hold in the app as well. The reveal fades in once and does not fade out.
 - **Illustrations:** the site may use custom line art, drawn for loopback in the logo's geometry (chevrons, blocks, cursors, brackets). 2px stroke, square caps, mitered joins, `currentColor` in the band's or card's hue, no fills except cursor blocks, no gradients and no faces or mascots. They are decorative and hidden from readers, so the meaning is always in the text next to them. They do not move. This is a small custom set (`ui/src/illustrations/`), not a generic icon set, and it is never used in the plugin or the web app.
 - **Hues:** besides the accent, the site may use the keyword, string and number colors from the code tokens as quiet decoration: section rules, glows, card edges and numerals, one hue per band or card. The accent stays the action color (buttons, links, focus, prompt glyphs). `pass`, `fail` and `warn` keep their meaning and are never decorative. Text on a hue is always `ink`.
 - **Spacing:** bands, cards and groups use the spacing variables at the top of `ui/src/styles/marketing.css` (band, stack, card padding and card gap). A test rejects raw lengths for padding, margin and gap there.
 - **Still forbidden:** shadows, emoji, mascots, icon sets, other fonts, colors that are not tokens, and any motion when `prefers-reduced-motion` is set. The text of an animation is always readable without it.
-- **Source:** every effect lives in `ui/src/styles/marketing.css` and uses tokens. Pages contain no hex colors and no font sizes.
+- **Source:** every effect lives in `ui/src/styles/marketing.css` (site) or `web/src/components.css` (app) and uses tokens. Pages contain no hex colors and no font sizes.
 - **Honesty:** show only what exists. Planned work is marked `later`. Numbers come from the content data or the live GitHub API, never from the copy.
 - **Every page ends in an action:** star the repository, pick an issue or write a lesson.
