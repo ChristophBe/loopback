@@ -119,6 +119,32 @@ The ten MVP lessons of the Redis-style server for Go (see [mvp.md](../mvp.md), I
 - **Trade-off:** a periodic sweep bounds memory held by dead keys, but it holds the lock while it scans and adds latency for commands. Scanning in small batches trades sweep speed for shorter pauses.
 - **Builds on:** 9 (the locked store) and 8 (the clock and deadlines). Closes the course: a server that parses, serves, stores and expires.
 
+## Difficulty review
+
+Review of the ten merged lessons against this plan and [goal.md](../goal.md) (issue #177). Method: front matter, reference solutions (non-test Go lines), tests, `hints` and `failureExplanations` of each lesson, and the output of `make lint-content` and `make replay`. "Concept" is the one new idea the learner has to hold, besides code they already know.
+
+| # | New concept | Solution lines | Tests | Hints | Explanations | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | RESP simple string, error return | 18 | 2 | 2 | 2 | Fine. The smallest lesson on purpose, it is the warm-up. |
+| 2 | Length-prefixed bulk string, `strconv.Atoi` | 36 | 5 | 3 | 5 | Fine. Builds on the CRLF split of lesson 1. |
+| 3 | Reading a stream: `bufio.Reader`, `io.ReadFull`, `io.EOF` | 77 | 5 | 3 | 5 | Largest jump in the protocol part, but the pieces (header line, then bulk strings) are lesson 2 repeated. Kept as one lesson. |
+| 4 | Writing to an `io.Writer` | 56 | 7 | 4 | 7 | Fine. Mirrors the read side. |
+| 5 | `net.Listener` and one goroutine per connection | 60 | 5 | 4 | 5 | Fine. Concurrency appears as `go f()` only, locks wait for lesson 9. |
+| 6 | Command table (`map` of functions) | 58 | 5 | 4 | 5 | Fine. Plain Go on top of lesson 5's `Handler`. |
+| 7 | In-memory store, `GET` and `SET` | 92 | 6 | 4 | 6 | Fine. Two small packages, but one idea: state. |
+| 8 | Deadlines with an injected clock, `SET EX` | 142 | 9 | 4 | 6 | Heaviest lesson: store and command change, five owned files. Both halves are one idea (a key with a time to live) and the starter holds lesson 7, so it stays one lesson. A split needs a new lesson, which is out of scope here. |
+| 9 | `sync.RWMutex` and `-race` | 77 | 2 | 4 | 2 | Fine. Small edit of existing code, so it recovers time after lesson 8. |
+| 10 | Background goroutine with `context.Context` | 48 | 4 | 4 | 4 | Fine. One new type of goroutine lifecycle on top of the locked store. |
+
+Findings and changes:
+
+- Every step adds one new concept. The order of the plan holds: strings and bytes (1 to 4), network (5, 6), state and time (7, 8), concurrency (9, 10).
+- All lessons declare 5 minutes. No lesson is far below that: lesson 1 is the shortest and lesson 8 the longest, and the spread is the reason to keep 8 under watch once learner timings exist ([metrics.md](metrics.md)).
+- Every lesson has four to five hints (two or three in lessons 1 to 3) that go from a nudge to the near-solution.
+- Four tests had no `failureExplanations` entry, so a failing learner saw no help: `TestParseSimpleString` (lesson 1), `TestParseBulkStringHugeLength` (2), `TestReadCommandHugeLengths` (3) and `TestKVDelegatesToDispatch` (8). All four have one now.
+- Lesson 1 was the only lesson without the trade-off section this plan requires. It has one now.
+- Not changed: no lesson is split or merged, because no jump was found that needs it.
+
 ## Checks before the lessons are written
 
 - `make lint-docs` passes for this page.

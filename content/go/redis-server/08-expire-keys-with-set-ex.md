@@ -28,6 +28,7 @@ failureExplanations:
   TestSetExInvalidSeconds: 'Zero, negative, non-numeric, empty, fractional and huge seconds must get a short one-line `-ERR` reply, and the old value must stay. Check the range before you multiply by `time.Second`, because a huge number overflows `time.Duration`. Any other shape, such as `PX` or a missing number, is `ERR syntax error`. Do not copy the argument into the error.'
   TestGetCommand: 'The `GET` tests of lesson 7 still run. Keep `GET` and `SET` working.'
   TestSetCommand: 'The `SET` tests of lesson 7 still run. A plain `SET key value` must keep replying `+OK`, and `SET key` must be an error about the number of arguments.'
+  TestKVDelegatesToDispatch: 'Commands other than `GET` and `SET`, an empty command and a huge name still go to `Dispatch`, so `PING` and `ECHO` keep working. Check the name length before `strings.ToUpper`, as `Dispatch` does.'
 ---
 
 ## Objective
