@@ -6,28 +6,28 @@
   "title": "Review a store with expiry",
   "code": {
     "language": "go",
-    "source": "package store\n\nimport (\n\t\"sync\"\n\t\"time\"\n)\n\n// Store is a key-value map with optional expiry.\ntype Store struct {\n\tmu        sync.RWMutex\n\tvalues    map[string]string\n\tdeadlines map[string]time.Time\n}\n\n// New returns an empty Store.\nfunc New() *Store {\n\treturn &Store{values: map[string]string{}, deadlines: map[string]time.Time{}}\n}\n\n// Set stores value under key.\nfunc (s *Store) Set(key, value string) {\n\ts.mu.Lock()\n\tdefer s.mu.Unlock()\n\ts.values[key] = value\n}\n\n// SetEx stores value under key and expires it after ttl.\nfunc (s *Store) SetEx(key, value string, ttl time.Duration) {\n\ts.mu.Lock()\n\tdefer s.mu.Unlock()\n\ts.Set(key, value)\n\ts.deadlines[key] = time.Now().Add(ttl)\n}\n\n// Get returns the value of key unless it has expired.\nfunc (s *Store) Get(key string) (string, bool) {\n\ts.mu.RLock()\n\tdefer s.mu.RUnlock()\n\tif d, ok := s.deadlines[key]; ok && time.Now().After(d) {\n\t\tdelete(s.values, key)\n\t\tdelete(s.deadlines, key)\n\t\treturn \"\", false\n\t}\n\tv, ok := s.values[key]\n\treturn v, ok\n}\n\n// Len returns the number of keys.\nfunc (s *Store) Len() int {\n\treturn len(s.values)\n}\n\n// StartSweeper removes expired keys every interval.\nfunc (s *Store) StartSweeper(interval time.Duration) {\n\tgo func() {\n\t\tfor range time.Tick(interval) {\n\t\t\ts.mu.Lock()\n\t\t\tfor k, d := range s.deadlines {\n\t\t\t\tif time.Now().After(d) {\n\t\t\t\t\tdelete(s.values, k)\n\t\t\t\t\tdelete(s.deadlines, k)\n\t\t\t\t}\n\t\t\t}\n\t\t\ts.mu.Unlock()\n\t\t}\n\t}()\n}\n"
+    "source": "package store\n\nimport (\n\t\"sync\"\n\t\"time\"\n)\n\n// Store is a key-value map with optional expiry.\ntype Store struct {\n\tmu        sync.RWMutex\n\tvalues    map[string]string\n\tdeadlines map[string]time.Time\n}\n\n// New returns an empty Store.\nfunc New() *Store {\n\treturn &Store{values: map[string]string{}, deadlines: map[string]time.Time{}}\n}\n\n// Set stores value under key.\nfunc (s *Store) Set(key, value string) {\n\ts.mu.Lock()\n\tdefer s.mu.Unlock()\n\ts.values[key] = value\n\tdelete(s.deadlines, key)\n}\n\n// SetEx stores value under key and expires it after ttl.\nfunc (s *Store) SetEx(key, value string, ttl time.Duration) {\n\ts.mu.Lock()\n\tdefer s.mu.Unlock()\n\ts.Set(key, value)\n\ts.deadlines[key] = time.Now().Add(ttl)\n}\n\n// Get returns the value of key unless it has expired.\nfunc (s *Store) Get(key string) (string, bool) {\n\ts.mu.RLock()\n\tdefer s.mu.RUnlock()\n\tif d, ok := s.deadlines[key]; ok && time.Now().After(d) {\n\t\tdelete(s.values, key)\n\t\tdelete(s.deadlines, key)\n\t\treturn \"\", false\n\t}\n\tv, ok := s.values[key]\n\treturn v, ok\n}\n\n// Len returns the number of keys.\nfunc (s *Store) Len() int {\n\treturn len(s.values)\n}\n\n// StartSweeper removes expired keys every interval.\nfunc (s *Store) StartSweeper(interval time.Duration) {\n\tgo func() {\n\t\tfor range time.Tick(interval) {\n\t\t\ts.mu.Lock()\n\t\t\tfor k, d := range s.deadlines {\n\t\t\t\tif time.Now().After(d) {\n\t\t\t\t\tdelete(s.values, k)\n\t\t\t\t\tdelete(s.deadlines, k)\n\t\t\t\t}\n\t\t\t}\n\t\t\ts.mu.Unlock()\n\t\t}\n\t}()\n}\n"
   },
   "flaggedLines": [
     {
-      "line": 31,
+      "line": 32,
       "note": "Set locks s.mu, and SetEx already holds it. A sync.RWMutex is not reentrant, so SetEx deadlocks on its first call. Write the map directly under the one lock, or call an unlocked helper."
     },
     {
-      "line": 40,
+      "line": 41,
       "note": "Get holds only the read lock but deletes from the maps. Concurrent readers then write at the same time, which is a data race and can crash with a concurrent map write. Take the write lock for this path, or leave the delete to the sweeper."
     },
     {
-      "line": 50,
+      "line": 51,
       "note": "Len reads the map without taking the lock, so it races with every Set and SetEx. Take s.mu.RLock and defer the unlock."
     },
     {
-      "line": 54,
+      "line": 55,
       "note": "The goroutine has no way to stop: StartSweeper takes no context and returns nothing to wait on, so it leaks and keeps the store alive after the server shuts down. Accept a context.Context and return a done channel."
     },
     {
-      "line": 56,
-      "note": "time.Tick creates a ticker that is never stopped, and the loop cannot see a cancelled context. Use time.NewTicker with defer ticker.Stop() and select on ctx.Done() and ticker.C."
+      "line": 57,
+      "note": "The loop cannot see a cancelled context, and time.Tick gives no ticker to stop, so the goroutine runs until the process ends. Use time.NewTicker with defer ticker.Stop() and select on ctx.Done() and ticker.C."
     }
   ]
 }
