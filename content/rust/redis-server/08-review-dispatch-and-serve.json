@@ -6,40 +6,40 @@
   "title": "Dispatch and serve a connection",
   "code": {
     "language": "rust",
-    "source": "use std::io::{self, BufReader, Write};\nuse std::net::TcpStream;\n\ntype Next = fn(&mut BufReader<TcpStream>) -> io::Result<Option<Vec<Vec<u8>>>>;\n\nfn dispatch(args: &[Vec<u8>]) -> Vec<u8> {\n    let name = String::from_utf8(args[0].clone()).unwrap().to_uppercase();\n    match name.as_str() {\n        \"PING\" => b\"+PONG\\r\\n\".to_vec(),\n        \"ECHO\" => {\n            let mut reply = format!(\"${}\\r\\n\", args[1].len()).into_bytes();\n            reply.extend(args[1].clone());\n            reply.extend(b\"\\r\\n\");\n            reply\n        }\n        _ => format!(\"-ERR unknown command '{}'\\r\\n\", name).into_bytes(),\n    }\n}\n\nfn handle(stream: TcpStream, next: Next) {\n    let mut reader = BufReader::new(stream.try_clone().unwrap());\n    let mut writer = stream;\n    loop {\n        match next(&mut reader) {\n            Ok(Some(args)) => {\n                let reply = dispatch(&args.clone());\n                writer.write_all(&reply).unwrap();\n            }\n            Ok(None) => return,\n            Err(_) => continue,\n        }\n    }\n}\n"
+    "source": "use std::io::{self, BufReader, Write};\nuse std::net::TcpStream;\n\n#[derive(Debug)]\npub enum ParseError {\n    Io(io::Error),\n    Incomplete,\n    InvalidLength,\n    MissingPrefix,\n}\n\nimpl From<io::Error> for ParseError {\n    fn from(e: io::Error) -> Self {\n        ParseError::Io(e)\n    }\n}\n\ntype Next = fn(&mut BufReader<TcpStream>) -> Result<Option<Vec<Vec<u8>>>, ParseError>;\n\nfn dispatch(args: &[Vec<u8>]) -> Vec<u8> {\n    let name = String::from_utf8(args[0].clone()).unwrap().to_uppercase();\n    match name.as_str() {\n        \"PING\" => b\"+PONG\\r\\n\".to_vec(),\n        \"ECHO\" => {\n            let mut reply = format!(\"${}\\r\\n\", args[1].len()).into_bytes();\n            reply.extend(args[1].clone());\n            reply.extend(b\"\\r\\n\");\n            reply\n        }\n        _ => format!(\"-ERR unknown command '{}'\\r\\n\", name).into_bytes(),\n    }\n}\n\nfn handle(stream: TcpStream, next: Next) {\n    let mut reader = BufReader::new(stream.try_clone().unwrap());\n    let mut writer = stream;\n    loop {\n        match next(&mut reader) {\n            Ok(Some(args)) => {\n                let reply = dispatch(&args.clone());\n                writer.write_all(&reply).unwrap();\n            }\n            Ok(None) => return,\n            Err(_) => continue,\n        }\n    }\n}\n"
   },
   "flaggedLines": [
     {
-      "line": 7,
-      "note": "`args[0]` panics on an empty command, and `unwrap` panics on a name that is not UTF-8. Look at `args.first()` and return an error reply for both, because a panic kills the connection thread. Also, `args[0].clone()` and `to_uppercase` copy the name twice: borrow it with `std::str::from_utf8(&args[0])` and compare with `eq_ignore_ascii_case`."
+      "line": 21,
+      "note": "`args[0]` panics on an empty command, and `unwrap` panics on a name that is not UTF-8. Look at `args.first()` and return an error reply for both, because a panic kills the connection thread. The clone and `to_uppercase` also copy the name twice: borrow it with `std::str::from_utf8(&args[0])` and compare with `eq_ignore_ascii_case`."
     },
     {
-      "line": 11,
+      "line": 25,
       "note": "`args[1]` panics when `ECHO` has no argument, and `PING` or `ECHO` with extra arguments is accepted silently. Match on the slice, for example `[_, message]`, and answer any other count with a `wrong number of arguments` error."
     },
     {
-      "line": 12,
+      "line": 26,
       "note": "`args[1].clone()` copies the whole payload, which can be megabytes, just to move it into the reply. Pass a borrowed slice: `reply.extend_from_slice(&args[1])`."
     },
     {
-      "line": 16,
+      "line": 30,
       "note": "The name the client sent goes into the error reply. A name with `\\r\\n` in it breaks the framing of the reply, and a huge name is copied back to the client. Use the fixed text `ERR unknown command`."
     },
     {
-      "line": 21,
-      "note": "`unwrap` on `try_clone` panics when the system runs out of file descriptors, which an attacker can cause by opening many connections. Return from the function and drop the connection instead."
+      "line": 35,
+      "note": "`unwrap` on `try_clone` panics when the process runs out of file descriptors, which a client can cause by opening many connections. Return from the function and drop the connection instead."
     },
     {
-      "line": 26,
-      "note": "`args.clone()` copies every argument of the command and `dispatch` only reads them. Pass `&args` directly."
+      "line": 40,
+      "note": "`args.clone()` copies every argument of the command, and `dispatch` only reads them. Pass `&args` directly."
     },
     {
-      "line": 27,
+      "line": 41,
       "note": "`unwrap` panics when the client has closed the connection, which is normal. Return when `write_all` fails: nobody is left to read a reply."
     },
     {
-      "line": 30,
-      "note": "A read error is ignored with `continue`. When the connection is broken, `next` fails again on every call and the thread spins at full speed forever. Return from the function on an error, and write `-ERR protocol error` first only when the input was invalid."
+      "line": 44,
+      "note": "Every error is ignored with `continue`. When the connection is broken, `next` fails again on every call and the thread spins at full speed forever. Match on the error: for `ParseError::Io` and `ParseError::Incomplete` return, because nobody is left to read a reply. For invalid input write `-ERR protocol error`, then return."
     }
   ]
 }
