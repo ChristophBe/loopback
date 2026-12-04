@@ -27,7 +27,6 @@ import com.google.gson.annotations.SerializedName
  * @param order 
  * @param title 
  * @param minutes 
- * @param xp 
  * @param body Markdown body of the lesson.
  * @param ownedFiles 
  * @param starterFiles Maps a path relative to the learner's project to the file content.
@@ -56,9 +55,6 @@ data class Lesson (
 
     @SerializedName("minutes")
     val minutes: kotlin.Int,
-
-    @SerializedName("xp")
-    val xp: kotlin.Int,
 
     /* Markdown body of the lesson. */
     @SerializedName("body")

@@ -117,7 +117,7 @@ func upsertLesson(ctx context.Context, tx *ent.Tx, c *ent.Course, cv *ent.Conten
 	cur, err := tx.Lesson.Query().Where(lesson.Slug(l.Slug), lesson.HasCourseWith(entcourse.ID(c.ID))).Only(ctx)
 	if ent.IsNotFound(err) {
 		_, err = tx.Lesson.Create().
-			SetSlug(l.Slug).SetOrder(l.Order).SetTitle(l.Title).SetMinutes(l.Minutes).SetXp(l.XP).SetBody(l.Body).
+			SetSlug(l.Slug).SetOrder(l.Order).SetTitle(l.Title).SetMinutes(l.Minutes).SetBody(l.Body).
 			SetOwnedFiles(l.OwnedFiles).SetStarterFiles(l.StarterFiles).SetTestFiles(l.TestFiles).SetHints(l.Hints).SetFailureExplanations(l.FailureExplanations).
 			SetCourse(c).SetContentVersion(cv).Save(ctx)
 		res.Created++
@@ -126,14 +126,14 @@ func upsertLesson(ctx context.Context, tx *ent.Tx, c *ent.Course, cv *ent.Conten
 	if err != nil {
 		return err
 	}
-	if cur.Order == l.Order && cur.Title == l.Title && cur.Minutes == l.Minutes && cur.Xp == l.XP && cur.Body == l.Body &&
+	if cur.Order == l.Order && cur.Title == l.Title && cur.Minutes == l.Minutes && cur.Body == l.Body &&
 		same(cur.OwnedFiles, l.OwnedFiles) && same(cur.StarterFiles, l.StarterFiles) && same(cur.TestFiles, l.TestFiles) && same(cur.Hints, l.Hints) && same(cur.FailureExplanations, l.FailureExplanations) {
 		res.Unchanged++
 		return nil
 	}
 	res.Updated++
 	return cur.Update().
-		SetOrder(l.Order).SetTitle(l.Title).SetMinutes(l.Minutes).SetXp(l.XP).SetBody(l.Body).
+		SetOrder(l.Order).SetTitle(l.Title).SetMinutes(l.Minutes).SetBody(l.Body).
 		SetOwnedFiles(l.OwnedFiles).SetStarterFiles(l.StarterFiles).SetTestFiles(l.TestFiles).SetHints(l.Hints).SetFailureExplanations(l.FailureExplanations).
 		SetContentVersion(cv).Exec(ctx)
 }

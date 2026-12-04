@@ -77,7 +77,7 @@ func seed(ctx context.Context, t *testing.T, c *ent.Client) {
 	course := c.Course.Create().SetLanguage("go").SetProject("kv-store").SetTitle("KV store").SaveX(ctx)
 	lesson := func(order int) *ent.Lesson {
 		return c.Lesson.Create().SetCourse(course).SetSlug(fmt.Sprintf("l%d", order)).SetOrder(order).
-			SetTitle("Lesson").SetMinutes(5).SetXp(10).SaveX(ctx)
+			SetTitle("Lesson").SetMinutes(5).SaveX(ctx)
 	}
 	l1, l2 := lesson(1), lesson(2)
 	user := func(name string) *ent.User { return c.User.Create().SetEmail(name + "@example.com").SaveX(ctx) }

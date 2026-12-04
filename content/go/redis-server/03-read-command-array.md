@@ -6,7 +6,6 @@ project: redis-server
 order: 3
 title: Read a command array
 minutes: 5
-xp: 60
 ownedFiles:
   - resp/command.go
   - resp/command_test.go

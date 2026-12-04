@@ -125,9 +125,6 @@ type LessonSchemaJson struct {
 
 	// Type corresponds to the JSON schema field "type".
 	Type LessonSchemaJsonType `json:"type" yaml:"type" mapstructure:"type"`
-
-	// Xp corresponds to the JSON schema field "xp".
-	Xp int `json:"xp" yaml:"xp" mapstructure:"xp"`
 }
 
 // Maps a test name to the explanation shown when that test fails.

@@ -24,7 +24,6 @@ const lesson = {
   order: 4,
   title: 'parse a simple string',
   minutes: 5,
-  xp: 50,
 }
 const progress = (nextLessonId: number | null, started = true) => ({
   courses: started ? [{ courseId: 2, nextLessonId, completedLessons: 3, totalLessons: 8 }] : [],
@@ -75,7 +74,7 @@ describe('dashboard', () => {
       await screen.findByRole('heading', { name: 'parse a simple string' }),
     ).toBeInTheDocument()
     expect(screen.getByText(/rust · redis-lite · lesson 04 · 5 min/)).toBeInTheDocument()
-    expect(screen.getByText('50 xp')).toBeInTheDocument()
+    expect(screen.queryByText('50 xp')).not.toBeInTheDocument()
     expect(screen.getByText(/open this lesson in the plugin/i)).toBeInTheDocument()
     expect(document.querySelector('.lb-lesson--current')).not.toBeNull()
   })

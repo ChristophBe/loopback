@@ -23,7 +23,7 @@ class ContentServiceTest {
     private var token: String? = "tok"
 
     private val lessonJson =
-        """{"id":7,"courseId":1,"slug":"s","order":1,"title":"T","minutes":5,"xp":10,"body":"b",
+        """{"id":7,"courseId":1,"slug":"s","order":1,"title":"T","minutes":5,"body":"b",
         |"ownedFiles":["a.go"],"starterFiles":{"a.go":"x"},"testFiles":{},"hints":[],"failureExplanations":{}}
         """.trimMargin()
 

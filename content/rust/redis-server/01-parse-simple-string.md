@@ -6,7 +6,6 @@ project: redis-server
 order: 1
 title: Parse a simple string
 minutes: 5
-xp: 50
 ownedFiles:
   - src/resp.rs
   - tests/resp_simple_string.rs

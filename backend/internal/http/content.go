@@ -108,7 +108,7 @@ func toExercise(e *ent.Exercise) gen.Exercise {
 func toLesson(l *ent.Lesson, courseID int) gen.Lesson {
 	out := gen.Lesson{
 		Id: l.ID, CourseId: courseID, Slug: l.Slug, Order: l.Order, Title: l.Title,
-		Minutes: l.Minutes, Xp: l.Xp, Body: l.Body,
+		Minutes: l.Minutes, Body: l.Body,
 		OwnedFiles: l.OwnedFiles, StarterFiles: l.StarterFiles, TestFiles: l.TestFiles,
 		Hints: l.Hints, FailureExplanations: l.FailureExplanations,
 	}

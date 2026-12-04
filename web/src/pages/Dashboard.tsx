@@ -111,7 +111,6 @@ function TodayCard({ today }: { today: Today }) {
       <h2 className="lb-lesson__title">{lesson.title}</h2>
       <p className="lb-lesson__body">Open this lesson in the plugin to start it.</p>
       <div className="lb-lesson__foot">
-        <span>{lesson.xp} xp</span>
         <span>$ open in the plugin</span>
       </div>
     </article>

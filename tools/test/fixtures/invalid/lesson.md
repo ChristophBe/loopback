@@ -6,6 +6,7 @@ project: redis-server
 order: 1
 title: Parse a simple string
 minutes: 50
+xp: 50
 ownedFiles:
   - resp/parse.go
   - resp/parse_test.go

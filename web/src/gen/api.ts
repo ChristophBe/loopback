@@ -536,7 +536,6 @@ export interface components {
             order: number;
             title: string;
             minutes: number;
-            xp: number;
             /** @description Markdown body of the lesson. */
             body: string;
             ownedFiles: string[];

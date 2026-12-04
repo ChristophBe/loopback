@@ -15,7 +15,6 @@ class LessonPathTest {
             order = order,
             title = "T$order",
             minutes = 5,
-            xp = 10,
             body = "",
             ownedFiles = emptyList(),
             starterFiles = emptyMap(),

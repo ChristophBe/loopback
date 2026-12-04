@@ -6,7 +6,6 @@ project: redis-server
 order: 5
 title: Accept TCP connections
 minutes: 5
-xp: 70
 ownedFiles:
   - src/lib.rs
   - src/server.rs

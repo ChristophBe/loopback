@@ -52,7 +52,7 @@ func newMeFixture(t *testing.T) *meFixture {
 	f.empty = db.Course.Create().SetLanguage("rust").SetProject(fmt.Sprintf("p%d", n)).SetTitle("Empty").SaveX(ctx)
 	for i := 1; i <= 3; i++ {
 		f.lessons = append(f.lessons, db.Lesson.Create().SetCourse(f.course).SetSlug(fmt.Sprintf("l%d", i)).
-			SetOrder(i).SetTitle("L").SetMinutes(5).SetXp(50).SaveX(ctx))
+			SetOrder(i).SetTitle("L").SetMinutes(5).SaveX(ctx))
 	}
 	return f
 }

@@ -120,8 +120,7 @@ function CourseLessons({ courseId }: { courseId: number }) {
                 <h2 className="lb-lesson__title">{lesson.title}</h2>
                 <div className="lb-lesson__foot">
                   <span className={finished ? 'lb-lesson__xp--done' : undefined}>
-                    {finished ? '✓ ' : ''}
-                    {lesson.xp} xp
+                    {finished ? '✓ done' : ''}
                     {current ? ' · current' : ''}
                   </span>
                   <button

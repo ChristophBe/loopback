@@ -6,7 +6,6 @@ project: redis-server
 order: 9
 title: Expire keys with SET EX
 minutes: 5
-xp: 90
 ownedFiles:
   - src/server/kv.rs
   - tests/server_kv_expiry.rs

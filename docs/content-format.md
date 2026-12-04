@@ -33,12 +33,13 @@ Front matter fields, besides the shared ones. All of them are required unless ma
 | --- | --- | --- |
 | `order` | integer, 1 or more | Position of the lesson within its project. |
 | `minutes` | integer, 1 to 15 | Estimated time. A lesson that takes longer must be split. |
-| `xp` | integer, 1 or more | XP awarded on completion. |
 | `ownedFiles` | list of strings | Paths in the learner's project that the lesson edits and the plugin may overwrite. No duplicates. |
 | `starterFiles` | string, optional | Directory with the starter files, relative to the lesson file, by convention `starter/<lesson file name without extension>`. See [Starter and test files](#starter-and-test-files). |
 | `testFiles` | string, optional | Directory with the test files, relative to the lesson file, by convention `tests/<lesson file name without extension>`. See [Starter and test files](#starter-and-test-files). |
 | `hints` | list of strings, optional | Revealed one at a time, from nudge to near-solution. |
 | `failureExplanations` | map, optional | Maps a test name to the explanation shown when that test fails. |
+
+A lesson has no XP field. The XP rules are in `api/gamification.yaml` and apply to every lesson.
 
 The body must contain the level-2 headings `## Objective` and `## Instructions`, in this order. Headings inside fenced code blocks do not count. Other sections may follow.
 
@@ -72,7 +73,6 @@ project: redis-server
 order: 1
 title: Parse a simple string
 minutes: 5
-xp: 50
 ownedFiles:
   - resp/parse.go
   - resp/parse_test.go

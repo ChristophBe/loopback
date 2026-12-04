@@ -6,7 +6,6 @@ project: redis-server
 order: 8
 title: Expire keys lazily with a clock
 minutes: 5
-xp: 90
 ownedFiles:
   - store/store.go
   - store/expiry.go

@@ -15,7 +15,6 @@ const lesson = (id: number, order: number, title: string) => ({
   order,
   title,
   minutes: 5,
-  xp: 50,
   body: '',
   ownedFiles: [],
   starterFiles: {},
@@ -80,8 +79,8 @@ describe('course page', () => {
       'second',
       'third',
     ])
-    expect(items[0]).toHaveTextContent('✓ 50 xp')
-    expect(items[1]).toHaveTextContent('✓ 50 xp')
+    expect(items[0]).toHaveTextContent('✓ done')
+    expect(items[1]).toHaveTextContent('✓ done')
     expect(items[2]).not.toHaveTextContent('✓')
     expect(items[2]).toHaveTextContent('current')
     expect(within(items[2]).getByRole('article')).toHaveAttribute('aria-current', 'step')

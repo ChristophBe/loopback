@@ -73,11 +73,6 @@ func Minutes(v int) predicate.Lesson {
 	return predicate.Lesson(sql.FieldEQ(FieldMinutes, v))
 }
 
-// Xp applies equality check predicate on the "xp" field. It's identical to XpEQ.
-func Xp(v int) predicate.Lesson {
-	return predicate.Lesson(sql.FieldEQ(FieldXp, v))
-}
-
 // Body applies equality check predicate on the "body" field. It's identical to BodyEQ.
 func Body(v string) predicate.Lesson {
 	return predicate.Lesson(sql.FieldEQ(FieldBody, v))
@@ -291,46 +286,6 @@ func MinutesLT(v int) predicate.Lesson {
 // MinutesLTE applies the LTE predicate on the "minutes" field.
 func MinutesLTE(v int) predicate.Lesson {
 	return predicate.Lesson(sql.FieldLTE(FieldMinutes, v))
-}
-
-// XpEQ applies the EQ predicate on the "xp" field.
-func XpEQ(v int) predicate.Lesson {
-	return predicate.Lesson(sql.FieldEQ(FieldXp, v))
-}
-
-// XpNEQ applies the NEQ predicate on the "xp" field.
-func XpNEQ(v int) predicate.Lesson {
-	return predicate.Lesson(sql.FieldNEQ(FieldXp, v))
-}
-
-// XpIn applies the In predicate on the "xp" field.
-func XpIn(vs ...int) predicate.Lesson {
-	return predicate.Lesson(sql.FieldIn(FieldXp, vs...))
-}
-
-// XpNotIn applies the NotIn predicate on the "xp" field.
-func XpNotIn(vs ...int) predicate.Lesson {
-	return predicate.Lesson(sql.FieldNotIn(FieldXp, vs...))
-}
-
-// XpGT applies the GT predicate on the "xp" field.
-func XpGT(v int) predicate.Lesson {
-	return predicate.Lesson(sql.FieldGT(FieldXp, v))
-}
-
-// XpGTE applies the GTE predicate on the "xp" field.
-func XpGTE(v int) predicate.Lesson {
-	return predicate.Lesson(sql.FieldGTE(FieldXp, v))
-}
-
-// XpLT applies the LT predicate on the "xp" field.
-func XpLT(v int) predicate.Lesson {
-	return predicate.Lesson(sql.FieldLT(FieldXp, v))
-}
-
-// XpLTE applies the LTE predicate on the "xp" field.
-func XpLTE(v int) predicate.Lesson {
-	return predicate.Lesson(sql.FieldLTE(FieldXp, v))
 }
 
 // BodyEQ applies the EQ predicate on the "body" field.

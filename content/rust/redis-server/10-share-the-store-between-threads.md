@@ -6,7 +6,6 @@ project: redis-server
 order: 10
 title: Share the store between threads
 minutes: 5
-xp: 100
 ownedFiles:
   - src/store/shared.rs
   - tests/store_concurrent.rs

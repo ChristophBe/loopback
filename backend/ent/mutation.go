@@ -3406,8 +3406,6 @@ type LessonMutation struct {
 	title                  *string
 	minutes                *int
 	addminutes             *int
-	xp                     *int
-	addxp                  *int
 	body                   *string
 	owned_files            *[]string
 	appendowned_files      []string
@@ -3706,62 +3704,6 @@ func (m *LessonMutation) AddedMinutes() (r int, exists bool) {
 func (m *LessonMutation) ResetMinutes() {
 	m.minutes = nil
 	m.addminutes = nil
-}
-
-// SetXp sets the "xp" field.
-func (m *LessonMutation) SetXp(i int) {
-	m.xp = &i
-	m.addxp = nil
-}
-
-// Xp returns the value of the "xp" field in the mutation.
-func (m *LessonMutation) Xp() (r int, exists bool) {
-	v := m.xp
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldXp returns the old "xp" field's value of the Lesson entity.
-// If the Lesson object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *LessonMutation) OldXp(ctx context.Context) (v int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldXp is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldXp requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldXp: %w", err)
-	}
-	return oldValue.Xp, nil
-}
-
-// AddXp adds i to the "xp" field.
-func (m *LessonMutation) AddXp(i int) {
-	if m.addxp != nil {
-		*m.addxp += i
-	} else {
-		m.addxp = &i
-	}
-}
-
-// AddedXp returns the value that was added to the "xp" field in this mutation.
-func (m *LessonMutation) AddedXp() (r int, exists bool) {
-	v := m.addxp
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ResetXp resets all changes to the "xp" field.
-func (m *LessonMutation) ResetXp() {
-	m.xp = nil
-	m.addxp = nil
 }
 
 // SetBody sets the "body" field.
@@ -4189,7 +4131,7 @@ func (m *LessonMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LessonMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 10)
 	if m.slug != nil {
 		fields = append(fields, lesson.FieldSlug)
 	}
@@ -4201,9 +4143,6 @@ func (m *LessonMutation) Fields() []string {
 	}
 	if m.minutes != nil {
 		fields = append(fields, lesson.FieldMinutes)
-	}
-	if m.xp != nil {
-		fields = append(fields, lesson.FieldXp)
 	}
 	if m.body != nil {
 		fields = append(fields, lesson.FieldBody)
@@ -4239,8 +4178,6 @@ func (m *LessonMutation) Field(name string) (ent.Value, bool) {
 		return m.Title()
 	case lesson.FieldMinutes:
 		return m.Minutes()
-	case lesson.FieldXp:
-		return m.Xp()
 	case lesson.FieldBody:
 		return m.Body()
 	case lesson.FieldOwnedFiles:
@@ -4270,8 +4207,6 @@ func (m *LessonMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldTitle(ctx)
 	case lesson.FieldMinutes:
 		return m.OldMinutes(ctx)
-	case lesson.FieldXp:
-		return m.OldXp(ctx)
 	case lesson.FieldBody:
 		return m.OldBody(ctx)
 	case lesson.FieldOwnedFiles:
@@ -4320,13 +4255,6 @@ func (m *LessonMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetMinutes(v)
-		return nil
-	case lesson.FieldXp:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetXp(v)
 		return nil
 	case lesson.FieldBody:
 		v, ok := value.(string)
@@ -4384,9 +4312,6 @@ func (m *LessonMutation) AddedFields() []string {
 	if m.addminutes != nil {
 		fields = append(fields, lesson.FieldMinutes)
 	}
-	if m.addxp != nil {
-		fields = append(fields, lesson.FieldXp)
-	}
 	return fields
 }
 
@@ -4399,8 +4324,6 @@ func (m *LessonMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedOrder()
 	case lesson.FieldMinutes:
 		return m.AddedMinutes()
-	case lesson.FieldXp:
-		return m.AddedXp()
 	}
 	return nil, false
 }
@@ -4423,13 +4346,6 @@ func (m *LessonMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddMinutes(v)
-		return nil
-	case lesson.FieldXp:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddXp(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Lesson numeric field %s", name)
@@ -4502,9 +4418,6 @@ func (m *LessonMutation) ResetField(name string) error {
 		return nil
 	case lesson.FieldMinutes:
 		m.ResetMinutes()
-		return nil
-	case lesson.FieldXp:
-		m.ResetXp()
 		return nil
 	case lesson.FieldBody:
 		m.ResetBody()

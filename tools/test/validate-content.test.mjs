@@ -24,7 +24,7 @@ for (const t of types) {
 
 test('invalid lesson names the offending fields', () => {
   const fields = validateFile(join(fixtures, 'invalid', 'lesson.md')).map((p) => p.field)
-  assert.ok(fields.includes('xp'), 'missing required field xp')
+  assert.ok(fields.includes('xp'), 'xp is no longer a lesson field')
   assert.ok(fields.includes('minutes'), 'minutes above maximum')
   assert.ok(fields.includes('body'), 'missing section')
 })

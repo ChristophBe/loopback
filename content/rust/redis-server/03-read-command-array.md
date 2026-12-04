@@ -6,7 +6,6 @@ project: redis-server
 order: 3
 title: Read a command array
 minutes: 5
-xp: 60
 ownedFiles:
   - src/resp.rs
   - src/resp/command.rs
