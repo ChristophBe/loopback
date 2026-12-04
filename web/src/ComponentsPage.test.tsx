@@ -15,6 +15,7 @@ describe('ComponentsPage', () => {
       'xp bar',
       'check result',
       'code block',
+      'marketing surfaces',
     ]) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument()
     }
@@ -22,6 +23,28 @@ describe('ComponentsPage', () => {
     expect(container.querySelector('.lb-lesson--current')).not.toBeNull()
     expect(container.querySelector('.lb-check__row--fail .lb-check__detail')).not.toBeNull()
     expect(container.querySelector('.lb-code__line--flag + .lb-code__note')).not.toBeNull()
+  })
+
+  it('shows each allowed marketing surface', () => {
+    const { container } = render(<ComponentsPage />)
+
+    for (const selector of [
+      '.lb-sticky',
+      '.lb-display',
+      '.lb-typing',
+      '.lb-band.lb-dotgrid.lb-glow',
+      '.lb-glow--right',
+      '.lb-hue--keyword',
+      '.lb-hue--string',
+      '.lb-hue--number',
+      '.lb-band__head .lb-band__rule',
+      '.lb-reveal',
+      '.lb-steps .lb-steps__item .lb-steps__no',
+    ]) {
+      expect(container.querySelector(selector), selector).not.toBeNull()
+    }
+    expect(container.querySelectorAll('.lb-steps__item')).toHaveLength(3)
+    expect(screen.getByText('$ loopback start redis-lite')).toBeInTheDocument()
   })
 
   it('fills the xp segments by the share of xp earned', () => {

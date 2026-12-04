@@ -401,3 +401,205 @@
 .syn-c {
   color: var(--lb-syn-comment);
 }
+
+/* Marketing surfaces, ported from ui/src/styles/marketing.css. See brand/README.md, "Marketing
+   surfaces". The learner views (lesson, quiz, review) never use them. Tokens only. */
+:root {
+  /* Top and bottom padding of a band. */
+  --lb-band: calc(var(--lb-space-12) * 2);
+  /* Gap between the head and the body of a band. */
+  --lb-head-gap: var(--lb-space-6);
+  /* Gap between groups inside a band. */
+  --lb-stack: var(--lb-space-6);
+  --lb-card-pad: var(--lb-space-4);
+  --lb-card-gap: var(--lb-space-4);
+  --lb-hue: var(--lb-accent);
+}
+
+/* Sticky header: no border until the page scrolls (the consumer adds lb-sticky--scrolled). */
+.lb-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lb-space-4);
+  padding: var(--lb-space-3) var(--lb-space-4);
+  border-bottom: 1px solid transparent;
+  background: color-mix(in srgb, var(--lb-surface-0) 88%, transparent);
+}
+
+.lb-sticky--scrolled {
+  border-bottom-color: var(--lb-line);
+}
+
+/* Display size: up to twice the display token, scaled by the viewport. */
+.lb-display {
+  margin: 0;
+  font-size: clamp(var(--lb-type-title-size), 8vw, calc(var(--lb-type-display-size) * 2));
+  line-height: 1.1;
+  font-weight: var(--lb-type-display-weight);
+  letter-spacing: var(--lb-type-display-tracking);
+}
+
+/* Section band: the head sits left of the body on a wide screen and stacks on a phone. */
+.lb-band {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: var(--lb-head-gap);
+  padding: var(--lb-band) var(--lb-space-4);
+}
+
+@media (min-width: 60rem) {
+  .lb-band {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+    align-items: start;
+  }
+
+  .lb-band__head {
+    position: sticky;
+    top: calc(var(--lb-space-12) + var(--lb-space-6));
+  }
+}
+
+.lb-band__rule {
+  display: block;
+  width: 3rem;
+  margin-bottom: var(--lb-space-4);
+  border-top: 2px solid var(--lb-hue);
+}
+
+.lb-band__body {
+  display: grid;
+  gap: var(--lb-stack);
+  min-width: 0;
+}
+
+/* Hue accents: one quiet code color per band or card. The accent stays the action color. */
+.lb-hue--accent {
+  --lb-hue: var(--lb-accent);
+}
+
+.lb-hue--keyword {
+  --lb-hue: var(--lb-syn-keyword);
+}
+
+.lb-hue--string {
+  --lb-hue: var(--lb-syn-string);
+}
+
+.lb-hue--number {
+  --lb-hue: var(--lb-syn-number);
+}
+
+/* Dot grid and glow: one layer behind a band that fades out at the top and bottom. */
+.lb-dotgrid::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(var(--lb-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
+}
+
+.lb-glow::before {
+  background-image:
+    radial-gradient(
+      ellipse at 0% 50%,
+      color-mix(in srgb, var(--lb-hue) 16%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(var(--lb-line) 1px, transparent 1px);
+  background-size:
+    auto,
+    24px 24px;
+}
+
+.lb-glow--right::before {
+  background-image:
+    radial-gradient(
+      ellipse at 100% 50%,
+      color-mix(in srgb, var(--lb-hue) 16%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(var(--lb-line) 1px, transparent 1px);
+}
+
+/* Numbered step cards: a hue edge on top and a large numeral. */
+.lb-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--lb-card-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-steps__item {
+  padding: var(--lb-card-pad);
+  border: 1px solid var(--lb-line);
+  border-top: 3px solid var(--lb-hue);
+  background: var(--lb-surface-1);
+}
+
+.lb-steps__no {
+  margin: 0 0 var(--lb-space-2);
+  color: var(--lb-hue);
+  font-size: var(--lb-type-display-size);
+  line-height: 1;
+  font-weight: var(--lb-type-title-weight);
+}
+
+.lb-steps__item h3 {
+  margin: 0 0 var(--lb-space-2);
+  font-size: var(--lb-type-title-size);
+  line-height: var(--lb-type-title-line);
+  font-weight: var(--lb-type-display-weight);
+}
+
+.lb-steps__item p {
+  margin: 0;
+}
+
+/* Typing animation: the text is always in the markup, so it reads without the animation. Set the
+   number of characters with --lb-chars, for example style="--lb-chars: 24". */
+.lb-typing {
+  display: block;
+  width: calc(var(--lb-chars) * 1ch);
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* One-time reveal and typing: motion only without a reduced-motion request. */
+@media (prefers-reduced-motion: no-preference) {
+  .lb-typing {
+    animation: lb-typing 1.2s steps(var(--lb-chars), end) both;
+  }
+
+  @supports (animation-timeline: view()) {
+    .lb-reveal {
+      animation: lb-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+
+@keyframes lb-typing {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes lb-reveal {
+  from {
+    opacity: 0;
+    translate: 0 var(--lb-space-6);
+  }
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 
 import { CodeBlock } from './CodeBlock'
 import { XpBar } from './XpBar'
@@ -10,6 +10,14 @@ const SAMPLE = [
   '    Ok(&input[1..end])',
   '}',
 ].join('\n')
+
+const HUES = ['accent', 'keyword', 'string', 'number'] as const
+
+const STEPS = [
+  ['read', 'Read the lesson.'],
+  ['type', 'Write the code.'],
+  ['check', 'Run the checks.'],
+] as const
 
 const LONG_LINE =
   'let reply = format!("+{}\\r\\n", store.get(&key).unwrap_or_default().trim().to_owned());'
@@ -184,6 +192,56 @@ export function ComponentsPage() {
         <SelectableDemo />
         <p className="lb-label">long line scrolls</p>
         <CodeBlock label="long line" code={LONG_LINE} />
+      </section>
+
+      <section aria-labelledby="c-marketing">
+        <h2 id="c-marketing">marketing surfaces</h2>
+        <p>
+          Allowed in the web app outside the lesson, quiz and review screens. Each one uses tokens
+          only and stops moving under reduced motion.
+        </p>
+
+        <p className="lb-label">sticky header</p>
+        <div className="lb-sticky lb-sticky--scrolled" style={{ position: 'static' }}>
+          <span>loopback</span>
+          <span className="lb-label">overview · lessons · review</span>
+        </div>
+
+        <p className="lb-label">display size</p>
+        <p className="lb-display">learn by building</p>
+
+        <p className="lb-label">typing animation</p>
+        <code className="lb-typing" style={{ '--lb-chars': 24 } as CSSProperties}>
+          $ loopback start redis-lite
+        </code>
+
+        <p className="lb-label">dot grid, glow, hue accents, section band and one-time reveal</p>
+        {HUES.map((hue, i) => (
+          <div
+            key={hue}
+            className={`lb-band lb-dotgrid lb-glow${i % 2 ? ' lb-glow--right' : ''} lb-hue--${hue}`}
+          >
+            <div className="lb-band__head">
+              <span className="lb-band__rule" />
+              <p className="lb-label">hue · {hue}</p>
+              <h3 className="lb-reveal">a band in the {hue} hue</h3>
+            </div>
+            <div className="lb-band__body lb-reveal">
+              <p>Bands sit on one seamless background and fade into each other.</p>
+            </div>
+          </div>
+        ))}
+
+        <p className="lb-label">numbered step cards</p>
+        <ol className="lb-steps">
+          {STEPS.map(([title, text], i) => (
+            <li key={title} className={`lb-steps__item lb-hue--${HUES[i % HUES.length]}`}>
+              <p className="lb-steps__no">{i + 1}</p>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ol>
       </section>
     </main>
   )
