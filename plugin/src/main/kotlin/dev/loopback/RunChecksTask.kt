@@ -23,7 +23,7 @@ class RunChecksTask(
 
     override fun run(indicator: ProgressIndicator) {
         indicator.isIndeterminate = true
-        val result = CheckRunners.run(project.basePath?.let(::File))
+        val result = CheckRunners.run((LoopbackSettings.getInstance().folder ?: project.basePath)?.let(::File))
         feedback = FeedbackMapper.map(result, LessonHints(lesson.hints, lesson.failureExplanations))
         this.result = result
     }

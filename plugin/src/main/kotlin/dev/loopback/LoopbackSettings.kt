@@ -11,9 +11,12 @@ const val DEFAULT_API_BASE_URL = "http://localhost:8080/api/v1"
 /** Application-level plugin settings, stored in loopback.xml. */
 @Service(Service.Level.APP)
 @State(name = "LoopbackSettings", storages = [Storage("loopback.xml")])
-class LoopbackSettings : PersistentStateComponent<LoopbackSettings.State> {
+class LoopbackSettings :
+    PersistentStateComponent<LoopbackSettings.State>,
+    FolderStore {
     data class State(
         var apiBaseUrl: String = DEFAULT_API_BASE_URL,
+        var lessonFolder: String = "",
     )
 
     private var state = State()
@@ -22,6 +25,13 @@ class LoopbackSettings : PersistentStateComponent<LoopbackSettings.State> {
         get() = state.apiBaseUrl.ifBlank { DEFAULT_API_BASE_URL }
         set(value) {
             state.apiBaseUrl = value
+        }
+
+    /** The folder the learner chose on the first lesson, or null before that. */
+    override var folder: String?
+        get() = state.lessonFolder.ifBlank { null }
+        set(value) {
+            state.lessonFolder = value.orEmpty()
         }
 
     override fun getState(): State = state
