@@ -1,0 +1,37 @@
+{
+  "id": "rust-redis-review-read-command",
+  "type": "review",
+  "language": "rust",
+  "project": "redis-server",
+  "title": "Read a command from the network",
+  "code": {
+    "language": "rust",
+    "source": "use std::io::BufRead;\n\npub fn read_command<R: BufRead>(reader: &mut R) -> Option<Vec<Vec<u8>>> {\n    let mut line = String::new();\n    reader.read_line(&mut line).unwrap();\n    let count: usize = line[1..].trim().parse().unwrap();\n    let mut args = Vec::new();\n    for _ in 0..count {\n        line.clear();\n        reader.read_line(&mut line).unwrap();\n        let length: usize = line[1..].trim().parse().unwrap();\n        let mut data = vec![0u8; length + 2];\n        reader.read_exact(&mut data).unwrap();\n        data.truncate(length);\n        args.push(data);\n    }\n    Some(args)\n}\n"
+  },
+  "flaggedLines": [
+    {
+      "line": 5,
+      "note": "`unwrap` on a read from the network turns a client that disconnects or sends bytes that are not UTF-8 into a panic. Return the error with `?` and let the connection end. A command that ends the stream is `Ok(None)`, as in lesson 3."
+    },
+    {
+      "line": 6,
+      "note": "`line[1..]` panics on an empty line or when the first byte is not ASCII, and `unwrap` on `parse` panics on a count that is not a number. Check that the line starts with `*`, then parse with `map_err` into a `ParseError`, as in lessons 1 and 3."
+    },
+    {
+      "line": 8,
+      "note": "The count comes from the client and is not limited. `*4000000000` makes the loop run billions of times and `args` grow without bound. Reject a count above a fixed maximum before the loop."
+    },
+    {
+      "line": 11,
+      "note": "The same two flaws as the array count: `[1..]` panics on a short line, and `unwrap` panics on a length that is not a number. Return `ParseError::InvalidLength` instead."
+    },
+    {
+      "line": 12,
+      "note": "The length is trusted. `vec![0u8; length + 2]` allocates what the client announces before a single byte arrives, and `length + 2` overflows for the largest `usize`. Cap the length, and read with `reader.take(length + 2)` and `read_to_end` so the buffer grows only with the bytes that arrive, using `saturating_add`."
+    },
+    {
+      "line": 13,
+      "note": "`unwrap` panics when the input ends inside the command. Return an error for truncated input and do not wait for the missing bytes."
+    }
+  ]
+}
