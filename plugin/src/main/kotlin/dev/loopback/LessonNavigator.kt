@@ -1,6 +1,8 @@
 package dev.loopback
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.fileChooser.FileChooser
+import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.project.Project
 import dev.loopback.api.model.Lesson
 import java.awt.FlowLayout
@@ -37,6 +39,10 @@ class LessonNavigator(
     private val status = JLabel()
     private var populating = false
     private var applying = false
+
+    @Volatile private var language = ""
+    private val flow =
+        FirstLessonFlow(LoopbackSettings.getInstance(), ::chooseFolder)
 
     init {
         add(picker)
@@ -76,19 +82,15 @@ class LessonNavigator(
 
     private fun applySelected() {
         val entry = picker.selectedItem as? Entry ?: return
-        val base = project.basePath
-        if (base == null) {
-            status.text = "✗ no project folder"
-            return
-        }
         apply.isEnabled = false
         applying = true
         ApplicationManager.getApplication().executeOnPooledThread {
             val text =
                 try {
-                    when (val result = LessonApplier.apply(entry.lesson, Path.of(base))) {
-                        is ApplyResult.Applied -> "✓ applied ${result.files.size} files"
-                        is ApplyResult.Refused -> "✗ ${result.message}"
+                    when (val outcome = flow.folderFor(language)) {
+                        FolderOutcome.Cancelled -> "cancelled, nothing was written"
+                        is FolderOutcome.Refused -> "✗ ${outcome.message}"
+                        is FolderOutcome.Ready -> applyInto(entry.lesson, outcome.folder)
                     }
                 } catch (
                     @Suppress("TooGenericExceptionCaught") e: RuntimeException,
@@ -101,6 +103,27 @@ class LessonNavigator(
                 apply.isEnabled = (picker.selectedItem as? Entry)?.access is LessonAccess.Open
             }
         }
+    }
+
+    private fun applyInto(
+        lesson: Lesson,
+        folder: Path,
+    ) = when (val result = LessonApplier.apply(lesson, folder)) {
+        is ApplyResult.Applied -> "✓ applied ${result.files.size} files to $folder"
+        is ApplyResult.Refused -> "✗ ${result.message}"
+    }
+
+    /** Asks for the folder on the UI thread; returns null when the learner cancels. */
+    private fun chooseFolder(): Path? {
+        var chosen: Path? = null
+        ApplicationManager.getApplication().invokeAndWait {
+            val descriptor =
+                FileChooserDescriptorFactory
+                    .createSingleFolderDescriptor()
+                    .withTitle("Choose an empty folder for the lessons")
+            chosen = FileChooser.chooseFile(descriptor, project, null)?.toNioPath()
+        }
+        return chosen
     }
 
     /** Loads the first course, its lessons and the learner's progress, then fills the picker. */
@@ -120,6 +143,7 @@ class LessonNavigator(
     ): ContentResult<List<Pair<Lesson, LessonAccess>>> =
         content.listCourses().then { courses ->
             val course = courses.firstOrNull() ?: return@then ContentResult.NotFound("no courses yet")
+            language = course.language.value
             banner.check(course.language)
             content.listLessons(course.id).then { list ->
                 val lessons = list.sortedBy { it.order }
