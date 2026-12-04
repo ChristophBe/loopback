@@ -11,6 +11,7 @@ import kotlin.test.assertTrue
 class FirstLessonFlowTest {
     private class MemoryStore(
         override var folder: String? = null,
+        override var language: String? = null,
     ) : FolderStore
 
     @Test
@@ -59,7 +60,7 @@ class FirstLessonFlowTest {
     @Test
     fun laterLessonsReuseTheChosenFolderWithoutAsking() {
         val dir = Files.createTempDirectory("loopback-later")
-        val store = MemoryStore(dir.toString())
+        val store = MemoryStore(dir.toString(), "go")
         var asked = false
         val flow =
             FirstLessonFlow(store, {
@@ -74,8 +75,18 @@ class FirstLessonFlowTest {
     fun asksAgainWhenTheChosenFolderIsGone() {
         val gone: Path = Files.createTempDirectory("loopback-gone").also { Files.delete(it) }
         val fresh = Files.createTempDirectory("loopback-fresh")
-        val store = MemoryStore(gone.toString())
+        val store = MemoryStore(gone.toString(), "rust")
         assertEquals(FolderOutcome.Ready(fresh), FirstLessonFlow(store, { fresh }).folderFor("rust"))
         assertEquals(fresh.toString(), store.folder)
+    }
+
+    @Test
+    fun asksAgainForACourseInAnotherLanguage() {
+        val go = Files.createTempDirectory("loopback-go-old")
+        val rust = Files.createTempDirectory("loopback-rust-new")
+        val store = MemoryStore(go.toString(), "go")
+        assertEquals(FolderOutcome.Ready(rust), FirstLessonFlow(store, { rust }).folderFor("rust"))
+        assertTrue(Files.isRegularFile(rust.resolve("Cargo.toml")))
+        assertEquals("rust", store.language)
     }
 }

@@ -17,6 +17,7 @@ class LoopbackSettings :
     data class State(
         var apiBaseUrl: String = DEFAULT_API_BASE_URL,
         var lessonFolder: String = "",
+        var lessonLanguage: String = "",
     )
 
     private var state = State()
@@ -32,6 +33,12 @@ class LoopbackSettings :
         get() = state.lessonFolder.ifBlank { null }
         set(value) {
             state.lessonFolder = value.orEmpty()
+        }
+
+    override var language: String?
+        get() = state.lessonLanguage.ifBlank { null }
+        set(value) {
+            state.lessonLanguage = value.orEmpty()
         }
 
     override fun getState(): State = state
