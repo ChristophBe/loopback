@@ -186,12 +186,20 @@
       "back": "When the time is at or after its deadline, so a ttl of zero expires it at once."
     },
     {
+      "front": "Why does set_ex use checked_add on the clock time?",
+      "back": "Instant + Duration panics on overflow. checked_add returns None instead, and None means the key has no deadline."
+    },
+    {
       "front": "What does a plain SET do to the deadline?",
       "back": "It clears it, so the key lives on."
     },
     {
       "front": "How does the SET command handle EX seconds?",
       "back": "It parses with str::parse, accepts a whole number from 1 to the maximum and otherwise replies with an error and changes nothing."
+    },
+    {
+      "front": "What does SET with another shape than SET key value EX seconds get?",
+      "back": "ERR syntax error when it has more than two arguments, such as PX 10 or a missing number. The reply never repeats the client's input."
     },
     {
       "front": "What does an RwLock allow?",

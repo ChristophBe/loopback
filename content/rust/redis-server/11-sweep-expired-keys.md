@@ -3,7 +3,7 @@ id: rust-redis-10-sweep-expired-keys
 type: lesson
 language: rust
 project: redis-server
-order: 10
+order: 11
 title: Sweep expired keys and stop cleanly
 minutes: 5
 xp: 110
@@ -12,9 +12,9 @@ ownedFiles:
   - src/store/shared.rs
   - src/store/sweeper.rs
   - tests/store_sweeper.rs
-referenceSolution: solutions/10-sweep-expired-keys
-starterFiles: starter/10-sweep-expired-keys
-testFiles: tests/10-sweep-expired-keys
+referenceSolution: solutions/11-sweep-expired-keys
+starterFiles: starter/11-sweep-expired-keys
+testFiles: tests/11-sweep-expired-keys
 hints:
   - '`Store::remove_expired` reads the clock once, then `self.values.retain(|_, entry| !entry.is_expired(now))` keeps the live entries. Compare `self.values.len()` before and after to count.'
   - 'In `start`, `let (stop, stopped) = mpsc::channel::<()>();` makes the pair. The thread owns `stopped` and `store`, so spawn it with `move`. `Sweeper` keeps `stop` and the `JoinHandle`.'
