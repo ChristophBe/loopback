@@ -84,3 +84,13 @@ tasks.processResources {
     from(templatesDir)
     dependsOn(templateZips)
 }
+
+tasks.register<JavaExec>("runChecks") {
+    group = "verification"
+    description = "Runs the checks of a project and prints the CheckResult JSON: ./gradlew runChecks -PprojectDir=<dir>"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "dev.loopback.CheckHarness"
+    isIgnoreExitValue = true
+    val dir = providers.gradleProperty("projectDir")
+    argumentProviders.add(CommandLineArgumentProvider { dir.map { listOf(File(it).absolutePath) }.getOrElse(emptyList()) })
+}
