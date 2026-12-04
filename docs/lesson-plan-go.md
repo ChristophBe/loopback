@@ -51,7 +51,7 @@ The ten MVP lessons of the Redis-style server for Go (see [mvp.md](../mvp.md), I
 
 - **Objective:** parse a length-prefixed bulk string such as `$5\r\nhello\r\n`, including the null bulk string `$-1\r\n`.
 - **Owned files:** `resp/bulk.go` (stub), `resp/bulk_test.go`.
-- **Tests:** `TestParseBulkString`, `TestParseBulkStringWithCRLFInside`, `TestParseBulkStringNull`, `TestParseBulkStringShortData`.
+- **Tests:** `TestParseBulkString`, `TestParseBulkStringWithCRLFInside`, `TestParseBulkStringNull`, `TestParseBulkStringShortData`, `TestParseBulkStringHugeLength`.
 - **Trade-off:** a length prefix makes the value binary-safe, because the payload may contain `\r\n`, but the parser has to trust the length and check it against the data it has.
 - **Builds on:** 1 (the `resp` package and the CRLF handling of `Parse`).
 
@@ -59,7 +59,7 @@ The ten MVP lessons of the Redis-style server for Go (see [mvp.md](../mvp.md), I
 
 - **Objective:** read one command, an array of bulk strings such as `*2\r\n$3\r\nGET\r\n$1\r\nk\r\n`, from a `bufio.Reader` and return its arguments.
 - **Owned files:** `resp/command.go` (stub), `resp/command_test.go`.
-- **Tests:** `TestReadCommand`, `TestReadCommandTwoInARow`, `TestReadCommandEOF`, `TestReadCommandNotAnArray`.
+- **Tests:** `TestReadCommand`, `TestReadCommandTwoInARow`, `TestReadCommandEOF`, `TestReadCommandNotAnArray`, `TestReadCommandHugeLengths`.
 - **Trade-off:** reading from a stream instead of a string handles several commands per connection and partial reads, at the price of the parser owning a `bufio.Reader` and the buffering that comes with it.
 - **Builds on:** 2 (the bulk string parser).
 
@@ -99,7 +99,7 @@ The ten MVP lessons of the Redis-style server for Go (see [mvp.md](../mvp.md), I
 
 - **Objective:** support `SET key value EX seconds` and make `GET` return the null bulk string once the key has expired.
 - **Owned files:** `store/expiry.go` (stub), `store/expiry_test.go`, `store/store.go` (starts from the lesson 7 solution, gets the deadline fields), `server/kv.go` (starts from the lesson 7 solution), `server/kv_test.go`.
-- **Tests:** `TestSetWithExpiry`, `TestGetAfterExpiry`, `TestSetWithoutExpiryClearsTTL`, `TestSetExInvalidSeconds`.
+- **Tests:** `TestSetWithExpiry`, `TestGetAfterExpiry`, `TestSetWithoutExpiryClearsTTL`, `TestSetExInvalidSeconds`, plus `TestGetCommand`, `TestSetCommand` and `TestKVDelegatesToDispatch` of lesson 7, which run again.
 - **Trade-off:** checking the deadline when a key is read (lazy expiry) costs nothing for keys nobody reads, but expired keys that are never read stay in memory. Lesson 10 adds the sweep. The store takes a clock function so the tests do not sleep.
 - **Builds on:** 7 (the store and the `SET` and `GET` commands).
 
@@ -121,9 +121,9 @@ The ten MVP lessons of the Redis-style server for Go (see [mvp.md](../mvp.md), I
 
 ## Difficulty review
 
-Review of the ten merged lessons against this plan and [goal.md](../goal.md) (issue #177). Method: front matter, reference solutions (non-test Go lines), tests, `hints` and `failureExplanations` of each lesson, and the output of `make lint-content` and `make replay`. "Concept" is the one new idea the learner has to hold, besides code they already know.
+Review of the ten merged lessons against this plan and [goal.md](../goal.md) (issue #177). Method: front matter, reference solutions (`wc -l` of the non-test Go files, blank lines included), tests, `hints` and `failureExplanations` of each lesson, and the output of `make lint-content` and `make replay`. "Concept" is the one new idea the learner has to hold, besides code they already know.
 
-| # | New concept | Solution lines | Tests | Hints | Explanations | Verdict |
+| # | New concept | Solution lines | Tests (unique names) | Hints | Explanations | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | RESP simple string, error return | 18 | 2 | 2 | 2 | Fine. The smallest lesson on purpose, it is the warm-up. |
 | 2 | Length-prefixed bulk string, `strconv.Atoi` | 36 | 5 | 3 | 5 | Fine. Builds on the CRLF split of lesson 1. |
@@ -141,8 +141,8 @@ Findings and changes:
 - Every step adds one new concept. The order of the plan holds: strings and bytes (1 to 4), network (5, 6), state and time (7, 8), concurrency (9, 10).
 - All lessons declare 5 minutes. No lesson is far below that: lesson 1 is the shortest and lesson 8 the longest, and the spread is the reason to keep 8 under watch once learner timings exist ([metrics.md](metrics.md)).
 - Every lesson has four hints (two or three in lessons 1 to 3) that go from a nudge to the near-solution.
-- Four tests had no `failureExplanations` entry, so a failing learner saw no help: `TestParseSimpleString` (lesson 1), `TestParseBulkStringHugeLength` (2), `TestReadCommandHugeLengths` (3) and `TestKVDelegatesToDispatch` (8). All four have one now.
-- Lesson 1 was the only lesson without the trade-off section this plan requires. It has one now.
+- Four tests had no `failureExplanations` entry when the review started, so a failing learner saw no help: `TestParseSimpleString` (lesson 1), `TestParseBulkStringHugeLength` (2), `TestReadCommandHugeLengths` (3) and `TestKVDelegatesToDispatch` (8). The review added all four.
+- Lesson 1 was the only lesson without the trade-off section this plan requires. The review added it.
 - Not changed: no lesson is split or merged, because no jump was found that needs it.
 
 ## Checks before the lessons are written
