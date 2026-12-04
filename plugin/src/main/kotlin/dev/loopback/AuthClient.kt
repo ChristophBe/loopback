@@ -75,6 +75,23 @@ class AuthClient(
             }
         }
 
+    /**
+     * Revokes the refresh token with POST /auth/logout. The server answers 204 for an unknown or already revoked
+     * token too, so [ContentResult.Success] means the token is dead.
+     */
+    fun logout(refreshToken: String): ContentResult<Unit> =
+        when (val response = post("/auth/logout", gson.toJson(RefreshRequest(refreshToken)))) {
+            is ContentResult.Failure -> response
+            is ContentResult.Success -> {
+                val status = response.value.statusCode()
+                if (status in HTTP_OK..HTTP_LAST_SUCCESS) {
+                    ContentResult.Success(Unit)
+                } else {
+                    ContentResult.ServerError(status, errorOf(response.value.body())?.second ?: "HTTP $status")
+                }
+            }
+        }
+
     private fun pollOutcome(response: HttpResponse<String>): TokenPoll {
         if (response.statusCode() in HTTP_OK..HTTP_LAST_SUCCESS) {
             return when (val parsed = complete(parse(response.body(), TokenResponse::class.java))) {

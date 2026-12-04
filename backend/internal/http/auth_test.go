@@ -88,3 +88,55 @@ func TestRefreshEndpoint(t *testing.T) {
 		t.Errorf("second rotation: %d", rec.Code)
 	}
 }
+
+func TestLogoutEndpoint(t *testing.T) {
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+	db := enttest.Open(t, "postgres", url)
+	t.Cleanup(func() { _ = db.Close() })
+	svc, err := auth.New(db, auth.Config{Secret: []byte(strings.Repeat("s", 32)), AccessTTL: 10 * time.Minute, RefreshTTL: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	log := logrus.New()
+	log.SetOutput(io.Discard)
+	e, err := http.New("test", gamification.Rules{}, log, svc, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	post := func(path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(nethttp.MethodPost, "/api/v1/auth/"+path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+		return rec
+	}
+	withToken := func(token string) string { return fmt.Sprintf(`{"refreshToken":%q}`, token) }
+
+	u := db.User.Create().SetEmail(fmt.Sprintf("logout-%d@example.com", time.Now().UnixNano())).SaveX(t.Context())
+	issued, err := svc.IssueTokens(t.Context(), u.ID, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if rec := post("logout", withToken(issued.RefreshToken)); rec.Code != nethttp.StatusNoContent || rec.Body.Len() != 0 {
+		t.Fatalf("logout: %d %s", rec.Code, rec.Body.String())
+	}
+	rec := post("refresh", withToken(issued.RefreshToken))
+	var body gen.Error
+	if rec.Code != nethttp.StatusUnauthorized || json.Unmarshal(rec.Body.Bytes(), &body) != nil || body.Error != gen.InvalidGrant {
+		t.Errorf("refresh after logout: %d %s", rec.Code, rec.Body.String())
+	}
+	for name, token := range map[string]string{"already revoked": issued.RefreshToken, "unknown": "nope"} {
+		if rec := post("logout", withToken(token)); rec.Code != nethttp.StatusNoContent || rec.Body.Len() != 0 {
+			t.Errorf("%s: %d %s", name, rec.Code, rec.Body.String())
+		}
+	}
+	for name, b := range map[string]string{"empty token": withToken(""), "malformed": "{"} {
+		if rec := post("logout", b); rec.Code != nethttp.StatusBadRequest {
+			t.Errorf("%s: %d", name, rec.Code)
+		}
+	}
+}
