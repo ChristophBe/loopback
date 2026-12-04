@@ -30,9 +30,9 @@
     {
       "prompt": "Why does RESP end each frame with \\r\\n and start it with a type byte?",
       "choices": [
-        "It makes the frame shorter than a fixed header",
-        "It lets the parser skip the terminator scan",
-        "It encrypts the payload",
+        "It makes every frame shorter than a binary fixed-size header would",
+        "It lets the parser skip the terminator scan and read all frames at once",
+        "It encrypts the payload so that only the server can read the frame",
         "A person can read it and telnet can talk to the server"
       ],
       "answer": 3,
@@ -63,10 +63,10 @@
     {
       "prompt": "Why can a bulk string payload contain \\r\\n?",
       "choices": [
-        "The parser escapes \\r\\n inside the payload",
-        "The payload is base64 encoded",
-        "Bulk strings are limited to ASCII letters",
-        "The length prefix says how many bytes to read, so the parser never scans for a terminator inside the payload"
+        "The parser escapes \\r\\n inside the payload with a backslash",
+        "The payload is base64 encoded before it goes on the wire",
+        "Bulk strings are limited to plain ASCII letters and digits",
+        "The length prefix tells the parser how many bytes to read"
       ],
       "answer": 3,
       "explanation": "A length prefix makes the value binary-safe: read exactly that many bytes, then expect the closing CRLF."
@@ -96,10 +96,10 @@
     {
       "prompt": "Two commands are in the reader. What must the first ReadCommand call do?",
       "choices": [
-        "Read everything the reader has and return both",
-        "Read only the bytes of the first command and leave the second in the reader",
-        "Read the first command and discard the rest",
-        "Return an error because there is more data"
+        "Read everything the reader has buffered and return both commands as one",
+        "Read only the first command and leave the second in the reader",
+        "Read the first command and then discard whatever is left in the reader",
+        "Return an error because the reader holds more data than one command"
       ],
       "answer": 1,
       "explanation": "A connection carries many commands. Reading past the end of one command would lose the next."
@@ -118,10 +118,10 @@
     {
       "prompt": "Why does ReadCommand take a *bufio.Reader and not a string?",
       "choices": [
-        "A string cannot hold \\r\\n",
-        "bufio is required for the net package",
+        "A string cannot hold the \\r\\n terminator bytes of a frame at all, only a stream can",
+        "bufio is required by the net package for every read from a connection",
         "A stream handles several commands per connection and partial reads",
-        "It makes the parser faster than a string"
+        "It makes the parser faster than working on a string would"
       ],
       "answer": 2,
       "explanation": "The parser has to own the buffering and must not read past the end of the command. In return it works on a live connection."
@@ -162,10 +162,10 @@
     {
       "prompt": "Why do the Write functions take an io.Writer and return an error?",
       "choices": [
-        "io.Writer is faster than returning a string",
-        "The server can write to a connection and tests to a bytes.Buffer, and every write can fail",
-        "An error is needed to mark the end of the frame",
-        "The type checker requires it for network code"
+        "io.Writer is faster than returning a string, because nothing is copied",
+        "The server writes to a connection, tests to a bytes.Buffer, and a write can fail",
+        "An error is needed to mark the end of the frame for the reader on the other side",
+        "The type checker requires both for any code that talks to the network, such as a server"
       ],
       "answer": 1,
       "explanation": "The writer decouples the code from the connection. The price is that the caller must handle write errors."
@@ -206,10 +206,10 @@
     {
       "prompt": "A client sends a truncated command and disconnects. What does the connection handler write?",
       "choices": [
-        "-ERR protocol error",
-        "+PONG",
+        "-ERR protocol error, then it closes the connection too",
+        "+PONG, and then it closes the connection",
         "Nothing, it only closes the connection",
-        "The partial command back"
+        "The partial command back to the client as an echo"
       ],
       "answer": 2,
       "explanation": "A reply needs a reader. Only invalid data that arrives in full gets -ERR protocol error before the close."
@@ -228,10 +228,10 @@
     {
       "prompt": "What is the benefit of a map from command name to function over a switch?",
       "choices": [
-        "Map lookups are always faster than a switch",
+        "Map lookups are always faster than a switch in every case, even for few commands",
         "A new command is one new entry and does not touch the others",
-        "A map checks the argument count for free",
-        "A map keeps the commands in order"
+        "A map checks the argument count for free without extra code",
+        "A map keeps the commands in the order they were added"
       ],
       "answer": 1,
       "explanation": "The table also keeps the argument count next to the command. The price is that you look in two places to see what a command does."
@@ -239,10 +239,10 @@
     {
       "prompt": "Why must an error reply not contain the command name the client sent?",
       "choices": [
-        "The name is already known to the client",
-        "Error replies must be constant length",
+        "The client already knows the name it sent, so it adds nothing",
+        "Error replies must have a constant length for every client",
         "It may contain \\r\\n or be very long and break the reply",
-        "The Go compiler rejects it"
+        "The Go compiler rejects a reply built from client input"
       ],
       "answer": 2,
       "explanation": "Input from the client is untrusted. A line break in it would end the error early and could forge a second reply."
@@ -250,9 +250,9 @@
     {
       "prompt": "What does Dispatch reply for ECHO with no argument?",
       "choices": [
-        "The null bulk string",
-        "An empty bulk string",
-        "+PONG",
+        "The null bulk string, because there is nothing to echo back to the client",
+        "An empty bulk string, because the client gave no argument to echo back",
+        "+PONG, as a fallback for a missing argument",
         "An error that starts with -ERR wrong number of arguments"
       ],
       "answer": 3,
@@ -284,9 +284,9 @@
       "prompt": "Why does the KV handler pass every other command to Dispatch?",
       "choices": [
         "So PING and ECHO keep working next to GET and SET",
-        "Because Dispatch also stores the values",
-        "Because Handle cannot return an error",
-        "To make GET case-sensitive"
+        "Because Dispatch also stores the values of GET and SET",
+        "Because Handle has no way to return an error to the client",
+        "To make GET and SET case-sensitive for every client"
       ],
       "answer": 0,
       "explanation": "KV serves only the commands that need the store. KV serves only GET and SET, and Dispatch already knows the rest."
@@ -338,10 +338,10 @@
     {
       "prompt": "What does SET k v EX 0 reply?",
       "choices": [
-        "+OK and the key expires at once",
-        "-ERR invalid expire time in 'set' command, and the store is unchanged",
-        "-ERR syntax error",
-        "+OK and no deadline"
+        "+OK, and the key is stored but expires at once on the next read",
+        "-ERR invalid expire time in 'set' command, store unchanged",
+        "-ERR syntax error, because EX 0 is not a valid option",
+        "+OK, and the key is stored without any deadline at all"
       ],
       "answer": 1,
       "explanation": "Seconds must be a whole number from 1 up. A bad number is an invalid expire time, while an unknown option such as PX is a syntax error."
@@ -371,10 +371,10 @@
     {
       "prompt": "What does go test -race do?",
       "choices": [
-        "It runs the tests in parallel",
-        "It proves the program has no race",
+        "It runs all the tests in parallel on every available CPU core",
+        "It proves that the whole program has no race in production",
         "It finds data races while the tests run and reports the lines",
-        "It adds locks to the code"
+        "It adds the missing locks to the code while compiling it"
       ],
       "answer": 2,
       "explanation": "The race detector sees only the races that the tests actually run. A missing lock can go unnoticed without it."
@@ -393,9 +393,9 @@
     {
       "prompt": "What is the price of one RWMutex around the whole map?",
       "choices": [
-        "Readers can no longer run in parallel",
-        "The map needs a second copy",
-        "The store cannot expire keys",
+        "Readers can no longer run in parallel with each other",
+        "The map needs a second copy in memory for each reader",
+        "The store cannot expire keys while a reader holds the lock",
         "A writer blocks every other reader and writer"
       ],
       "answer": 3,
@@ -415,10 +415,10 @@
     {
       "prompt": "When does the goroutine of StartSweeper end?",
       "choices": [
-        "After the first sweep",
-        "When the channel is read",
+        "After the first sweep has finished",
+        "When the returned channel is read from once",
         "When its context is cancelled",
-        "When the store is empty"
+        "When the store has no keys left to sweep"
       ],
       "answer": 2,
       "explanation": "The goroutine selects on ctx.Done and the ticker. On cancel it returns, stops the ticker and closes the channel."
@@ -427,9 +427,9 @@
       "prompt": "What does StartSweeper return for an interval of zero?",
       "choices": [
         "A closed channel and it starts no goroutine",
-        "It panics in time.NewTicker",
-        "It sweeps in a loop without a pause",
-        "An open channel that never closes"
+        "It panics inside time.NewTicker with a non-positive interval",
+        "It sweeps in a tight loop without any pause between rounds",
+        "An open channel that never closes and a goroutine that never stops"
       ],
       "answer": 0,
       "explanation": "time.NewTicker panics for an interval of zero or less, so the function must check first."
@@ -437,10 +437,10 @@
     {
       "prompt": "Why does the sweeper goroutine defer ticker.Stop()?",
       "choices": [
-        "Otherwise the context is not cancelled",
-        "Otherwise the channel stays open",
-        "Stopping a ticker you no longer need is good practice, and before Go 1.23 an unstopped ticker was never released",
-        "Tickers fire only once"
+        "Otherwise the context of the caller is not cancelled when the goroutine returns early",
+        "Otherwise the channel stays open after the goroutine has returned, and readers block forever",
+        "Stopping a ticker you no longer need is good practice, and older Go never released it",
+        "Tickers fire only once and need a Stop call to be armed again for the next tick"
       ],
       "answer": 2,
       "explanation": "Stop the ticker when the goroutine returns. Newer Go versions collect an unreferenced ticker, but older ones keep it, and the explicit Stop works on all of them."
@@ -448,10 +448,10 @@
     {
       "prompt": "What is the cost of a sweep that scans all keys under the write lock?",
       "choices": [
-        "Every command waits during the scan, and the cost grows with the keys that have a deadline",
-        "Expired keys stay in memory",
-        "Reads can return expired values",
-        "The sweep cannot be cancelled"
+        "Every command waits during the scan, and it grows with the key count",
+        "Expired keys stay in memory for as long as the sweeper goroutine is not running",
+        "Reads can return expired values, because the sweep skips the deadline check",
+        "The sweep cannot be cancelled once it has started, so the store never stops"
       ],
       "answer": 0,
       "explanation": "Scanning a small batch per tick shortens each pause and makes the sweep slower to catch up."
