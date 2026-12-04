@@ -19,6 +19,8 @@ const STEPS = [
   ['check', 'Run the checks.'],
 ] as const
 
+const TYPED = '$ loopback start redis-lite'
+
 const LONG_LINE =
   'let reply = format!("+{}\\r\\n", store.get(&key).unwrap_or_default().trim().to_owned());'
 
@@ -202,7 +204,7 @@ export function ComponentsPage() {
         </p>
 
         <p className="lb-label">sticky header</p>
-        <div className="lb-sticky lb-sticky--scrolled" style={{ position: 'static' }}>
+        <div className="lb-sticky lb-sticky--static lb-sticky--scrolled">
           <span>loopback</span>
           <span className="lb-label">overview · lessons · review</span>
         </div>
@@ -211,15 +213,15 @@ export function ComponentsPage() {
         <p className="lb-display">learn by building</p>
 
         <p className="lb-label">typing animation</p>
-        <code className="lb-typing" style={{ '--lb-chars': 24 } as CSSProperties}>
-          $ loopback start redis-lite
+        <code className="lb-typing" style={{ '--lb-chars': TYPED.length } as CSSProperties}>
+          {TYPED}
         </code>
 
         <p className="lb-label">dot grid, glow, hue accents, section band and one-time reveal</p>
         {HUES.map((hue, i) => (
           <div
             key={hue}
-            className={`lb-band lb-dotgrid lb-glow${i % 2 ? ' lb-glow--right' : ''} lb-hue--${hue}`}
+            className={`lb-band lb-glow${i % 2 ? ' lb-glow--right' : ''} lb-hue--${hue}`}
           >
             <div className="lb-band__head">
               <span className="lb-band__rule" />
@@ -236,7 +238,9 @@ export function ComponentsPage() {
         <ol className="lb-steps">
           {STEPS.map(([title, text], i) => (
             <li key={title} className={`lb-steps__item lb-hue--${HUES[i % HUES.length]}`}>
-              <p className="lb-steps__no">{i + 1}</p>
+              <p className="lb-steps__no" aria-hidden="true">
+                {i + 1}
+              </p>
               <h3>{title}</h3>
               <p>{text}</p>
             </li>
