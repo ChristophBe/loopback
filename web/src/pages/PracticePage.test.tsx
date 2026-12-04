@@ -42,6 +42,7 @@ function setup(path: string, { failing = false, empty = false } = {}) {
     const one = /\/exercises\/(\d+)$/.exec(url.pathname)
     if (one) {
       const found = [...quizzes, ...flashcards].find((e) => e.id === Number(one[1]))
+      if (Number(one[1]) > 2 ** 31) return json({ error: 'invalid_request' }, 400)
       return found ? json(found) : json({ error: 'not_found' }, 404)
     }
     return json({}, 404)
@@ -142,6 +143,11 @@ describe('practice set routes', () => {
   it('shows a not-found message for a malformed id', async () => {
     setup('/practice/flashcards/abc')
     expect(await screen.findByText(/this flashcard set does not exist/)).toBeInTheDocument()
+  })
+
+  it('shows a not-found message for an id the API rejects', async () => {
+    setup('/practice/quiz/99999999999')
+    expect(await screen.findByText(/this quiz set does not exist/)).toBeInTheDocument()
   })
 
   it('shows an error when the API fails', async () => {
