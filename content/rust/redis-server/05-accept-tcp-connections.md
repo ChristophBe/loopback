@@ -53,4 +53,4 @@ A handler is any function from arguments to a reply. `dyn Fn(&[Vec<u8>]) -> Repl
 
 ### Trade-off
 
-One OS thread per connection keeps the connection code straight-line: read, handle, write. The price is a stack per connection and no limit on the number of connections. A client that connects and sends nothing holds a thread and a socket for as long as it likes. An async runtime scales further, but it adds a dependency and a second way to write functions, so this course does not use one.
+One OS thread per connection keeps the connection code straight-line: read, handle, write. The price is a stack per connection and no limit on the number of connections. A client that connects and sends nothing holds a thread and a socket for as long as it likes, and a client that never reads its replies can block a thread in a write. The server sets no timeouts. An async runtime scales further, but it adds a dependency and a second way to write functions, so this course does not use one.

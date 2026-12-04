@@ -57,4 +57,4 @@ Run `cargo test` to check your work. The tests of lessons 1 to 3 run too, and yo
 
 ### Trade-off
 
-Writing to anything that implements `Write` lets the server write straight to a `TcpStream` and the tests write to a `Vec<u8>`. The price is an `io::Result` that every caller has to handle. A `Reply` enum separates what to say from how it is encoded, at the price of one more type. Building the reply in memory first costs a small allocation and keeps a reply from being half written when a check fails.
+Writing to anything that implements `Write` lets the server write straight to a `TcpStream` and the tests write to a `Vec<u8>`. The price is an `io::Result` that every caller has to handle. A `Reply` enum separates what to say from how it is encoded, at the price of one more type. Building the reply in memory first copies the payload once, so a very large value briefly needs twice the memory, and it keeps a reply from being half written when a check fails.
