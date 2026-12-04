@@ -91,14 +91,14 @@ The ten MVP lessons of the Redis-style server for Go (see [mvp.md](../mvp.md), I
 
 - **Objective:** keep string values in an in-memory store and serve `SET key value` and `GET key`, with the null bulk string for a missing key.
 - **Owned files:** `store/store.go` (stub), `store/store_test.go`, `server/kv.go` (stub), `server/kv_test.go`.
-- **Tests:** `TestStoreSetGet`, `TestStoreGetMissing`, `TestStoreSetOverwrites`, `TestGetCommand`, `TestSetCommand`.
+- **Tests:** `TestStoreSetGet`, `TestStoreGetMissing`, `TestStoreSetOverwrites`, `TestGetCommand`, `TestSetCommand`, `TestKVDelegatesToDispatch`.
 - **Trade-off:** a plain `map[string]string` is the simplest store and fast, but it is not safe for use from several goroutines, which the server already does. Lesson 9 fixes that.
-- **Builds on:** 6 (the command table, where `server/kv.go` registers the commands).
+- **Builds on:** 6. `server/kv.go` defines `KV`, whose `Handle` serves `GET` and `SET` and hands every other command to `Dispatch`, because the argument count of the command table is exact and `SET` takes an optional `EX` in lesson 8. Lesson 7 exists as `content/go/redis-server/07-add-get-and-set.md`.
 
 ### 8. Expire keys with SET EX
 
 - **Objective:** support `SET key value EX seconds` and make `GET` return the null bulk string once the key has expired.
-- **Owned files:** `store/expiry.go` (stub), `store/expiry_test.go`, `server/kv.go` (starts from the lesson 7 solution), `server/kv_test.go`.
+- **Owned files:** `store/expiry.go` (stub), `store/expiry_test.go`, `store/store.go` (starts from the lesson 7 solution, gets the deadline fields), `server/kv.go` (starts from the lesson 7 solution), `server/kv_test.go`.
 - **Tests:** `TestSetWithExpiry`, `TestGetAfterExpiry`, `TestSetWithoutExpiryClearsTTL`, `TestSetExInvalidSeconds`.
 - **Trade-off:** checking the deadline when a key is read (lazy expiry) costs nothing for keys nobody reads, but expired keys that are never read stay in memory. Lesson 10 adds the sweep. The store takes a clock function so the tests do not sleep.
 - **Builds on:** 7 (the store and the `SET` and `GET` commands).
@@ -106,7 +106,7 @@ The ten MVP lessons of the Redis-style server for Go (see [mvp.md](../mvp.md), I
 ### 9. Make the store safe for concurrent use
 
 - **Objective:** protect the store with a `sync.RWMutex` so that parallel `GET` and `SET` calls pass `go test -race`.
-- **Owned files:** `store/store.go` (starts from the lesson 7 and 8 solution), `store/race_test.go`.
+- **Owned files:** `store/store.go` and `store/expiry.go` (start from the lesson 8 solution), `store/race_test.go`.
 - **Tests:** `TestStoreConcurrentSetGet` (run with `-race`), `TestStoreConcurrentExpiry`.
 - **Trade-off:** one `RWMutex` around the whole map is easy to prove correct and lets reads run in parallel, but writers block everyone. Sharding the map reduces that and is not worth the complexity at this size.
 - **Builds on:** 8 (the store with expiry). The check runner runs this lesson's tests with `-race`.
@@ -115,7 +115,7 @@ The ten MVP lessons of the Redis-style server for Go (see [mvp.md](../mvp.md), I
 
 - **Objective:** start a goroutine that removes expired keys on an interval and stops when its `context.Context` is cancelled.
 - **Owned files:** `store/sweeper.go` (stub), `store/sweeper_test.go`.
-- **Tests:** `TestSweepRemovesExpiredKeys`, `TestSweepKeepsLiveKeys`, `TestSweepStopsOnCancel`.
+- **Tests:** `TestSweepRemovesExpiredKeys`, `TestSweepKeepsLiveKeys`, `TestSweepStopsOnCancel`, `TestSweeperWithoutInterval`.
 - **Trade-off:** a periodic sweep bounds memory held by dead keys, but it holds the lock while it scans and adds latency for commands. Scanning in small batches trades sweep speed for shorter pauses.
 - **Builds on:** 9 (the locked store) and 8 (the clock and deadlines). Closes the course: a server that parses, serves, stores and expires.
 
