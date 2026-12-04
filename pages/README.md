@@ -29,7 +29,7 @@ Languages and frameworks are not the headline. The site says "starting with go a
 
 ## Marketing layer
 
-The site may use the marketing surfaces in [brand/README.md](../brand/README.md#marketing-surfaces): dot grid, hero glow, typing animation and one-time reveal. They live in `ui/src/styles/marketing.css`. The page ends in an action (star, pick an issue, write a lesson) and every island has a no-JavaScript fallback.
+The site may use the marketing surfaces in [brand/README.md](../brand/README.md#marketing-surfaces): dot grid, hero glow, typing animation and one-time reveal. They live in `ui/src/styles/marketing.css`. The web app may use them too, from its own `web/src/components.css`, but not on the lesson, quiz and review screens. The page ends in an action (star, pick an issue, write a lesson) and every island has a no-JavaScript fallback.
 
 The social card is `public/og.png` (1200x630: mark, wordmark and tagline). Re-make it when the tagline changes.
 
