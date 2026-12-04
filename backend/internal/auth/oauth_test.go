@@ -147,6 +147,7 @@ func TestOAuthFlow(t *testing.T) {
 	})
 
 	t.Run("binds the code to the cookie", func(t *testing.T) {
+		svc.ConfigureOAuth(auth.OAuthConfig{BaseURL: "https://loopback.test/api/v1", Providers: map[string]auth.Provider{"github": gh}})
 		state, nonce := start("github")
 		code, binding, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
 		if err != nil {
