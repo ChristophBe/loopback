@@ -16,28 +16,41 @@ type State =
 /** The route segment of a set type: `/practice/quiz/:id` and `/practice/flashcards/:id`. */
 export const setPath = (type: string) => (type === 'quiz' ? 'quiz' : 'flashcards')
 
-/** Loads the sets of one type, or undefined when the API call fails. */
-export function useSets(type: SetType) {
+/** The result of `useExercise`: the exercise once loaded, else why there is none yet. */
+export type ExerciseState =
+  | { status: 'loading' }
+  | { status: 'failed' }
+  | { status: 'notFound' }
+  | { status: 'ready'; exercise: Exercise }
+
+/**
+ * Loads one exercise through `GET /exercises/{id}`. An id that is not a positive
+ * integer, an unknown id and an exercise of another type are all `notFound`.
+ */
+export function useExercise(id: string | undefined, type: SetType): ExerciseState {
   const { api } = useAuth()
-  const [sets, setSets] = useState<Exercise[] | undefined>()
-  const [failed, setFailed] = useState(false)
+  const [loaded, setLoaded] = useState<{ id: string; state: ExerciseState }>()
+  const valid = /^[1-9]\d*$/.test(id ?? '')
 
   useEffect(() => {
+    if (!valid || !id) return
     let active = true
+    const done = (state: ExerciseState) => active && setLoaded({ id, state })
     api
-      .GET('/exercises', { params: { query: { type } } })
-      .then(({ data }) => {
-        if (!active) return
-        setSets(data)
-        setFailed(!data)
+      .GET('/exercises/{id}', { params: { path: { id: Number(id) } } })
+      .then(({ data, response }) => {
+        if (data)
+          done(data.type === type ? { status: 'ready', exercise: data } : { status: 'notFound' })
+        else done({ status: response.status === 404 ? 'notFound' : 'failed' })
       })
-      .catch(() => active && setFailed(true))
+      .catch(() => done({ status: 'failed' }))
     return () => {
       active = false
     }
-  }, [api, type])
+  }, [api, id, type, valid])
 
-  return { sets, failed }
+  if (!valid) return { status: 'notFound' }
+  return loaded && loaded.id === id ? loaded.state : { status: 'loading' }
 }
 
 /** Groups the sets by course in course order and drops courses without sets. */

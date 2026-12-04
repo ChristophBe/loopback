@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 
 import { FlashcardView } from './FlashcardView'
-import { useSets } from './PracticePage'
+import { useExercise } from './PracticePage'
 import { QuizView } from './QuizView'
 
 type SetType = 'quiz' | 'flashcard'
@@ -16,13 +16,12 @@ export function PracticeSet({ type }: { type: SetType }) {
 
 function SetView({ type, retry }: { type: SetType; retry: () => void }) {
   const { id } = useParams()
-  const { sets, failed } = useSets(type)
-  const set = /^[1-9]\d*$/.test(id ?? '') ? sets?.find((s) => s.id === Number(id)) : undefined
+  const state = useExercise(id, type)
 
   return (
     <main className="page">
       <p className="lb-label">practice · {type}</p>
-      {failed ? (
+      {state.status === 'failed' ? (
         <>
           <h1>{type}</h1>
           <p className="fail">✗ fail: could not reach the API</p>
@@ -30,16 +29,17 @@ function SetView({ type, retry }: { type: SetType; retry: () => void }) {
             retry
           </button>
         </>
-      ) : !sets ? (
+      ) : state.status === 'loading' ? (
         <p>$ loading</p>
-      ) : set && type === 'flashcard' ? (
-        <FlashcardView key={set.id} set={set} />
-      ) : set ? (
-        type === 'quiz' ? (
-          <QuizView key={set.id} id={set.id} title={set.title} payload={set.payload} />
-        ) : (
-          <h1>{set.title}</h1>
-        )
+      ) : state.status === 'ready' && type === 'flashcard' ? (
+        <FlashcardView key={state.exercise.id} set={state.exercise} />
+      ) : state.status === 'ready' ? (
+        <QuizView
+          key={state.exercise.id}
+          id={state.exercise.id}
+          title={state.exercise.title}
+          payload={state.exercise.payload}
+        />
       ) : (
         <>
           <h1>{type} not found</h1>

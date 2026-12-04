@@ -39,6 +39,11 @@ function setup(path: string, { failing = false, empty = false } = {}) {
       if (empty) return json([])
       return json(url.searchParams.get('type') === 'quiz' ? quizzes : flashcards)
     }
+    const one = /\/exercises\/(\d+)$/.exec(url.pathname)
+    if (one) {
+      const found = [...quizzes, ...flashcards].find((e) => e.id === Number(one[1]))
+      return found ? json(found) : json({ error: 'not_found' }, 404)
+    }
     return json({}, 404)
   }
   render(
