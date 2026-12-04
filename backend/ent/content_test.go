@@ -2,7 +2,6 @@ package ent_test
 
 import (
 	"context"
-	"os"
 	"testing"
 
 	_ "github.com/lib/pq"
@@ -14,16 +13,13 @@ import (
 )
 
 func TestContentEntities(t *testing.T) {
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL is not set")
-	}
-	client := enttest.Open(t, "postgres", url)
+	client := enttest.Open(t, "postgres", testDatabaseURL(t))
 	t.Cleanup(func() { _ = client.Close() })
 	ctx := context.Background()
 
-	cv := client.ContentVersion.Create().SetChecksum("sum-" + t.Name()).SaveX(ctx)
-	c := client.Course.Create().SetLanguage(course.LanguageGo).SetProject("kv-store").SetTitle("KV store").SaveX(ctx)
+	project := uniq(t, "kv-store")
+	cv := client.ContentVersion.Create().SetChecksum(uniq(t, "sum")).SaveX(ctx)
+	c := client.Course.Create().SetLanguage(course.LanguageGo).SetProject(project).SetTitle("KV store").SaveX(ctx)
 	l := client.Lesson.Create().
 		SetSlug("01-hello").SetOrder(1).SetTitle("Hello").SetMinutes(5).SetXp(10).
 		SetBody("## Objective").SetOwnedFiles([]string{"main.go"}).SetHints([]string{"read the test"}).
@@ -33,7 +29,7 @@ func TestContentEntities(t *testing.T) {
 		SetSlug("quiz-maps").SetType(exercise.TypeQuiz).SetTitle("Maps").
 		SetPayload(map[string]any{"questions": []any{}}).SetCourse(c).SetContentVersion(cv).SaveX(ctx)
 
-	got := client.Course.Query().Where(course.Project("kv-store")).WithLessons().WithExercises().OnlyX(ctx)
+	got := client.Course.Query().Where(course.Project(project)).WithLessons().WithExercises().OnlyX(ctx)
 	if len(got.Edges.Lessons) != 1 || got.Edges.Lessons[0].ID != l.ID {
 		t.Errorf("lessons = %v", got.Edges.Lessons)
 	}
