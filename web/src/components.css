@@ -510,7 +510,7 @@
 .lb-glow::before {
   background-image:
     radial-gradient(
-      ellipse at 0% 50%,
+      ellipse at var(--lb-glow-x, 0%) 50%,
       color-mix(in srgb, var(--lb-hue) 16%, transparent),
       transparent 55%
     ),
@@ -520,14 +520,8 @@
     24px 24px;
 }
 
-.lb-glow--right::before {
-  background-image:
-    radial-gradient(
-      ellipse at 100% 50%,
-      color-mix(in srgb, var(--lb-hue) 16%, transparent),
-      transparent 55%
-    ),
-    radial-gradient(var(--lb-line) 1px, transparent 1px);
+.lb-glow--right {
+  --lb-glow-x: 100%;
 }
 
 /* Numbered step cards: a hue edge on top and a large numeral. */
