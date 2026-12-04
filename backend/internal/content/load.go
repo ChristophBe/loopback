@@ -540,7 +540,7 @@ func checkReview(f *file, doc map[string]any, r gen.ReviewSchemaJson) {
 		switch {
 		case fl.Line < 1:
 			f.add(field+".line", "must be 1 or more")
-		case r.Code.Source != "" && fl.Line > lines:
+		case fl.Line > lines:
 			f.add(field+".line", fmt.Sprintf("must be at most %d, the number of lines in code.source", lines))
 		case seen[fl.Line]:
 			f.add(field+".line", fmt.Sprintf("flags line %d more than once", fl.Line))
