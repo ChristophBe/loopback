@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Checks a running local stack: health, the Dex sign-in, the imported lessons and the web app.
+# Checks a running local stack: health, the Dex sign-in, the imported lessons, a lesson completion
+# with its progress and stats, and the web app.
 # Reads the host ports from .env (API_PORT, WEB_PORT), like deploy/compose.yaml.
 set -euo pipefail
 
@@ -57,6 +58,50 @@ lessons="$(curl "${curl_retry[@]}" -H "Authorization: Bearer $access" "$api/cour
 count="$(json 'print(len(d))' <<<"$lessons")"
 [ "$count" -gt 0 ] || fail "course $course has no lessons"
 echo "ok courses and $count lessons"
+
+# Complete the first lesson of the course, as the plugin does. The Dex user is the same on every run,
+# so a lesson done by an earlier run is a repeat: it is recorded again but awards no XP and no new
+# streak day. The XP and streak checks therefore compare with the stats from before.
+auth=(-H "Authorization: Bearer $access")
+tz="Europe/Berlin"
+lesson_id="$(json 'print(min(d, key=lambda l: l["order"])["id"])' <<<"$lessons")"
+lesson_xp="$(json 'print(min(d, key=lambda l: l["order"])["xp"])' <<<"$lessons")"
+before_progress="$(curl "${curl_retry[@]}" "${auth[@]}" "$api/me/progress")" || fail "GET /me/progress"
+before_xp="$(curl "${curl_retry[@]}" "${auth[@]}" -H "X-Time-Zone: $tz" "$api/me/stats" | json 'print(d["xp"])')" || fail "GET /me/stats"
+fresh="$(json "print('yes' if $lesson_id not in d['completedLessonIds'] else 'no')" <<<"$before_progress")"
+
+# curl_retry is left out here: a retry must not hide a failed first request. The key is new on every run.
+key="$(python3 -c 'import uuid; print(uuid.uuid4())')"
+body='{"passed":true,"tests":[{"name":"check.sh","status":"pass"}]}'
+complete() {
+	curl --silent --show-error --write-out '\n%{http_code}' -X POST "${auth[@]}" -H "Idempotency-Key: $key" -H "X-Time-Zone: $tz" \
+		-H 'Content-Type: application/json' -d "$body" "$api/lessons/$lesson_id/completions"
+}
+out="$(complete)" || fail "POST completion"
+[ "${out##*$'\n'}" = 201 ] || fail "completion answered ${out##*$'\n'}, want 201: ${out%$'\n'*}"
+first="${out%$'\n'*}"
+[ "$(json 'print(d["lessonId"])' <<<"$first")" = "$lesson_id" ] || fail "completion is for another lesson: $first"
+echo "ok lesson $lesson_id completed"
+
+out="$(complete)" || fail "POST completion replay"
+[ "${out##*$'\n'}" = 200 ] || fail "replay answered ${out##*$'\n'}, want 200: ${out%$'\n'*}"
+[ "$(json 'print(json.dumps(d, sort_keys=True))' <<<"${out%$'\n'*}")" = "$(json 'print(json.dumps(d, sort_keys=True))' <<<"$first")" ] ||
+	fail "replay returned another completion: ${out%$'\n'*}"
+echo "ok completion replay"
+
+progress="$(curl "${curl_retry[@]}" "${auth[@]}" "$api/me/progress")" || fail "GET /me/progress"
+json "sys.exit(0 if $lesson_id in d['completedLessonIds'] else 1)" <<<"$progress" || fail "progress does not list lesson $lesson_id"
+stats="$(curl "${curl_retry[@]}" "${auth[@]}" -H "X-Time-Zone: $tz" "$api/me/stats")" || fail "GET /me/stats"
+want_xp="$before_xp"
+[ "$fresh" = yes ] && want_xp=$((before_xp + lesson_xp))
+[ "$(json 'print(d["xp"])' <<<"$stats")" = "$want_xp" ] || fail "xp is not $want_xp (the replay must not award twice): $stats"
+streak="$(json 'print(d["streakDays"])' <<<"$stats")"
+if [ "$fresh" = yes ] && [ "$before_xp" = 0 ]; then
+	[ "$streak" = 1 ] || fail "streak is $streak, want 1 after the first completion: $stats"
+else
+	[ "$streak" -ge 1 ] || fail "streak is $streak after a completion: $stats"
+fi
+echo "ok progress and stats: xp $want_xp, streak $streak"
 
 # The web app serves its page and proxies the API: sign in with the refresh token as the browser does.
 curl "${curl_retry[@]}" "$web/" | grep -q '<div id="root">' || fail "web index"
