@@ -138,7 +138,7 @@ export function ComponentsPage() {
             <p className="lb-label">rust · redis-lite · lesson 03 · 5 min</p>
             <h3 className="lb-lesson__title">read a line from the socket</h3>
             <div className="lb-lesson__foot">
-              <span className="lb-lesson__xp--done">✓ 50 xp</span>
+              <span className="lb-lesson__xp--done">✓ done</span>
               <button type="button" className="lb-btn">
                 redo
               </button>
