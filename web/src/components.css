@@ -430,6 +430,10 @@
   background: color-mix(in srgb, var(--lb-surface-0) 88%, transparent);
 }
 
+.lb-sticky--static {
+  position: static;
+}
+
 .lb-sticky--scrolled {
   border-bottom-color: var(--lb-line);
 }
@@ -494,8 +498,10 @@
   --lb-hue: var(--lb-syn-number);
 }
 
-/* Dot grid and glow: one layer behind a band that fades out at the top and bottom. */
-.lb-dotgrid::before {
+/* Dot grid and glow: one layer behind a band that fades out at the top and bottom. A glow paints
+   its own dot grid, so use lb-dotgrid or lb-glow, not both. */
+.lb-dotgrid::before,
+.lb-glow::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -564,6 +570,8 @@
    number of characters with --lb-chars, for example style="--lb-chars: 24". */
 .lb-typing {
   display: block;
+  font-family: var(--lb-font-mono);
+  font-size: var(--lb-type-code-size);
   width: calc(var(--lb-chars) * 1ch);
   max-width: 100%;
   overflow: hidden;

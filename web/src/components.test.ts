@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 
 // tests run from web/
 const readme = readFileSync('../brand/README.md', 'utf8')
@@ -29,6 +29,8 @@ describe('brand components', () => {
     const linear = rules.split('\n').filter((line) => line.includes('linear-gradient'))
     expect(linear.filter((line) => !/mask-image/.test(line))).toEqual([])
     expect(rules).not.toMatch(/conic-gradient|repeating-/)
+    const owners = [...rules.matchAll(/([^{}]+)\{[^{}]*radial-gradient/g)].map((m) => m[1].trim())
+    expect(owners.filter((selector) => !/::before\s*$/.test(selector))).toEqual([])
   })
 
   it('sets the spacing of the marketing surfaces from variables, never from raw lengths', () => {
@@ -49,7 +51,15 @@ describe('brand components', () => {
     const guard = marketing.indexOf('@media (prefers-reduced-motion: no-preference)')
     expect(guard).toBeGreaterThan(-1)
     expect(marketing.indexOf('animation')).toBeGreaterThan(guard)
+    expect(marketing.indexOf('transition')).toBe(-1)
     expect(marketing).toContain('animation: lb-typing')
     expect(marketing).toContain('animation: lb-reveal')
+  })
+
+  it('keeps the marketing classes off the lesson, quiz and review screens', () => {
+    const marketing = /\blb-(?:band|dotgrid|glow|display|typing|reveal|hue|sticky|steps)/
+    for (const file of readdirSync('src/pages').filter((name) => /\.tsx$/.test(name))) {
+      expect(readFileSync(`src/pages/${file}`, 'utf8'), file).not.toMatch(marketing)
+    }
   })
 })

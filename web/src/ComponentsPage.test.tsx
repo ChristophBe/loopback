@@ -32,7 +32,7 @@ describe('ComponentsPage', () => {
       '.lb-sticky',
       '.lb-display',
       '.lb-typing',
-      '.lb-band.lb-dotgrid.lb-glow',
+      '.lb-band.lb-glow',
       '.lb-glow--right',
       '.lb-hue--keyword',
       '.lb-hue--string',
@@ -44,7 +44,8 @@ describe('ComponentsPage', () => {
       expect(container.querySelector(selector), selector).not.toBeNull()
     }
     expect(container.querySelectorAll('.lb-steps__item')).toHaveLength(3)
-    expect(screen.getByText('$ loopback start redis-lite')).toBeInTheDocument()
+    const typing = container.querySelector('.lb-typing') as HTMLElement
+    expect(typing.style.getPropertyValue('--lb-chars')).toBe(String(typing.textContent?.length))
   })
 
   it('fills the xp segments by the share of xp earned', () => {
