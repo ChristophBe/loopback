@@ -35,7 +35,7 @@ fn get_after_expiry() {
     assert_eq!(store.get(b"k"), Some(b"v".to_vec()));
     clock.advance(secs(10));
     assert_eq!(store.get(b"k"), None, "the key is gone at its deadline");
-    assert_eq!(store.len(), 1, "nothing removes the key before lesson 10");
+    assert_eq!(store.len(), 1, "nothing removes the key before lesson 11");
 
     store.set_ex(b"zero".to_vec(), b"v".to_vec(), Duration::ZERO);
     assert_eq!(store.get(b"zero"), None, "a ttl of zero expires at once");

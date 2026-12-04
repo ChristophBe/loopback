@@ -490,6 +490,17 @@
       "explanation": "A new value without EX means no expiry, as in Redis."
     },
     {
+      "prompt": "Why does set_ex add the ttl to the time with checked_add?",
+      "choices": [
+        "An overflow returns None, which means no deadline, instead of a panic",
+        "It rounds the deadline up to the next whole second",
+        "It makes the clock thread-safe without a lock",
+        "It lets a ttl of zero keep the key forever"
+      ],
+      "answer": 0,
+      "explanation": "Instant + Duration panics when the sum does not fit. checked_add returns None instead, and the store treats None as a key without a deadline."
+    },
+    {
       "prompt": "What does SET k v EX abc get as reply?",
       "choices": [
         "An error, and nothing changes",
@@ -499,6 +510,17 @@
       ],
       "answer": 0,
       "explanation": "str::parse turns text from outside into a number, and a failure becomes an error reply at the edge of the program."
+    },
+    {
+      "prompt": "What does SET k v PX 10 get as reply?",
+      "choices": [
+        "OK, with a deadline of 10 milliseconds",
+        "OK, with a deadline of 10 seconds",
+        "ERR syntax error, and nothing changes",
+        "The null reply, because PX is unknown"
+      ],
+      "answer": 2,
+      "explanation": "Only SET key value EX seconds is accepted with more than two arguments. Any other shape is a syntax error, and the reply does not repeat what the client sent."
     },
     {
       "prompt": "What does an RwLock allow?",

@@ -3,16 +3,16 @@ id: rust-redis-09-share-the-store-between-threads
 type: lesson
 language: rust
 project: redis-server
-order: 9
+order: 10
 title: Share the store between threads
 minutes: 5
 xp: 100
 ownedFiles:
   - src/store/shared.rs
   - tests/store_concurrent.rs
-referenceSolution: solutions/09-share-the-store-between-threads
-starterFiles: starter/09-share-the-store-between-threads
-testFiles: tests/09-share-the-store-between-threads
+referenceSolution: solutions/10-share-the-store-between-threads
+starterFiles: starter/10-share-the-store-between-threads
+testFiles: tests/10-share-the-store-between-threads
 hints:
   - 'Change the field to `Arc<RwLock<Store>>` and `with_clock` to `RwLock::new(Store::with_clock(clock))`. `use std::sync::RwLock` replaces `Mutex`.'
   - '`self.inner.read()` returns a guard that gives `&Store`, and `self.inner.write()` a guard that gives `&mut Store`. `get`, `len` and `is_empty` only read. `set` and `set_ex` write.'
@@ -32,12 +32,12 @@ Change the inside of `SharedStore` from a `Mutex` to an `RwLock`, so that parall
 
 ## Instructions
 
-Edit `src/store/shared.rs`. The public methods of `SharedStore` stay as they are, so `src/server/kv.rs` and the tests of lessons 7 and 8 do not change.
+Edit `src/store/shared.rs`. The public methods of `SharedStore` stay as they are, so `src/server/kv.rs` and the tests of lessons 7 to 9 do not change.
 
 - Replace the `Mutex` by an `RwLock`. `get`, `len` and `is_empty` take the read lock, and `set` and `set_ex` take the write lock.
 - Add the helpers `read` and `write` and use them in every method.
 - A poisoned lock does not stop the server. Take the guard out of the error with `PoisonError::into_inner`.
-- Keep the behavior of lessons 7 and 8: their tests run too.
+- Keep the behavior of lessons 7 to 9: their tests run too.
 
 Run `cargo test` to check your work. Most tests of this lesson also pass with a `Mutex`, because a `Mutex` is correct. Two tests need the `RwLock`: one has two readers meet inside the store, and one lets a thread panic while it holds the write lock.
 
