@@ -47,6 +47,16 @@ function writeRefreshToken(token: string | null) {
 class SessionStore {
   private accessToken: string | undefined
   private inFlight: Promise<boolean> | undefined
+  /** Counts the sign-outs, so a refresh that started before one can tell. */
+  private signOutCount = 0
+
+  get signOuts() {
+    return this.signOutCount
+  }
+
+  noteSignOut() {
+    this.signOutCount++
+  }
 
   getAccessToken() {
     return this.accessToken
@@ -99,22 +109,28 @@ export function AuthProvider({
     setStatus('signedOut')
   }, [session])
 
-  // Revokes the refresh token on the server without waiting for it, so a
-  // failing request cannot keep the learner signed in.
+  // Revokes a refresh token without waiting for the result. keepalive lets the
+  // request outlive the page, and a failure leaves the token to expire.
+  const revoke = useCallback(
+    (refreshToken: string) =>
+      createApi(baseUrl, fetchImpl)
+        .POST('/auth/logout', { body: { refreshToken }, keepalive: true })
+        .catch(() => undefined),
+    [baseUrl, fetchImpl],
+  )
+
   const signOut = useCallback(() => {
     const refreshToken = readRefreshToken()
+    session.noteSignOut()
     clearSession()
-    if (refreshToken !== null) {
-      createApi(baseUrl, fetchImpl)
-        .POST('/auth/logout', { body: { refreshToken } })
-        .catch(() => undefined)
-    }
-  }, [baseUrl, fetchImpl, clearSession])
+    if (refreshToken !== null) void revoke(refreshToken)
+  }, [session, clearSession, revoke])
 
   const refresh = useCallback(() => {
     return session.share(() =>
       (async () => {
         const refreshToken = readRefreshToken()
+        const signOuts = session.signOuts
         if (refreshToken === null) {
           clearSession()
           return false
@@ -124,6 +140,11 @@ export function AuthProvider({
             body: { refreshToken },
           })
           if (data) {
+            if (session.signOuts !== signOuts) {
+              // Signed out while the request ran: revoke the new token, keep the session closed.
+              void revoke(data.refreshToken)
+              return false
+            }
             signIn(data)
             return true
           }
@@ -140,7 +161,7 @@ export function AuthProvider({
         return false
       })(),
     )
-  }, [baseUrl, fetchImpl, session, signIn, clearSession])
+  }, [baseUrl, fetchImpl, session, signIn, clearSession, revoke])
 
   const api = useMemo(
     () =>
