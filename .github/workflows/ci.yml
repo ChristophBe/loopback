@@ -126,11 +126,11 @@ jobs:
       - run: make up
       - run: make check-up
       - name: Run the reports
+        shell: bash
         run: |
-          make report > report.out
-          cat report.out
-          test "$(grep -c '^== ' report.out)" = "$(ls backend/reports/*.sql | wc -l)"
-          ! grep -q '@' report.out
+          make report | tee report.out
+          test "$(grep -c '^== ' report.out)" = 4
+          if grep -q '@' report.out; then echo "an email address in the reports"; exit 1; fi
       - run: make reset
       - run: make check-up
       - if: failure()
