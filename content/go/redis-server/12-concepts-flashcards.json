@@ -47,7 +47,7 @@
     },
     {
       "front": "What does bufio.Reader add for a parser?",
-      "back": "Buffered reads and helpers such as ReadString and io.ReadFull on a stream, at the price of owning the buffer."
+      "back": "Buffered reads with methods such as ReadString, and a reader that works with io.ReadFull, at the price of owning the buffer."
     },
     {
       "front": "Which four reply types does the server write?",
@@ -156,6 +156,30 @@
     {
       "front": "What is the price of one RWMutex around the whole map?",
       "back": "A writer blocks everyone. Sharding reduces that but is more code."
+    },
+    {
+      "front": "What is the boundary of expiry: when is a key expired?",
+      "back": "When the time is at or after its deadline (now >= deadline)."
+    },
+    {
+      "front": "What does Sweep return?",
+      "back": "The number of keys it removed from both maps."
+    },
+    {
+      "front": "Which lock does Get take and why?",
+      "back": "The read lock (RLock), because it only reads and many readers may run at once."
+    },
+    {
+      "front": "What does ParseBulkString do for a length below -1 or a non-numeric length?",
+      "back": "It returns an error."
+    },
+    {
+      "front": "What does ReadCommand do when the input does not start with * or an element is not a bulk string?",
+      "back": "It returns an error."
+    },
+    {
+      "front": "What does Dispatch do with a command name longer than 32 bytes?",
+      "back": "It replies with a one-line -ERR and never puts the name into the reply."
     },
     {
       "front": "What does StartSweeper do?",
