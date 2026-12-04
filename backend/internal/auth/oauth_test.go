@@ -75,11 +75,11 @@ func TestOAuthFlow(t *testing.T) {
 
 	t.Run("creates user and identity", func(t *testing.T) {
 		state, nonce := start("github")
-		code, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
+		code, binding, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
 		if err != nil {
 			t.Fatal(err)
 		}
-		tokens, err := svc.ExchangeOAuthCode(ctx, code)
+		tokens, err := svc.ExchangeOAuthCode(ctx, code, binding)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -95,11 +95,11 @@ func TestOAuthFlow(t *testing.T) {
 
 	t.Run("signs in again with the same identity", func(t *testing.T) {
 		state, nonce := start("github")
-		code, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
+		code, binding, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
 		if err != nil {
 			t.Fatal(err)
 		}
-		tokens, err := svc.ExchangeOAuthCode(ctx, code)
+		tokens, err := svc.ExchangeOAuthCode(ctx, code, binding)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -116,11 +116,11 @@ func TestOAuthFlow(t *testing.T) {
 			"github": &fakeProvider{profile: auth.Profile{ID: fmt.Sprintf("gh-link-%d", suffix), Email: existing.Email, EmailVerified: true}},
 		}})
 		state, nonce := start("github")
-		code, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
+		code, binding, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
 		if err != nil {
 			t.Fatal(err)
 		}
-		tokens, err := svc.ExchangeOAuthCode(ctx, code)
+		tokens, err := svc.ExchangeOAuthCode(ctx, code, binding)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -134,21 +134,48 @@ func TestOAuthFlow(t *testing.T) {
 
 	t.Run("exchanges the code once", func(t *testing.T) {
 		state, nonce := start("github")
-		code, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
+		code, binding, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := svc.ExchangeOAuthCode(ctx, code); err != nil {
+		if _, err := svc.ExchangeOAuthCode(ctx, code, binding); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := svc.ExchangeOAuthCode(ctx, code); !errors.Is(err, auth.ErrInvalidToken) {
+		if _, err := svc.ExchangeOAuthCode(ctx, code, binding); !errors.Is(err, auth.ErrInvalidToken) {
+			t.Errorf("reuse: err = %v, want ErrInvalidToken", err)
+		}
+	})
+
+	t.Run("binds the code to the cookie", func(t *testing.T) {
+		state, nonce := start("github")
+		code, binding, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := svc.OAuthBindingCookie(binding)
+		if c.Name != auth.OAuthBindingCookie || c.Value != binding || !c.HttpOnly || !c.Secure || c.Path != "/api/v1/auth/oauth/exchange" || c.MaxAge != 60 {
+			t.Errorf("cookie = %+v", c)
+		}
+		if c := svc.ClearOAuthBindingCookie(); c.Value != "" || c.MaxAge >= 0 || c.Path != "/api/v1/auth/oauth/exchange" {
+			t.Errorf("clear cookie = %+v", c)
+		}
+		for name, wrong := range map[string]string{"missing": "", "wrong": binding + "x", "state cookie": nonce} {
+			if _, err := svc.ExchangeOAuthCode(ctx, code, wrong); !errors.Is(err, auth.ErrInvalidToken) {
+				t.Errorf("%s: err = %v, want ErrInvalidToken", name, err)
+			}
+		}
+		// The failed attempts did not consume the code.
+		if _, err := svc.ExchangeOAuthCode(ctx, code, binding); err != nil {
+			t.Errorf("exchange with the cookie after failed attempts: %v", err)
+		}
+		if _, err := svc.ExchangeOAuthCode(ctx, code, binding); !errors.Is(err, auth.ErrInvalidToken) {
 			t.Errorf("reuse: err = %v, want ErrInvalidToken", err)
 		}
 	})
 
 	t.Run("rejects an expired, forged or unknown code", func(t *testing.T) {
 		state, nonce := start("github")
-		code, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
+		code, binding, err := svc.FinishOAuth(ctx, "github", "good", state, nonce)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -161,12 +188,12 @@ func TestOAuthFlow(t *testing.T) {
 			"state":      state,
 			"no payload": "." + code,
 		} {
-			if _, err := svc.ExchangeOAuthCode(ctx, c); !errors.Is(err, auth.ErrInvalidToken) {
+			if _, err := svc.ExchangeOAuthCode(ctx, c, binding); !errors.Is(err, auth.ErrInvalidToken) {
 				t.Errorf("%s: err = %v, want ErrInvalidToken", name, err)
 			}
 		}
 		clk.advance(61 * time.Second)
-		if _, err := svc.ExchangeOAuthCode(ctx, code); !errors.Is(err, auth.ErrInvalidToken) {
+		if _, err := svc.ExchangeOAuthCode(ctx, code, binding); !errors.Is(err, auth.ErrInvalidToken) {
 			t.Errorf("expired: err = %v, want ErrInvalidToken", err)
 		}
 	})
@@ -192,7 +219,7 @@ func TestOAuthFlow(t *testing.T) {
 		profile := auth.Profile{ID: fmt.Sprintf("gh-unv-%d", suffix), Email: existing.Email, EmailVerified: true}
 		svc.ConfigureOAuth(auth.OAuthConfig{BaseURL: "https://loopback.test", Providers: map[string]auth.Provider{"github": &fakeProvider{profile: profile}}})
 		state, nonce := start("github")
-		if _, err := svc.FinishOAuth(ctx, "github", "good", state, nonce); !errors.Is(err, auth.ErrUnverifiedAccount) {
+		if _, _, err := svc.FinishOAuth(ctx, "github", "good", state, nonce); !errors.Is(err, auth.ErrUnverifiedAccount) {
 			t.Fatalf("err = %v, want ErrUnverifiedAccount", err)
 		}
 		if n := existing.QueryIdentities().CountX(ctx); n != 0 {
@@ -225,12 +252,12 @@ func TestOAuthFlow(t *testing.T) {
 			"provider mismatch": {"github", googleState, googleNonce},
 		}
 		for name, c := range cases {
-			if _, err := svc.FinishOAuth(ctx, c[0], "good", c[1], c[2]); !errors.Is(err, auth.ErrInvalidState) {
+			if _, _, err := svc.FinishOAuth(ctx, c[0], "good", c[1], c[2]); !errors.Is(err, auth.ErrInvalidState) {
 				t.Errorf("%s: err = %v, want ErrInvalidState", name, err)
 			}
 		}
 		clk.advance(11 * time.Minute)
-		if _, err := svc.FinishOAuth(ctx, "github", "good", state, nonce); !errors.Is(err, auth.ErrInvalidState) {
+		if _, _, err := svc.FinishOAuth(ctx, "github", "good", state, nonce); !errors.Is(err, auth.ErrInvalidState) {
 			t.Errorf("expired: err = %v", err)
 		}
 	})
@@ -241,14 +268,14 @@ func TestOAuthFlow(t *testing.T) {
 			"google": &fakeProvider{profile: auth.Profile{ID: "g1", Email: "x@example.com"}},
 		}})
 		state, nonce := start("github")
-		if _, err := svc.FinishOAuth(ctx, "github", "bad", state, nonce); !errors.Is(err, auth.ErrOAuthExchange) {
+		if _, _, err := svc.FinishOAuth(ctx, "github", "bad", state, nonce); !errors.Is(err, auth.ErrOAuthExchange) {
 			t.Errorf("bad code: %v", err)
 		}
 		state, nonce = start("google")
-		if _, err := svc.FinishOAuth(ctx, "google", "good", state, nonce); !errors.Is(err, auth.ErrEmailUnverified) {
+		if _, _, err := svc.FinishOAuth(ctx, "google", "good", state, nonce); !errors.Is(err, auth.ErrEmailUnverified) {
 			t.Errorf("unverified email: %v", err)
 		}
-		if _, err := svc.FinishOAuth(ctx, "gitlab", "good", state, nonce); !errors.Is(err, auth.ErrUnknownProvider) {
+		if _, _, err := svc.FinishOAuth(ctx, "gitlab", "good", state, nonce); !errors.Is(err, auth.ErrUnknownProvider) {
 			t.Errorf("unknown provider: %v", err)
 		}
 	})

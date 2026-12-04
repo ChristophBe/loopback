@@ -363,6 +363,9 @@ paths:
         provider gives no verified email, conflict for a user with an unverified email. Every
         redirect after the state check clears the oauth_state cookie, so the state works once.
         A 404 for an unknown provider keeps it, and so does a redirect for an invalid state.
+        A redirect with a one-time code also sets the oauth_binding cookie, whose value binds the
+        code to this browser: the code carries its hash, and only POST /auth/oauth/exchange with
+        the cookie accepts the code.
       tags: [auth]
       security: []
       parameters:
@@ -400,7 +403,11 @@ paths:
                 type: string
                 format: uri
             Set-Cookie:
-              description: Clears the oauth_state cookie, so that the state works once. Absent after an invalid state.
+              description: >-
+                Clears the oauth_state cookie, so that the state works once, and absent after an
+                invalid state. A redirect with a one-time code sends a second Set-Cookie header
+                that sets the oauth_binding cookie (HttpOnly, SameSite=Lax, 60 seconds, Path of
+                POST /auth/oauth/exchange).
               schema:
                 type: string
         "404":
@@ -410,11 +417,21 @@ paths:
       operationId: exchangeOAuthCode
       summary: Trade the one-time code of an OAuth sign-in for a token pair.
       description: >-
-        The callback redirects the browser to the web app with the code; the app sends it here.
-        The code lives 60 seconds and works once; a used, expired or unknown code yields
-        401 invalid_grant.
+        The callback redirects the browser to the web app with the code; the app sends it here
+        from the same browser, so the oauth_binding cookie that the callback set comes along. The
+        code lives 60 seconds and works once; a used, expired, unknown or forged code, and a code
+        without the matching oauth_binding cookie, yield 401 invalid_grant. A request without the
+        cookie does not use the code up, so the browser that holds the cookie can still exchange
+        it. Every answer deletes the oauth_binding cookie.
       tags: [auth]
       security: []
+      parameters:
+        - name: oauth_binding
+          in: cookie
+          required: false
+          description: The cookie that the OAuth callback set. It must match the hash in the code.
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -423,11 +440,38 @@ paths:
               $ref: "#/components/schemas/OAuthExchangeRequest"
       responses:
         "200":
-          $ref: "#/components/responses/Tokens"
+          description: A new access and refresh token.
+          headers:
+            Set-Cookie:
+              description: Deletes the oauth_binding cookie.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
         "400":
-          $ref: "#/components/responses/Error"
+          description: The request failed.
+          headers:
+            Set-Cookie:
+              description: Deletes the oauth_binding cookie.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
-          $ref: "#/components/responses/Error"
+          description: The request failed.
+          headers:
+            Set-Cookie:
+              description: Deletes the oauth_binding cookie.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /auth/device:
     post:
       operationId: startDeviceAuthorization

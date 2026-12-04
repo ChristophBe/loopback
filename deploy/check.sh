@@ -18,7 +18,7 @@ curl "${curl_retry[@]}" "$api/healthz" >/dev/null || fail "healthz"
 echo "ok healthz"
 
 # Sign in through Dex as the browser does: start the OAuth flow, submit the Dex login form,
-# follow the redirects up to the web app's callback page and trade its one-time code for tokens.
+# follow the redirects up to the web app's callback page and trade its one-time code for tokens, with the cookie jar.
 # The issuer is http://dex:5556/dex, a name only the compose network knows: --retry 10 --retry-delay 2 --retry-connrefused --connect-to reaches it
 # on the published port. The stack must use the default API_PORT 8080, the only callback Dex has registered. Redirects are followed by hand, because the last one points to the web app.
 dex_user="${DEX_USER:-dev@loopback.localhost}"
@@ -46,7 +46,8 @@ for _ in $(seq 1 10); do
 	esac
 done
 [ -n "$code" ] || fail "oauth flow did not reach the callback code"
-tokens="$(curl "${curl_retry[@]}" -X POST -H 'Content-Type: application/json' -d "{\"code\":\"$code\"}" "$api/auth/oauth/exchange")" || fail "oauth exchange"
+# The exchange needs the oauth_binding cookie that the callback set, so it reads the jar like the browser does.
+tokens="$(curl "${curl_retry[@]}" --cookie "$jar" -X POST -H 'Content-Type: application/json' -d "{\"code\":\"$code\"}" "$api/auth/oauth/exchange")" || fail "oauth exchange"
 access="$(json 'print(d["accessToken"])' <<<"$tokens")"
 echo "ok dex sign-in"
 
