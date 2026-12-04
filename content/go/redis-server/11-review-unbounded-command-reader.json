@@ -1,0 +1,33 @@
+{
+  "id": "go-redis-review-unbounded-command-reader",
+  "type": "review",
+  "language": "go",
+  "project": "redis-server",
+  "title": "Review a command reader",
+  "code": {
+    "language": "go",
+    "source": "package resp\n\nimport (\n\t\"bufio\"\n\t\"errors\"\n\t\"io\"\n\t\"strconv\"\n)\n\n// ReadCommand reads one array of bulk strings from r.\nfunc ReadCommand(r *bufio.Reader) ([]string, error) {\n\theader, err := r.ReadString('\\n')\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tif header[0] != '*' {\n\t\treturn nil, errors.New(\"resp: command must be an array\")\n\t}\n\tcount, _ := strconv.Atoi(header[1 : len(header)-2])\n\targs := make([]string, 0, count)\n\tfor i := 0; i < count; i++ {\n\t\tline, err := r.ReadString('\\n')\n\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\tn, err := strconv.Atoi(line[1 : len(line)-2])\n\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\tbuf := make([]byte, n+2)\n\t\tif _, err := io.ReadFull(r, buf); err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\targs = append(args, string(buf[:n]))\n\t}\n\treturn args, nil\n}\n"
+  },
+  "flaggedLines": [
+    {
+      "line": 19,
+      "note": "The line is sliced without checking that it ends in \\r\\n, so a short or malformed header can panic, and the error of Atoi is thrown away. Check the suffix, return an error for a bad number and reject a negative count."
+    },
+    {
+      "line": 20,
+      "note": "The capacity comes straight from the client. A header such as *1000000000 makes the server allocate gigabytes before any argument arrives. Cap the count with a constant and do not preallocate from it."
+    },
+    {
+      "line": 26,
+      "note": "The bulk header is sliced with the same unchecked [1:len-2] and does not check the $ prefix or the \\r\\n. A line like \"$\\n\" panics the connection goroutine. Validate the prefix and the suffix first, and reject a negative length."
+    },
+    {
+      "line": 30,
+      "note": "The buffer is as large as the length the client announces, so one 20-byte command can claim 512 MB. Cap the length and read through io.LimitReader so memory grows with the data that really arrives."
+    },
+    {
+      "line": 34,
+      "note": "The two bytes after the payload are read but never compared with \\r\\n, so a bulk string with a wrong terminator is accepted and the stream is out of sync. Check that buf ends in \\r\\n and return a protocol error otherwise."
+    }
+  ]
+}
