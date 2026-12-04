@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { docExamples, root, validateDoc, validateFile, validateTree } from '../content-validator.mjs'
+import { docExamples, root, validateDoc, validateFile, validateText, validateTree } from '../content-validator.mjs'
 
 const fixtures = new URL('./fixtures/', import.meta.url).pathname
 const types = ['lesson', 'quiz', 'flashcard', 'review']
@@ -34,6 +34,14 @@ test('invalid quiz and review name nested fields', () => {
   assert.ok(quiz.includes('questions.0.answer'))
   const review = validateFile(join(fixtures, 'invalid', 'review.json')).map((p) => p.field)
   assert.ok(review.includes('flaggedLines.0.note'))
+})
+
+test('review flags a line past the end and a duplicate line', () => {
+  const review = (lines) =>
+    JSON.stringify({ id: 'r', type: 'review', language: 'go', project: 'redis-server', title: 't', code: { language: 'go', source: 'a\nb\n' }, flaggedLines: lines.map((line) => ({ line, note: 'n' })) })
+  assert.deepEqual(validateText(review([1, 2]), false), [])
+  assert.deepEqual(validateText(review([3]), false).map((p) => p.field), ['flaggedLines.0.line'])
+  assert.deepEqual(validateText(review([1, 1]), false).map((p) => p.field), ['flaggedLines.1.line'])
 })
 
 test('lesson without Objective reports the section', () => {

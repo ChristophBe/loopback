@@ -529,15 +529,23 @@ func checkReview(f *file, doc map[string]any, r gen.ReviewSchemaJson) {
 	if len(r.FlaggedLines) == 0 {
 		f.add("flaggedLines", "must not be empty")
 	}
+	lines := strings.Count(strings.TrimSuffix(r.Code.Source, "\n"), "\n") + 1
+	seen := map[int]bool{}
 	for i, raw := range items(doc, "flaggedLines") {
 		field := fmt.Sprintf("flaggedLines[%d]", i)
 		if !f.shape(field, raw, []string{"line", "note"}) {
 			continue
 		}
 		fl := r.FlaggedLines[i]
-		if fl.Line < 1 {
+		switch {
+		case fl.Line < 1:
 			f.add(field+".line", "must be 1 or more")
+		case r.Code.Source != "" && fl.Line > lines:
+			f.add(field+".line", fmt.Sprintf("must be at most %d, the number of lines in code.source", lines))
+		case seen[fl.Line]:
+			f.add(field+".line", fmt.Sprintf("flags line %d more than once", fl.Line))
 		}
+		seen[fl.Line] = true
 		f.requireString(field+".note", fl.Note)
 	}
 }

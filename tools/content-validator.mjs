@@ -66,6 +66,20 @@ function bodyProblems(body) {
   return problems
 }
 
+// The schema cannot relate flaggedLines to code.source, so check here that each flagged line exists and is flagged once.
+function reviewProblems(data) {
+  const lines = data.code.source.replace(/\n$/, '').split('\n').length
+  const seen = new Set()
+  const problems = []
+  data.flaggedLines.forEach(({ line }, i) => {
+    const field = `flaggedLines.${i}.line`
+    if (line > lines) problems.push({ field, message: `must be at most ${lines}, the number of lines in code.source` })
+    else if (seen.has(line)) problems.push({ field, message: `flags line ${line} more than once` })
+    seen.add(line)
+  })
+  return problems
+}
+
 // Directories next to a lesson that hold files of the lesson, not lessons or exercises.
 const lessonFileDirs = ['solutions', 'starter', 'tests']
 
@@ -132,7 +146,8 @@ export function validateText(text, markdown, lessonDir) {
   if (!validate) {
     return [{ field: 'type', message: 'must be one of quiz, flashcard, review' }]
   }
-  return schemaProblems(validate, data)
+  const problems = schemaProblems(validate, data)
+  return problems.length || data.type !== 'review' ? problems : reviewProblems(data)
 }
 
 // template-* directories hold the learner template repos. The directories in lessonFileDirs hold the files of

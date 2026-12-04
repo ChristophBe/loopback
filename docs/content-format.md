@@ -158,7 +158,7 @@ A review shows flawed code and asks the learner to flag the bad lines. Besides t
 | `code.language` | string | `go` or `rust`. |
 | `code.source` | string | The code to review. Use `\n` for line breaks. |
 | `flaggedLines` | non-empty list | The lines the learner should flag. |
-| `flaggedLines[].line` | integer, 1 or more | One-based line number in `code.source`. |
+| `flaggedLines[].line` | integer, 1 or more | One-based line number in `code.source`. It must exist in the code, and each line is flagged once. |
 | `flaggedLines[].note` | string | What is wrong and what to do. |
 
 <!-- example: review -->

@@ -94,6 +94,14 @@ func TestLoadSkipsTemplates(t *testing.T) {
 	}
 }
 
+func TestLoadReviewLastLine(t *testing.T) {
+	root := sampleCopy(t)
+	write(t, root, "go/redis-server/r.json", `{"id":"r","type":"review","language":"go","project":"redis-server","title":"t","code":{"language":"go","source":"a\nb\n"},"flaggedLines":[{"line":1,"note":"n"},{"line":2,"note":"n"}]}`)
+	if _, err := content.Load(root); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestLoadExercise(t *testing.T) {
 	root := sampleCopy(t)
 	write(t, root, "go/redis-server/02-slices.json", quizJSON)
@@ -132,6 +140,8 @@ func TestLoadInvalid(t *testing.T) {
 		{"quiz no questions", "go/redis-server/q.json", strings.Replace(quizJSON, `[{"prompt":"p","choices":["a","b"],"answer":1,"explanation":"e"}]`, `[]`, 1), "go/redis-server/q.json", "questions"},
 		{"flashcard empty side", "go/redis-server/c.json", `{"id":"c","type":"flashcard","language":"go","project":"redis-server","title":"t","cards":[{"front":"f","back":""}]}`, "go/redis-server/c.json", "cards[0].back"},
 		{"review bad language", "go/redis-server/r.json", `{"id":"r","type":"review","language":"go","project":"redis-server","title":"t","code":{"language":"c","source":"x"},"flaggedLines":[{"line":1,"note":"n"}]}`, "go/redis-server/r.json", "code.language"},
+		{"review line past the end", "go/redis-server/r.json", `{"id":"r","type":"review","language":"go","project":"redis-server","title":"t","code":{"language":"go","source":"a\nb\n"},"flaggedLines":[{"line":3,"note":"n"}]}`, "go/redis-server/r.json", "flaggedLines[0].line"},
+		{"review duplicate line", "go/redis-server/r.json", `{"id":"r","type":"review","language":"go","project":"redis-server","title":"t","code":{"language":"go","source":"a\nb\n"},"flaggedLines":[{"line":1,"note":"n"},{"line":1,"note":"m"}]}`, "go/redis-server/r.json", "flaggedLines[1].line"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
