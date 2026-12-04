@@ -1,0 +1,460 @@
+{
+  "id": "go-redis-quiz",
+  "type": "quiz",
+  "language": "go",
+  "project": "redis-server",
+  "title": "Redis-style server in Go: concepts",
+  "questions": [
+    {
+      "prompt": "What does Parse return for the input \"+OK\\r\\n\"?",
+      "choices": [
+        "OK",
+        "+OK",
+        "OK\\r\\n",
+        "An error"
+      ],
+      "answer": 0,
+      "explanation": "Parse strips the + prefix and the trailing CRLF and returns what is left, so the text is OK."
+    },
+    {
+      "prompt": "What must Parse do with the input \"OK\\r\\n\", which has no + prefix?",
+      "choices": [
+        "Return OK and no error",
+        "Return an error",
+        "Return an empty string and no error",
+        "Panic"
+      ],
+      "answer": 1,
+      "explanation": "Without the type byte the input is not a simple string. Return an error, never guess and never panic on bad input."
+    },
+    {
+      "prompt": "Why does RESP end each frame with \\r\\n and start it with a type byte?",
+      "choices": [
+        "It makes the frame shorter than a fixed header",
+        "It lets the parser skip the terminator scan",
+        "A person can read it and telnet can talk to the server",
+        "It encrypts the payload"
+      ],
+      "answer": 2,
+      "explanation": "The framing is text, so it is easy to debug. The price is that the parser has to scan for the terminator."
+    },
+    {
+      "prompt": "What does ParseBulkString return for \"$5\\r\\nhello\\r\\n\"?",
+      "choices": [
+        "hello and false",
+        "$5 and true",
+        "An empty string and true",
+        "hello and true"
+      ],
+      "answer": 3,
+      "explanation": "It reads exactly 5 bytes after the length line and reports that a value is present."
+    },
+    {
+      "prompt": "What does ParseBulkString return for the null bulk string \"$-1\\r\\n\"?",
+      "choices": [
+        "An empty string, false and no error",
+        "An empty string, true and no error",
+        "An empty string and an error",
+        "A panic because the length is negative"
+      ],
+      "answer": 0,
+      "explanation": "-1 is the valid marker for a missing value. The bool tells it apart from an empty string, which is $0\\r\\n\\r\\n."
+    },
+    {
+      "prompt": "Why can a bulk string payload contain \\r\\n?",
+      "choices": [
+        "The parser escapes \\r\\n inside the payload",
+        "The length prefix says how many bytes to read, so the parser never scans for a terminator inside the payload",
+        "The payload is base64 encoded",
+        "Bulk strings are limited to ASCII letters"
+      ],
+      "answer": 1,
+      "explanation": "A length prefix makes the value binary-safe: read exactly that many bytes, then expect the closing CRLF."
+    },
+    {
+      "prompt": "The frame \"$10\\r\\nhello\\r\\n\" announces 10 bytes but has fewer. What should ParseBulkString do?",
+      "choices": [
+        "Return hello and true",
+        "Wait for more data inside the function",
+        "Return an error",
+        "Pad the payload with zero bytes"
+      ],
+      "answer": 2,
+      "explanation": "The parser must trust the length only after checking it against the data it has. A wrong length becomes an error, never a panic from slicing past the end."
+    },
+    {
+      "prompt": "What does ReadCommand return for \"*2\\r\\n$3\\r\\nGET\\r\\n$1\\r\\nk\\r\\n\"?",
+      "choices": [
+        "[]string{\"*2\", \"GET\", \"k\"}",
+        "\"GET k\"",
+        "[]string{\"$3GET\", \"$1k\"}",
+        "[]string{\"GET\", \"k\"}"
+      ],
+      "answer": 3,
+      "explanation": "A command is an array of bulk strings. ReadCommand returns the payloads of the elements."
+    },
+    {
+      "prompt": "Two commands are in the reader. What must the first ReadCommand call do?",
+      "choices": [
+        "Read only the bytes of the first command and leave the second in the reader",
+        "Read everything the reader has and return both",
+        "Read the first command and discard the rest",
+        "Return an error because there is more data"
+      ],
+      "answer": 0,
+      "explanation": "A connection carries many commands. Reading past the end of one command would lose the next."
+    },
+    {
+      "prompt": "What does ReadCommand return when the reader is empty?",
+      "choices": [
+        "An empty slice and no error",
+        "io.EOF",
+        "nil and an error that says empty",
+        "io.ErrUnexpectedEOF"
+      ],
+      "answer": 1,
+      "explanation": "The caller needs to tell a closed connection from bad data, so an empty reader gives io.EOF unchanged."
+    },
+    {
+      "prompt": "Why does ReadCommand take a *bufio.Reader and not a string?",
+      "choices": [
+        "A string cannot hold \\r\\n",
+        "bufio is required for the net package",
+        "A stream handles several commands per connection and partial reads",
+        "It makes the parser faster than a string"
+      ],
+      "answer": 2,
+      "explanation": "The parser has to own the buffering and must not read past the end of the command. In return it works on a live connection."
+    },
+    {
+      "prompt": "What does WriteInteger(w, 42) write?",
+      "choices": [
+        "+42\\r\\n",
+        "$2\\r\\n42\\r\\n",
+        "42\\r\\n",
+        ":42\\r\\n"
+      ],
+      "answer": 3,
+      "explanation": "An integer reply starts with a colon, then the number and CRLF."
+    },
+    {
+      "prompt": "What does WriteNull(w) write?",
+      "choices": [
+        "$-1\\r\\n",
+        "$0\\r\\n\\r\\n",
+        "+nil\\r\\n",
+        "-1\\r\\n"
+      ],
+      "answer": 0,
+      "explanation": "The null bulk string is the reply for a missing value. An empty string is $0 with an empty payload."
+    },
+    {
+      "prompt": "What should WriteSimpleString do with the text \"a\\r\\nb\"?",
+      "choices": [
+        "Write it as it is",
+        "Write nothing and return an error",
+        "Strip the line break and write ab",
+        "Escape the line break as \\r\\n"
+      ],
+      "answer": 1,
+      "explanation": "A line break inside a simple string would end the frame early and let the text inject a second reply."
+    },
+    {
+      "prompt": "Why do the Write functions take an io.Writer and return an error?",
+      "choices": [
+        "io.Writer is faster than returning a string",
+        "An error is needed to mark the end of the frame",
+        "The server can write to a connection and tests to a bytes.Buffer, and every write can fail",
+        "The type checker requires it for network code"
+      ],
+      "answer": 2,
+      "explanation": "The writer decouples the code from the connection. The price is that the caller must handle write errors."
+    },
+    {
+      "prompt": "What does a connection handler in Serve do at io.EOF from ReadCommand?",
+      "choices": [
+        "Write -ERR and keep it open",
+        "Call the handler with empty args",
+        "Stop the whole server",
+        "Close the connection"
+      ],
+      "answer": 3,
+      "explanation": "EOF means the client closed its side. Nobody is left to answer, so the handler ends and closes."
+    },
+    {
+      "prompt": "How does Serve serve two clients at the same time?",
+      "choices": [
+        "It starts one goroutine per accepted connection",
+        "It uses one goroutine and a select on all connections",
+        "It queues the second client until the first disconnects",
+        "It starts one process per client"
+      ],
+      "answer": 0,
+      "explanation": "The handler is straight-line code and goroutines are cheap. Without a goroutine, a slow first client would block Accept."
+    },
+    {
+      "prompt": "What does Serve return when the listener is closed?",
+      "choices": [
+        "The error of Accept",
+        "nil",
+        "io.EOF",
+        "It never returns"
+      ],
+      "answer": 1,
+      "explanation": "Closing the listener is the normal way to stop the server, so it is not an error. Any other Accept error is returned."
+    },
+    {
+      "prompt": "A client sends a truncated command and disconnects. What does the connection handler write?",
+      "choices": [
+        "-ERR protocol error",
+        "+PONG",
+        "Nothing, it only closes the connection",
+        "The partial command back"
+      ],
+      "answer": 2,
+      "explanation": "A reply needs a reader. Only invalid data that arrives in full gets -ERR protocol error before the close."
+    },
+    {
+      "prompt": "How does Dispatch treat the command name \"ping\" in lower case?",
+      "choices": [
+        "It replies with an unknown command error",
+        "It replies with a protocol error",
+        "It runs the command twice",
+        "It finds PING, because the lookup ignores case"
+      ],
+      "answer": 3,
+      "explanation": "Redis command names are case-insensitive. Normalize the name, for example with strings.ToUpper, before the lookup."
+    },
+    {
+      "prompt": "What is the benefit of a map from command name to function over a switch?",
+      "choices": [
+        "A new command is one new entry and does not touch the others",
+        "Map lookups are always faster than a switch",
+        "A map checks the argument count for free",
+        "A map keeps the commands in order"
+      ],
+      "answer": 0,
+      "explanation": "The table also keeps the argument count next to the command. The price is that you look in two places to see what a command does."
+    },
+    {
+      "prompt": "Why must an error reply not contain the command name the client sent?",
+      "choices": [
+        "The name is already known to the client",
+        "It may contain \\r\\n or be very long and break the reply",
+        "Error replies must be constant length",
+        "The Go compiler rejects it"
+      ],
+      "answer": 1,
+      "explanation": "Input from the client is untrusted. A line break in it would end the error early and could forge a second reply."
+    },
+    {
+      "prompt": "What does Dispatch reply for ECHO with no argument?",
+      "choices": [
+        "The null bulk string",
+        "An empty bulk string",
+        "An error that starts with -ERR wrong number of arguments",
+        "+PONG"
+      ],
+      "answer": 2,
+      "explanation": "ECHO takes exactly one argument. The argument count is part of the command table entry."
+    },
+    {
+      "prompt": "What does GET reply for a key that does not exist?",
+      "choices": [
+        "An empty bulk string $0\\r\\n\\r\\n",
+        "-ERR no such key",
+        "+OK",
+        "The null bulk string $-1\\r\\n"
+      ],
+      "answer": 3,
+      "explanation": "A missing key and an empty value are different. The null bulk string says no value, $0 says an empty value."
+    },
+    {
+      "prompt": "What does SET key value reply on success?",
+      "choices": [
+        "+OK\\r\\n",
+        "$2\\r\\nOK\\r\\n",
+        ":1\\r\\n",
+        "The stored value"
+      ],
+      "answer": 0,
+      "explanation": "SET answers with the simple string OK."
+    },
+    {
+      "prompt": "Why does the KV handler pass every other command to Dispatch?",
+      "choices": [
+        "Because Dispatch also stores the values",
+        "So PING and ECHO keep working next to GET and SET",
+        "Because Handle cannot return an error",
+        "To make GET case-sensitive"
+      ],
+      "answer": 1,
+      "explanation": "KV serves only the commands that need the store. SET gets its own handler because the exact argument count of the command table cannot express the optional EX of lesson 8."
+    },
+    {
+      "prompt": "What is the problem of the plain map[string]string store in a server with one goroutine per connection?",
+      "choices": [
+        "A map cannot hold empty values",
+        "A map is slower than a slice",
+        "A map must not be used from several goroutines at once",
+        "A map loses keys on overwrite"
+      ],
+      "answer": 2,
+      "explanation": "Two clients that send commands at the same moment can corrupt the map or crash the program. Lesson 9 adds a lock."
+    },
+    {
+      "prompt": "What does GET return for a key whose deadline equals the current time?",
+      "choices": [
+        "The value, because the deadline has not passed",
+        "An error",
+        "The remaining time to live",
+        "The null bulk string, because the key is expired at or after its deadline"
+      ],
+      "answer": 3,
+      "explanation": "The check is now >= deadline, so the key is already gone at that exact time."
+    },
+    {
+      "prompt": "Why does the store take a clock function and not call time.Now directly?",
+      "choices": [
+        "A test can move the time by hand and never sleeps",
+        "time.Now is not safe for concurrent use",
+        "The clock function makes the store faster",
+        "Redis requires a custom clock"
+      ],
+      "answer": 0,
+      "explanation": "A fake clock makes expiry tests fast and exact."
+    },
+    {
+      "prompt": "What happens to the deadline of a key when plain SET overwrites it?",
+      "choices": [
+        "The old deadline stays",
+        "The deadline is cleared and the key no longer expires",
+        "The key expires at once",
+        "The deadline moves by the old ttl"
+      ],
+      "answer": 1,
+      "explanation": "In Redis a plain SET removes the time to live. The same is true in the store, so Set deletes the deadline."
+    },
+    {
+      "prompt": "What does SET k v EX 0 reply?",
+      "choices": [
+        "+OK and the key expires at once",
+        "-ERR syntax error",
+        "-ERR invalid expire time in 'set' command, and the store is unchanged",
+        "+OK and no deadline"
+      ],
+      "answer": 2,
+      "explanation": "Seconds must be a whole number from 1 up. A bad number is an invalid expire time, while an unknown option such as PX is a syntax error."
+    },
+    {
+      "prompt": "What is the price of lazy expiry, which checks the deadline only when a key is read?",
+      "choices": [
+        "A timer runs for every key",
+        "Reads become slower for live keys",
+        "Expired keys are returned once more",
+        "An expired key that is never read stays in memory"
+      ],
+      "answer": 3,
+      "explanation": "Lazy expiry needs no timer and costs nothing for keys nobody reads. Lesson 10 adds the sweep for the keys that stay."
+    },
+    {
+      "prompt": "Which lock calls does Get take in the concurrent store?",
+      "choices": [
+        "RLock and RUnlock",
+        "Lock and Unlock",
+        "No lock, because it only reads",
+        "TryLock"
+      ],
+      "answer": 0,
+      "explanation": "Several readers may hold the read lock at once. Writers such as Set and SetEx take the write lock."
+    },
+    {
+      "prompt": "What does go test -race do?",
+      "choices": [
+        "It runs the tests in parallel",
+        "It finds data races while the tests run and reports the lines",
+        "It proves the program has no race",
+        "It adds locks to the code"
+      ],
+      "answer": 1,
+      "explanation": "The race detector sees only the races that the tests actually run. A missing lock can go unnoticed without it."
+    },
+    {
+      "prompt": "A method with the lock held calls the helper expired, which also calls Lock. What happens?",
+      "choices": [
+        "The second Lock returns at once",
+        "The lock counts the calls and works",
+        "Deadlock, because a sync.RWMutex is not reentrant",
+        "The race detector fixes it"
+      ],
+      "answer": 2,
+      "explanation": "A helper that is called with the lock held must not lock itself. Take the lock once in the public method."
+    },
+    {
+      "prompt": "What is the price of one RWMutex around the whole map?",
+      "choices": [
+        "Readers can no longer run in parallel",
+        "The map needs a second copy",
+        "The store cannot expire keys",
+        "A writer blocks every other reader and writer"
+      ],
+      "answer": 3,
+      "explanation": "It is easy to prove correct. Sharding the map with a lock per shard reduces the blocking but is more code."
+    },
+    {
+      "prompt": "What does Sweep return?",
+      "choices": [
+        "The number of keys it removed",
+        "The number of keys that remain",
+        "The next deadline",
+        "An error when a key has expired"
+      ],
+      "answer": 0,
+      "explanation": "The count lets a test check that expired keys were removed and live keys were kept."
+    },
+    {
+      "prompt": "When does the goroutine of StartSweeper end?",
+      "choices": [
+        "After the first sweep",
+        "When its context is cancelled",
+        "When the channel is read",
+        "When the store is empty"
+      ],
+      "answer": 1,
+      "explanation": "The goroutine selects on ctx.Done and the ticker. On cancel it returns, stops the ticker and closes the channel."
+    },
+    {
+      "prompt": "What does StartSweeper return for an interval of zero?",
+      "choices": [
+        "It panics in time.NewTicker",
+        "It sweeps in a loop without a pause",
+        "A closed channel and it starts no goroutine",
+        "An open channel that never closes"
+      ],
+      "answer": 2,
+      "explanation": "time.NewTicker panics for an interval of zero or less, so the function must check first."
+    },
+    {
+      "prompt": "Why should the sweeper stop its ticker?",
+      "choices": [
+        "Otherwise the context is not cancelled",
+        "Otherwise the channel stays open",
+        "Tickers fire only once",
+        "A running ticker keeps resources until it is stopped"
+      ],
+      "answer": 3,
+      "explanation": "Stop the ticker when the goroutine returns, otherwise it is not released."
+    },
+    {
+      "prompt": "What is the cost of a sweep that scans all keys under the write lock?",
+      "choices": [
+        "Every command waits during the scan, and the cost grows with the keys that have a deadline",
+        "Expired keys stay in memory",
+        "Reads can return expired values",
+        "The sweep cannot be cancelled"
+      ],
+      "answer": 0,
+      "explanation": "Scanning a small batch per tick shortens each pause and makes the sweep slower to catch up."
+    }
+  ]
+}

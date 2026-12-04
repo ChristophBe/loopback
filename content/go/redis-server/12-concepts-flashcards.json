@@ -1,0 +1,181 @@
+{
+  "id": "go-redis-flashcards",
+  "type": "flashcard",
+  "language": "go",
+  "project": "redis-server",
+  "title": "Redis-style server in Go: flashcards",
+  "cards": [
+    {
+      "front": "What does a RESP simple string look like?",
+      "back": "A + prefix, the text and \\r\\n, for example +OK\\r\\n."
+    },
+    {
+      "front": "Why does Parse return an error for a frame without the + prefix?",
+      "back": "The type byte is the only way to know the frame type. Return an error, never guess."
+    },
+    {
+      "front": "What is the trade-off of RESP framing with a type byte and \\r\\n?",
+      "back": "It is readable by humans and telnet can talk to the server, but the parser has to scan for the terminator."
+    },
+    {
+      "front": "What is the format of a bulk string?",
+      "back": "$<length>\\r\\n<payload>\\r\\n, for example $5\\r\\nhello\\r\\n."
+    },
+    {
+      "front": "What is the null bulk string and what does ParseBulkString return for it?",
+      "back": "$-1\\r\\n means no value. It returns an empty string, false and no error."
+    },
+    {
+      "front": "Why is a bulk string binary-safe?",
+      "back": "The length says how many bytes to read, so the payload may contain \\r\\n."
+    },
+    {
+      "front": "What must ParseBulkString do when the length is longer than the data?",
+      "back": "Return an error. Check the length against the data, never slice past the end."
+    },
+    {
+      "front": "What is the format of a command in RESP?",
+      "back": "An array of bulk strings: *<count>\\r\\n followed by one bulk string per argument."
+    },
+    {
+      "front": "How does ReadCommand signal that the connection has no more data?",
+      "back": "It returns io.EOF when the reader is empty."
+    },
+    {
+      "front": "Why must ReadCommand read only one command?",
+      "back": "The reader may hold the next command, and a read past the end would lose it."
+    },
+    {
+      "front": "What does bufio.Reader add for a parser?",
+      "back": "Buffered reads and helpers such as ReadString and io.ReadFull on a stream, at the price of owning the buffer."
+    },
+    {
+      "front": "Which four reply types does the server write?",
+      "back": "Simple string (+), error (-), integer (:) and bulk string ($), with the null bulk string $-1 for a missing value."
+    },
+    {
+      "front": "Why does WriteSimpleString reject \\r and \\n in the text?",
+      "back": "A line break would end the frame early and let the text inject a second reply."
+    },
+    {
+      "front": "Why write replies to an io.Writer?",
+      "back": "The server writes straight to a connection, tests write to a bytes.Buffer. The price is that every write can fail."
+    },
+    {
+      "front": "What does net.Listen return and what does Accept do?",
+      "back": "A net.Listener. Accept blocks until a client connects and returns a net.Conn."
+    },
+    {
+      "front": "Why does Serve start one goroutine per connection?",
+      "back": "The handler stays straight-line code, goroutines are cheap, and one slow client does not block the others."
+    },
+    {
+      "front": "What does Serve return when the listener is closed?",
+      "back": "nil. Any other error of Accept is returned."
+    },
+    {
+      "front": "What does the connection handler do for invalid and for truncated input?",
+      "back": "Invalid data gets -ERR protocol error and a close. A truncated command or network error only closes."
+    },
+    {
+      "front": "What is the Handler type of the server?",
+      "back": "func(args []string) []byte: it takes the arguments of a command and returns the reply bytes."
+    },
+    {
+      "front": "What is the price of one goroutine per connection without a limit?",
+      "back": "Nothing caps the connections, and a silent client holds a goroutine and a socket."
+    },
+    {
+      "front": "How does Dispatch find a command?",
+      "back": "It looks up the upper-cased name in a map from name to entry, which holds the function and the argument count."
+    },
+    {
+      "front": "When does Dispatch reply with -ERR wrong number of arguments?",
+      "back": "When the command is known but has an argument count that does not match its entry."
+    },
+    {
+      "front": "Why must error replies not contain client input?",
+      "back": "It may contain \\r\\n or be very long and break the reply."
+    },
+    {
+      "front": "What does the map-based command table cost against a switch?",
+      "back": "You look in two places to see what a command does: the entry and the function."
+    },
+    {
+      "front": "How does GET answer a missing key and how an empty value?",
+      "back": "A missing key gets $-1\\r\\n. An empty value gets $0\\r\\n\\r\\n."
+    },
+    {
+      "front": "What does SET reply?",
+      "back": "+OK\\r\\n."
+    },
+    {
+      "front": "What does the comma-ok form do on a map read?",
+      "back": "v, ok := m[k] returns the value and whether the key exists."
+    },
+    {
+      "front": "Why is a plain map not enough for the server?",
+      "back": "A map must not be used from several goroutines at once, and the server runs one goroutine per connection."
+    },
+    {
+      "front": "What does SET key value EX seconds do?",
+      "back": "It stores the value with a deadline that is the current time plus the seconds."
+    },
+    {
+      "front": "What is lazy expiry?",
+      "back": "The store checks the deadline when a key is read. No timer runs, but a key nobody reads stays in memory."
+    },
+    {
+      "front": "Why does the store take a clock function?",
+      "back": "A test can move the time by hand and never sleeps."
+    },
+    {
+      "front": "How does SET k v EX 0 differ from SET k v PX 10?",
+      "back": "EX 0 is -ERR invalid expire time in 'set' command. The option PX is unknown and gives -ERR syntax error."
+    },
+    {
+      "front": "What does a plain SET do to an existing deadline?",
+      "back": "It clears the deadline, so the key no longer expires."
+    },
+    {
+      "front": "What does sync.RWMutex allow?",
+      "back": "Many readers at once with RLock, or one writer with Lock."
+    },
+    {
+      "front": "Which store methods take the write lock and which the read lock?",
+      "back": "Set and SetEx take the write lock. Get and Len take the read lock."
+    },
+    {
+      "front": "Why does a helper that is called with the lock held not lock itself?",
+      "back": "A sync.RWMutex is not reentrant, so a second Lock in the same goroutine deadlocks."
+    },
+    {
+      "front": "What does go test -race do and what does it not do?",
+      "back": "It reports data races that the tests run, with the lines. It does not prove that the program has none."
+    },
+    {
+      "front": "What is the price of one RWMutex around the whole map?",
+      "back": "A writer blocks everyone. Sharding reduces that but is more code."
+    },
+    {
+      "front": "What does StartSweeper do?",
+      "back": "It starts a goroutine that calls Sweep every interval and returns a channel that is closed when the goroutine ends."
+    },
+    {
+      "front": "How does the sweeper goroutine stop?",
+      "back": "It selects on ctx.Done() and the ticker. On cancel it stops the ticker, closes the channel and returns."
+    },
+    {
+      "front": "What does StartSweeper do for an interval of zero or less?",
+      "back": "It starts no goroutine and returns a closed channel, because time.NewTicker panics for such an interval."
+    },
+    {
+      "front": "What does a periodic sweep trade?",
+      "back": "It bounds the memory of dead keys but holds the write lock while it scans, so commands wait."
+    },
+    {
+      "front": "How can a sweep shorten its pauses?",
+      "back": "Scan a small batch per tick. Each pause is shorter and the sweep is slower to catch up."
+    }
+  ]
+}
