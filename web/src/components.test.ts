@@ -23,7 +23,33 @@ describe('brand components', () => {
     expect(rules).not.toMatch(/var\(--(?!lb-)/)
   })
 
-  it('draw no shadows and no gradients', () => {
-    expect(css).not.toMatch(/box-shadow|gradient/)
+  it('draw no shadows and gradients only for the dot grid, glows and fades', () => {
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(rules).not.toMatch(/box-shadow/)
+    const linear = rules.split('\n').filter((line) => line.includes('linear-gradient'))
+    expect(linear.filter((line) => !/mask-image/.test(line))).toEqual([])
+    expect(rules).not.toMatch(/conic-gradient|repeating-/)
+  })
+
+  it('sets the spacing of the marketing surfaces from variables, never from raw lengths', () => {
+    const marketing = css.slice(css.indexOf('/* Marketing surfaces'))
+    const raw = marketing
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => /^(padding|margin|gap|row-gap|column-gap)[a-z-]*:/.test(line))
+      .filter((line) => /\d+(\.\d+)?(px|rem|em|ch|vh|vw)\b/.test(line))
+    expect(raw).toEqual([])
+    expect(marketing).toContain('--lb-band:')
+  })
+
+  it('moves the marketing surfaces only without a reduced-motion request', () => {
+    const marketing = css
+      .slice(css.indexOf('/* Marketing surfaces'))
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+    const guard = marketing.indexOf('@media (prefers-reduced-motion: no-preference)')
+    expect(guard).toBeGreaterThan(-1)
+    expect(marketing.indexOf('animation')).toBeGreaterThan(guard)
+    expect(marketing).toContain('animation: lb-typing')
+    expect(marketing).toContain('animation: lb-reveal')
   })
 })
