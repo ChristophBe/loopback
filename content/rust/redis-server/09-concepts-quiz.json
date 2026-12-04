@@ -1,0 +1,625 @@
+{
+  "id": "rust-redis-quiz",
+  "type": "quiz",
+  "language": "rust",
+  "project": "redis-server",
+  "title": "Redis-style server in Rust: concepts",
+  "questions": [
+    {
+      "prompt": "What does parse_simple_string return for \"+OK\\r\\n\"?",
+      "choices": [
+        "Ok(\"+OK\")",
+        "Ok(\"OK\")",
+        "Ok(\"OK\\r\\n\")",
+        "Err(ParseError::MissingPrefix)"
+      ],
+      "answer": 1,
+      "explanation": "It strips the + and stops before the first \\r\\n, so the text is OK."
+    },
+    {
+      "prompt": "What does parse_simple_string return for \"OK\\r\\n\", which has no + prefix?",
+      "choices": [
+        "Ok(\"OK\") after skipping the missing byte",
+        "Err(MissingPrefix)",
+        "Ok(\"\") because there is no text",
+        "A panic with the input in the message"
+      ],
+      "answer": 1,
+      "explanation": "Without the type byte the input is not a simple string. Return an error, never guess and never panic on bad input."
+    },
+    {
+      "prompt": "How does a Rust function report that it can fail?",
+      "choices": [
+        "It throws an exception",
+        "It returns a Result",
+        "It sets a global error flag",
+        "It returns null"
+      ],
+      "answer": 1,
+      "explanation": "Rust has no exceptions. The caller has to look at the Result before it can use the value, so a failure cannot be forgotten."
+    },
+    {
+      "prompt": "What does the ? operator do on an Err?",
+      "choices": [
+        "Panics with the error message",
+        "Ignores the error and goes on",
+        "Turns the error into a None value",
+        "Returns the error early"
+      ],
+      "answer": 3,
+      "explanation": "? gives you the value on Ok and returns the error early on Err, so error handling stays short."
+    },
+    {
+      "prompt": "Why does parse_simple_string return &str and not String?",
+      "choices": [
+        "A String cannot hold text at all",
+        "The result borrows from the input",
+        "The compiler forbids every owned result",
+        "A &str may outlive the input safely"
+      ],
+      "answer": 1,
+      "explanation": "The returned reference lives exactly as long as the input, and no bytes are copied. The price is that the result is tied to the input."
+    },
+    {
+      "prompt": "What is the price of framing with a type byte and \\r\\n?",
+      "choices": [
+        "A person cannot read the frame easily",
+        "The frame needs a fixed binary header",
+        "The frame can never carry any text",
+        "The parser scans for the terminator"
+      ],
+      "answer": 3,
+      "explanation": "The framing is text, so it is easy to read and telnet can talk to the server. The parser pays by scanning for \\r\\n."
+    },
+    {
+      "prompt": "What does parse_bulk_string return for \"$5\\r\\nhello\\r\\n\"?",
+      "choices": [
+        "Ok(None)",
+        "Ok(Some(b\"$5\"))",
+        "Err(ParseError::Incomplete)",
+        "Ok(Some(b\"hello\"))"
+      ],
+      "answer": 3,
+      "explanation": "It reads exactly 5 bytes after the length line and reports that a value is there."
+    },
+    {
+      "prompt": "What does parse_bulk_string return for the null bulk string \"$-1\\r\\n\"?",
+      "choices": [
+        "Ok(Some(b\"\"))",
+        "Err(ParseError::InvalidLength)",
+        "Ok(None)",
+        "A panic on the negative length"
+      ],
+      "answer": 2,
+      "explanation": "A null bulk string is valid input without a value. It is Ok(None) and not an error."
+    },
+    {
+      "prompt": "What does Option<T> express in Rust?",
+      "choices": [
+        "A value that may be wrong",
+        "A value that is always present",
+        "A value that may be missing",
+        "A value that lives on the heap"
+      ],
+      "answer": 2,
+      "explanation": "Option is Some(value) or None. The return type Result<Option<&[u8]>, ParseError> separates invalid input from a missing value."
+    },
+    {
+      "prompt": "Why does parse_bulk_string work on &[u8] and not on &str?",
+      "choices": [
+        "Data may contain non-UTF-8 bytes",
+        "Bytes are always faster to compare",
+        "A &str cannot hold digits or prefixes",
+        "The length prefix counts characters here"
+      ],
+      "answer": 0,
+      "explanation": "A bulk string is binary-safe. A &str would reject bytes that are not valid UTF-8."
+    },
+    {
+      "prompt": "What must the parser do with \"$10\\r\\nhello\\r\\n\", where the data is shorter than the length?",
+      "choices": [
+        "Return Err(Incomplete)",
+        "Return the five bytes that it already has",
+        "Read past the end of the input slice",
+        "Return Ok(None) as for a missing value"
+      ],
+      "answer": 0,
+      "explanation": "The parser has to believe the length and check it against the data it has, or it reads past the end."
+    },
+    {
+      "prompt": "A bulk string payload contains \\r\\n in the middle. What happens?",
+      "choices": [
+        "The parser stops at the first \\r\\n it sees",
+        "The parser rejects the frame as invalid",
+        "The parser splits it into two separate values",
+        "The length decides, so it is read whole"
+      ],
+      "answer": 3,
+      "explanation": "The length says how many bytes to take, so the data may hold any bytes, including the terminator."
+    },
+    {
+      "prompt": "What does R: BufRead in the signature of read_command mean?",
+      "choices": [
+        "Only a BufReader wrapped around a socket",
+        "Only a file that is opened for reading",
+        "A type that copies itself on each call",
+        "Any type that implements BufRead"
+      ],
+      "answer": 3,
+      "explanation": "A trait bound accepts a file, a BufReader around a connection or a &[u8] in a test. The function does not care which."
+    },
+    {
+      "prompt": "What does read_command return at the end of the stream, before a command starts?",
+      "choices": [
+        "Ok(None)",
+        "Err(ParseError::Incomplete)",
+        "An empty Vec",
+        "A panic"
+      ],
+      "answer": 0,
+      "explanation": "The client closed the connection between two commands. That is not an error, so there is no command and no failure."
+    },
+    {
+      "prompt": "Why does read_command return Vec<Vec<u8>> and not borrowed slices?",
+      "choices": [
+        "A borrowed slice could not outlive the next read",
+        "Slices cannot hold arbitrary bytes at all",
+        "A Vec is always faster than a slice",
+        "The caller wants to change the input data"
+      ],
+      "answer": 0,
+      "explanation": "Owned values live as long as the caller needs them, and they can move to another thread. The price is a copy."
+    },
+    {
+      "prompt": "What lets ? turn an io::Error into a ParseError?",
+      "choices": [
+        "The io::Error is cloned into a new value",
+        "A cast written with the as keyword",
+        "An impl From<io::Error>",
+        "The Display trait of both error types"
+      ],
+      "answer": 2,
+      "explanation": "? calls the From trait on the error. One impl makes every reader call in the function work with ?."
+    },
+    {
+      "prompt": "A client announces a 2 GB value and sends nothing more. How does the reader avoid allocating 2 GB?",
+      "choices": [
+        "It allocates the buffer and fills it with zeros",
+        "take limits it, the buffer grows with the input",
+        "It trusts the announced length and reserves it",
+        "It rejects every value above one kilobyte"
+      ],
+      "answer": 1,
+      "explanation": "The announced length is not trusted. read_to_end on a limited reader only grows the buffer with the bytes that really come."
+    },
+    {
+      "prompt": "What does a second call to read_command do on a stream with two commands?",
+      "choices": [
+        "Returns the first command again",
+        "Reads the second command",
+        "Returns Ok(None)",
+        "Reads both commands at once"
+      ],
+      "answer": 1,
+      "explanation": "One call reads one command, and the next call continues where the first stopped, so one connection carries many commands."
+    },
+    {
+      "prompt": "Why does write_reply take W: Write instead of a TcpStream?",
+      "choices": [
+        "A TcpStream cannot be written to directly",
+        "A Vec<u8> and a socket both work",
+        "Write is always faster than a TcpStream",
+        "The compiler needs a trait for every single write"
+      ],
+      "answer": 1,
+      "explanation": "A bound on the trait lets the tests write to memory and the server write to the network, with the same code."
+    },
+    {
+      "prompt": "What does Reply::Null write?",
+      "choices": [
+        "+\\r\\n",
+        "$-1\\r\\n",
+        "$0\\r\\n\\r\\n",
+        "-ERR null\\r\\n"
+      ],
+      "answer": 1,
+      "explanation": "The null bulk string stands for a value that does not exist. An empty bulk string is $0\\r\\n\\r\\n, which is something else."
+    },
+    {
+      "prompt": "What does write_reply do with Reply::Simple(\"a\\r\\nb\")?",
+      "choices": [
+        "It writes the text as it is",
+        "Nothing, and it returns an io::Error",
+        "It strips the line break and writes the rest",
+        "It writes two simple strings in a row"
+      ],
+      "answer": 1,
+      "explanation": "A \\r or \\n inside a simple string would end the frame early. The function checks first, so no half reply is written."
+    },
+    {
+      "prompt": "What is the benefit of a Reply enum with one variant per kind of answer?",
+      "choices": [
+        "The enum makes replies shorter on the wire",
+        "The enum avoids every allocation of memory",
+        "A new variant cannot be forgotten",
+        "The enum checks all the bytes at run time"
+      ],
+      "answer": 2,
+      "explanation": "The enum says what to answer, the function says how to encode it. The compiler enforces that every variant is handled."
+    },
+    {
+      "prompt": "What does Reply::Integer(42) look like on the wire?",
+      "choices": [
+        "+42\\r\\n",
+        "$2\\r\\n42\\r\\n",
+        "42\\r\\n",
+        ":42\\r\\n"
+      ],
+      "answer": 3,
+      "explanation": "An integer reply starts with a colon, followed by the number and \\r\\n."
+    },
+    {
+      "prompt": "Why build the reply in memory before writing it?",
+      "choices": [
+        "No half-written reply is possible",
+        "The payload skips the copy entirely",
+        "Write only accepts a Vec<u8> as its target",
+        "It makes the reply smaller on the wire"
+      ],
+      "answer": 0,
+      "explanation": "The price is one copy of the payload, so a very large value briefly needs twice the memory."
+    },
+    {
+      "prompt": "Why does the closure passed to thread::spawn use move?",
+      "choices": [
+        "The thread may outlive the function",
+        "It makes the closure run a lot faster",
+        "It copies the stream byte by byte first",
+        "It lets the thread borrow the stream safely"
+      ],
+      "answer": 0,
+      "explanation": "A spawned closure cannot borrow from the function that started it. move transfers ownership, and the compiler checks nothing is used after."
+    },
+    {
+      "prompt": "Why is the Handler wrapped in an Arc?",
+      "choices": [
+        "Arc makes the handler run much faster",
+        "A trait object cannot be called twice at all",
+        "Arc locks the handler whenever it is written",
+        "Many threads need to share one handler"
+      ],
+      "answer": 3,
+      "explanation": "A dyn Fn has no fixed size and many threads use it. Arc::clone copies a pointer, not the handler."
+    },
+    {
+      "prompt": "What does Send + Sync on the handler promise?",
+      "choices": [
+        "It may block forever without any harm",
+        "It sends its data over the network",
+        "It runs on the main thread only",
+        "It may be used from many threads"
+      ],
+      "answer": 3,
+      "explanation": "The compiler refuses to share a handler across threads without this promise."
+    },
+    {
+      "prompt": "What does the server do with a truncated command, where the stream ends inside it?",
+      "choices": [
+        "It writes -ERR protocol error",
+        "It stops accepting connections",
+        "It only closes the connection",
+        "It retries the read forever"
+      ],
+      "answer": 2,
+      "explanation": "Nobody is left to read a reply, so the connection just closes. Invalid data on a live connection gets the error reply."
+    },
+    {
+      "prompt": "What is the price of one OS thread per connection?",
+      "choices": [
+        "Every command has to run twice in a row",
+        "A stack per connection, and no limit",
+        "The handler has to be written as async code",
+        "All connections have to share one single stack"
+      ],
+      "answer": 1,
+      "explanation": "The connection code stays straight-line, but an idle client holds a thread and a socket, and the server sets no timeouts."
+    },
+    {
+      "prompt": "Why do the tests bind 127.0.0.1:0?",
+      "choices": [
+        "Port 0 is faster than all other ports",
+        "Port 0 accepts every client on the network",
+        "The OS picks a free port",
+        "Port 0 is reserved for tests by the standard"
+      ],
+      "answer": 2,
+      "explanation": "Each test gets its own listener without the need to agree on port numbers."
+    },
+    {
+      "prompt": "Why is a HashMap of commands better than a long match?",
+      "choices": [
+        "No other command needs an edit",
+        "A HashMap is always faster than a match",
+        "A match cannot compare strings at all",
+        "A HashMap needs no allocation of memory"
+      ],
+      "answer": 0,
+      "explanation": "A match is easier to read at first but grows into one function that every new command edits."
+    },
+    {
+      "prompt": "Why does the table hold Box<dyn Fn> and not fn pointers?",
+      "choices": [
+        "A fn pointer cannot be called twice",
+        "A fn pointer cannot return a Reply",
+        "A closure is faster than a fn pointer",
+        "A boxed closure can capture state"
+      ],
+      "answer": 3,
+      "explanation": "The price is a heap allocation and a dynamic call per command. The Box is needed because closures have different sizes."
+    },
+    {
+      "prompt": "How does dispatch treat the command name \"ping\" in lower case?",
+      "choices": [
+        "It replies with an unknown command error",
+        "It replies with a protocol error and closes",
+        "It closes the connection without a reply",
+        "It finds PING, as the lookup ignores case"
+      ],
+      "answer": 3,
+      "explanation": "Clients write command names in any case, so the lookup must not depend on it."
+    },
+    {
+      "prompt": "What does an unknown command get as reply?",
+      "choices": [
+        "A fixed one-line error",
+        "A copy of the command in the error text",
+        "A null bulk string as for a missing key",
+        "A closed connection with no reply at all"
+      ],
+      "answer": 0,
+      "explanation": "Echoing client input into a reply could break the framing or leak data, so the text is fixed."
+    },
+    {
+      "prompt": "What does ECHO do when it gets two arguments?",
+      "choices": [
+        "It echoes only the first argument back",
+        "An error about the argument count",
+        "It echoes both as one single value",
+        "It ignores the second argument and goes on"
+      ],
+      "answer": 1,
+      "explanation": "Each command checks its own argument count and answers with wrong_arg_count when it does not fit."
+    },
+    {
+      "prompt": "What does the borrow checker guarantee about Store::set(&mut self)?",
+      "choices": [
+        "No reader can exist while set runs",
+        "The store is locked at run time for it",
+        "The value is copied on every single call",
+        "Only one thread exists in the whole program"
+      ],
+      "answer": 0,
+      "explanation": "One &mut at a time and no & next to it. The rule is checked when you compile and costs nothing at run time."
+    },
+    {
+      "prompt": "What happens if you remove the Mutex from Arc<Mutex<Store>> and still share it between threads?",
+      "choices": [
+        "The store works but is slower",
+        "The code does not compile",
+        "A deadlock at run time",
+        "Writes are lost silently"
+      ],
+      "answer": 1,
+      "explanation": "The compiler rejects shared mutable access from several threads, because it would be a data race."
+    },
+    {
+      "prompt": "Why does SharedStore::get return an owned Vec<u8>?",
+      "choices": [
+        "A reference could not outlive the guard",
+        "A Vec is cheaper to return than a reference",
+        "The map stores only Vec values internally",
+        "A reference cannot be turned into a Vec"
+      ],
+      "answer": 0,
+      "explanation": "A copy costs time for a big value, and it keeps the lock short."
+    },
+    {
+      "prompt": "What does GET reply for a key that does not exist?",
+      "choices": [
+        "An error reply",
+        "An empty bulk string",
+        "The null bulk string",
+        "An integer 0"
+      ],
+      "answer": 2,
+      "explanation": "A missing key is not an error. An empty value is a bulk string of length 0, which is a different answer."
+    },
+    {
+      "prompt": "What does one Mutex around the whole store cost?",
+      "choices": [
+        "Reads become incorrect after a write",
+        "The store can no longer be cloned at all",
+        "Every command waits for every other",
+        "Writes need a second lock on top of the first"
+      ],
+      "answer": 2,
+      "explanation": "It is the simplest correct answer, but it gives up the parallel reads."
+    },
+    {
+      "prompt": "Why does the store ask a Clock trait for the time?",
+      "choices": [
+        "Instant::now is not available in a test",
+        "The system clock is always wrong a bit",
+        "A test can hand in a clock that it moves by hand",
+        "A trait call is faster than a plain call"
+      ],
+      "answer": 2,
+      "explanation": "The tests never sleep and never fail because a machine was slow. The price is one more type and a dynamic call per read."
+    },
+    {
+      "prompt": "What does lazy expiry mean?",
+      "choices": [
+        "A timer deletes each key at its deadline",
+        "Keys expire only after the next write",
+        "A key is checked when it is read",
+        "Expired keys are removed once at start"
+      ],
+      "answer": 2,
+      "explanation": "No timer runs and unread keys cost nothing to check. The price is that an expired key nobody reads stays in memory."
+    },
+    {
+      "prompt": "What does set_ex do with a ttl of zero?",
+      "choices": [
+        "The key expires at once",
+        "It stores the key forever",
+        "It returns an error",
+        "It panics"
+      ],
+      "answer": 0,
+      "explanation": "A key is expired when the time is at or after its deadline, and now is at the deadline."
+    },
+    {
+      "prompt": "What does a plain SET do to the deadline of a key that has one?",
+      "choices": [
+        "It keeps the old deadline",
+        "It doubles the deadline",
+        "It sets the deadline to now",
+        "It clears the deadline"
+      ],
+      "answer": 3,
+      "explanation": "A new value without EX means no expiry, as in Redis."
+    },
+    {
+      "prompt": "What does SET k v EX abc get as reply?",
+      "choices": [
+        "An error, and nothing changes",
+        "OK with no deadline set on the key",
+        "OK with a deadline of zero seconds",
+        "A closed connection with no reply at all"
+      ],
+      "answer": 0,
+      "explanation": "str::parse turns text from outside into a number, and a failure becomes an error reply at the edge of the program."
+    },
+    {
+      "prompt": "What does an RwLock allow?",
+      "choices": [
+        "Many readers, or one writer",
+        "Only one reader at a time, no writers",
+        "One reader and one writer together",
+        "Several writers in parallel with each other"
+      ],
+      "answer": 0,
+      "explanation": "Parallel GET calls run together, while a SET waits until the readers are gone."
+    },
+    {
+      "prompt": "What is a poisoned lock?",
+      "choices": [
+        "A lock that is held forever by a reader",
+        "A lock that was never created at all",
+        "A lock that has been set to read-only",
+        "A lock whose holder panicked"
+      ],
+      "answer": 3,
+      "explanation": "Later calls return an Err so nobody works on data a panic may have left half-changed."
+    },
+    {
+      "prompt": "How does SharedStore keep working after a poisoned lock?",
+      "choices": [
+        "It creates a brand new empty store again",
+        "It restarts the whole process from the start",
+        "It unwraps the result and panics in turn",
+        "It uses PoisonError::into_inner"
+      ],
+      "answer": 3,
+      "explanation": "The store changes in one step after the clock has run, so the data is fine. Whether to recover is a decision about your data."
+    },
+    {
+      "prompt": "What is the price of one RwLock around the whole map?",
+      "choices": [
+        "Readers block each other all the time",
+        "The map can no longer grow in size",
+        "A writer blocks all other callers",
+        "The lock can no longer be cloned or shared"
+      ],
+      "answer": 2,
+      "explanation": "Sharding the map reduces it, but it is more code and not worth it at this size."
+    },
+    {
+      "prompt": "When does an RwLock not help over a Mutex?",
+      "choices": [
+        "When readers are many",
+        "When the map is small",
+        "When most calls write",
+        "When the store is cloned"
+      ],
+      "answer": 2,
+      "explanation": "Its bookkeeping costs a little more than a Mutex, so a mostly written store gains nothing."
+    },
+    {
+      "prompt": "What does Store::remove_expired return?",
+      "choices": [
+        "How many keys it removed",
+        "The list of keys that it has removed",
+        "True if at least one key has expired",
+        "Nothing, as it only removes the keys"
+      ],
+      "answer": 0,
+      "explanation": "It removes every key whose deadline has passed and keeps the rest, and the count tells a test what the sweep did."
+    },
+    {
+      "prompt": "Why does the sweeper thread wait with recv_timeout?",
+      "choices": [
+        "It avoids the use of a lock around the store",
+        "It wakes at once on stop",
+        "It sleeps more precisely than thread::sleep",
+        "It counts the expired keys on every round"
+      ],
+      "answer": 1,
+      "explanation": "When the Sweeper drops its Sender the wait ends with Disconnected, so stop does not wait for the rest of an interval."
+    },
+    {
+      "prompt": "What does JoinHandle::join guarantee?",
+      "choices": [
+        "The thread starts at once on the next core",
+        "The thread is paused until it is resumed",
+        "The thread result is cached for later calls",
+        "The thread has ended and its store handle is gone"
+      ],
+      "answer": 3,
+      "explanation": "After join returns no code of the thread runs any more, so stop can promise a clean end."
+    },
+    {
+      "prompt": "What does impl Drop for Sweeper buy?",
+      "choices": [
+        "The thread runs faster than before",
+        "The sweep needs no lock on the store at all",
+        "A forgotten stop cannot leak it",
+        "The interval can then be set to zero"
+      ],
+      "answer": 2,
+      "explanation": "Drop runs when a value goes out of scope, on every path, including a panic in the code that owns the handle."
+    },
+    {
+      "prompt": "Why does Drop use Option::take on the Sender and the JoinHandle?",
+      "choices": [
+        "Option is faster than a plain field",
+        "take clones the handle before it is joined",
+        "Both consume their value, and drop has &mut self",
+        "The thread itself needs to be an Option"
+      ],
+      "answer": 2,
+      "explanation": "take moves the value out of &mut self and leaves None behind."
+    },
+    {
+      "prompt": "What is the price of a periodic sweep?",
+      "choices": [
+        "It makes keys expire earlier than set",
+        "It holds the write lock while scanning",
+        "It needs a second copy of the store",
+        "It switches off the lazy expiry check"
+      ],
+      "answer": 1,
+      "explanation": "The cost grows with the number of keys, even when nothing expired. Scanning a small batch per round shortens each pause."
+    }
+  ]
+}
