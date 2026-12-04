@@ -29,13 +29,17 @@ class CompletionClient(
                 JsonDeserializer { json, _, _ -> OffsetDateTime.parse(json.asString) },
             ).create()
 
-    /** A retry with the same [idempotencyKey] is safe: the server answers 200 with the stored completion. */
+    /**
+     * A retry with the same [idempotencyKey] is safe: the server answers 200 with the stored completion.
+     * [zone] is the time zone of the completion; null sends the current one.
+     */
     fun report(
         lessonId: Int,
         result: CheckResult,
         idempotencyKey: String,
+        zone: String? = null,
     ): ContentResult<Completion> =
-        when (val response = send(lessonId, result, idempotencyKey)) {
+        when (val response = send(lessonId, result, idempotencyKey, zone)) {
             is ContentResult.Failure -> response
             is ContentResult.Success -> map(response.value)
         }
@@ -44,6 +48,7 @@ class CompletionClient(
         lessonId: Int,
         result: CheckResult,
         idempotencyKey: String,
+        zone: String?,
     ): ContentResult<HttpResponse<String>> =
         try {
             val request =
@@ -53,7 +58,7 @@ class CompletionClient(
                     .header("Accept", "application/json")
                     .header("Content-Type", "application/json")
                     .header("Idempotency-Key", idempotencyKey)
-                    .header("X-Time-Zone", timeZone())
+                    .header("X-Time-Zone", zone ?: timeZone())
                     .apply { tokens.token()?.let { header("Authorization", "Bearer $it") } }
                     .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(result)))
                     .build()

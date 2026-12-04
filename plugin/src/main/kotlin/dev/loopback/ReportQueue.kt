@@ -9,11 +9,16 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
-/** A passed run waiting to be sent, with the idempotency key of its first attempt. */
+/**
+ * A passed run waiting to be sent, with the idempotency key of its first attempt and the time zone of the
+ * machine at completion. [timeZone] is null in queue files written before it was stored: they fall back
+ * to the current zone when sent.
+ */
 data class PendingReport(
     val lessonId: Int,
     val idempotencyKey: String,
     val result: CheckResult,
+    val timeZone: String? = null,
 )
 
 /** Reports that could not be sent, kept in a JSON file so they survive an IDE restart. Thread-safe. */
