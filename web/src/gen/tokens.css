@@ -53,7 +53,7 @@
   --lb-accent-strong: #8cc3ee;
   --lb-accent-subtle: #243344;
   --lb-on-accent: #14202b;
-  --lb-pass: undefined;
+  --lb-pass: #6fb0e0;
   --lb-fail: #e8946a;
   --lb-fail-subtle: #3a2a25;
   --lb-warn: #c9a85c;
@@ -79,7 +79,7 @@
     --lb-accent-strong: #1f5388;
     --lb-accent-subtle: #e3eefa;
     --lb-on-accent: #ffffff;
-    --lb-pass: undefined;
+    --lb-pass: #2a66a4;
     --lb-fail: #a8502a;
     --lb-fail-subtle: #f8e9e2;
     --lb-warn: #766019;
@@ -105,7 +105,7 @@
   --lb-accent-strong: #1f5388;
   --lb-accent-subtle: #e3eefa;
   --lb-on-accent: #ffffff;
-  --lb-pass: undefined;
+  --lb-pass: #2a66a4;
   --lb-fail: #a8502a;
   --lb-fail-subtle: #f8e9e2;
   --lb-warn: #766019;
