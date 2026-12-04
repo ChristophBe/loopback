@@ -23,9 +23,8 @@ impl SharedStore {
 
     /// Creates a handle to a new, empty store that reads the time from `clock`.
     pub fn with_clock(clock: impl Clock + 'static) -> SharedStore {
-        SharedStore {
-            inner: Arc::new(Mutex::new(Store::with_clock(clock))),
-        }
+        // TODO: wrap `Store::with_clock(clock)` in a `Mutex` and an `Arc`, as `default` does.
+        todo!("create a shared store with the clock")
     }
 
     /// Stores `value` under `key` and replaces an earlier value and its deadline.

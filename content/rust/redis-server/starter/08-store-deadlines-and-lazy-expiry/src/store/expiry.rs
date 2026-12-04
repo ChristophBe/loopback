@@ -17,11 +17,7 @@ pub trait Clock: Debug + Send + Sync {
 #[derive(Clone, Copy, Debug)]
 pub struct SystemClock;
 
-impl Clock for SystemClock {
-    fn now(&self) -> Instant {
-        Instant::now()
-    }
-}
+// TODO: implement `Clock` for `SystemClock`: `now` returns `Instant::now()`. `Store::new` uses it.
 
 /// A clock that only moves when `advance` is called. Clones share the same time.
 #[derive(Clone, Debug)]
@@ -30,30 +26,14 @@ pub struct ManualClock {
     elapsed: Arc<Mutex<Duration>>,
 }
 
-impl ManualClock {
-    /// Creates a clock that starts at the current time and then stands still.
-    pub fn new() -> ManualClock {
-        ManualClock {
-            start: Instant::now(),
-            elapsed: Arc::new(Mutex::new(Duration::ZERO)),
-        }
-    }
-
-    /// Moves the clock, and every clone of it, forward by `by`.
-    pub fn advance(&self, by: Duration) {
-        *self.elapsed.lock().expect("clock lock poisoned") += by;
-    }
-}
+// TODO: give `ManualClock` its behaviour for the tests.
+//   - `ManualClock::new()` starts at `Instant::now()` with zero elapsed time.
+//   - `advance(&self, by: Duration)` adds `by` to the elapsed time behind the lock.
+//   - `Clock::now` returns `start` plus the elapsed time.
 
 impl Default for ManualClock {
     fn default() -> Self {
         ManualClock::new()
-    }
-}
-
-impl Clock for ManualClock {
-    fn now(&self) -> Instant {
-        self.start + *self.elapsed.lock().expect("clock lock poisoned")
     }
 }
 
@@ -69,10 +49,9 @@ impl Entry {
 impl Store {
     /// Creates an empty store that reads the time from `clock`.
     pub fn with_clock(clock: impl Clock + 'static) -> Store {
-        Store {
-            values: Default::default(),
-            clock: Box::new(clock),
-        }
+        // TODO: build a `Store` with an empty map and the clock boxed: `Box::new(clock)`.
+        // `impl Clock + 'static` accepts any owned clock, and `Store::new` calls this.
+        todo!("create a store with the clock")
     }
 
     /// Stores `value` under `key` like `set`, and lets the key expire after `ttl`.
