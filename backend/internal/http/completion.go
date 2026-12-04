@@ -47,8 +47,9 @@ func (s *Server) CompleteLesson(ctx context.Context, req gen.CompleteLessonReque
 		res, err := s.storeCompletion(ctx, userID, target, string(req.Params.IdempotencyKey), gamification.Location(zoneName(req.Params.XTimeZone)))
 		if err != nil && attempt < maxCompletionAttempts && isRetryable(err) {
 			// Back off with jitter so the losers do not collide again in lockstep.
+			delay := time.Duration(rand.IntN(attempt*10+1)) * time.Millisecond //nolint:gosec // jitter, not a secret
 			select {
-			case <-time.After(time.Duration(rand.IntN(attempt*10+1)) * time.Millisecond):
+			case <-time.After(delay):
 			case <-ctx.Done():
 				return nil, ctx.Err()
 			}
