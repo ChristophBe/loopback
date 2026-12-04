@@ -17,7 +17,8 @@ testFiles: tests/03-read-command-array
 hints:
   - 'A command is an array of bulk strings: `*2\r\n$3\r\nGET\r\n$1\r\nk\r\n` is `GET k`. Read the `*2` line, then read two bulk strings.'
   - '`BufRead::read_until(b''\n'', &mut line)` reads one line and returns the number of bytes read. `0` means the stream has ended, and the function returns `Ok(None)`.'
-  - 'Implement `From<std::io::Error> for ParseError` and `?` converts a failed read for you. Read the data with `reader.take(length + 2).read_to_end(&mut data)`, then drop the closing `\r\n`. Use `saturating_add` for the `+ 2`, because a client can announce the largest `usize`.'
+  - 'Implement `From<std::io::Error> for ParseError` and `?` converts a failed read for you. Parse each length with `str::parse::<usize>()` and map a failure to `ParseError::InvalidLength`.'
+  - 'Read the data with `reader.take(length + 2).read_to_end(&mut data)`, then drop the closing `\r\n`. Use `saturating_add` for the `+ 2`, because a client can announce the largest `usize`.'
 failureExplanations:
   read_command: 'For `*2\r\n$3\r\nGET\r\n$1\r\nk\r\n` the function must return the two arguments `GET` and `k`, without the `*`, `$` and `\r\n` parts.'
   read_command_two_in_a_row: 'The reader must stop after the last byte of the first command, so the next call starts at the second command. Do not read more than one command, and return `Ok(None)` once the stream is empty.'

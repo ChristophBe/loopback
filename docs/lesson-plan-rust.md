@@ -73,7 +73,7 @@ The ten MVP lessons of the Redis-style server for Rust (see [mvp.md](../mvp.md),
 
 - **Objective:** parse a length-prefixed bulk string such as `$5\r\nhello\r\n` from bytes, including the null bulk string `$-1\r\n`, which returns `None`.
 - **Owned files:** `src/resp.rs` (starts from the lesson 1 solution plus `pub mod bulk;`), `src/resp/bulk.rs` (stub), `tests/resp_bulk_string.rs`.
-- **Tests:** `parse_bulk_string`, `parse_bulk_string_with_crlf_inside`, `parse_bulk_string_null`, `parse_bulk_string_short_data`.
+- **Tests:** `parse_bulk_string`, `parse_bulk_string_with_crlf_inside`, `parse_bulk_string_null`, `parse_bulk_string_short_data`, `parse_bulk_string_invalid_length`, `parse_bulk_string_length_longer_than_data`, `parse_bulk_string_missing_terminator`.
 - **Trade-off:** a length prefix makes the value binary-safe, because the payload may contain `\r\n`, so the parser works on `&[u8]` and not on `&str`, which would reject bytes that are not UTF-8. The parser has to trust the length and check it against the data it has.
 - **Builds on:** 1 (the `resp` module, `ParseError` and the CRLF handling).
 
@@ -81,7 +81,7 @@ The ten MVP lessons of the Redis-style server for Rust (see [mvp.md](../mvp.md),
 
 - **Objective:** read one command, an array of bulk strings such as `*2\r\n$3\r\nGET\r\n$1\r\nk\r\n`, from a `BufRead` and return its arguments as `Vec<Vec<u8>>`, or `None` at the end of the stream.
 - **Owned files:** `src/resp.rs` (starts from the lesson 2 solution plus `pub mod command;`), `src/resp/command.rs` (stub), `tests/resp_command.rs`.
-- **Tests:** `read_command`, `read_command_two_in_a_row`, `read_command_eof`, `read_command_not_an_array`.
+- **Tests:** `read_command`, `read_command_two_in_a_row`, `read_command_eof`, `read_command_not_an_array`, `read_command_truncated`, `read_command_huge_length`, `read_command_invalid_length`.
 - **Trade-off:** reading from a stream instead of a slice handles several commands per connection and partial reads, at the price of returning owned `Vec<u8>` values, because the reader reuses its buffer and a borrowed result could not outlive the next read. The `?` operator and `From<io::Error> for ParseError` keep the error handling short.
 - **Builds on:** 2 (the bulk string parser).
 
@@ -89,7 +89,7 @@ The ten MVP lessons of the Redis-style server for Rust (see [mvp.md](../mvp.md),
 
 - **Objective:** write the four reply types the server needs through a `Reply` enum: simple string, error, integer and bulk string (with the null bulk string for a missing value).
 - **Owned files:** `src/resp.rs` (starts from the lesson 3 solution plus `pub mod write;`), `src/resp/write.rs` (stub), `tests/resp_write.rs`.
-- **Tests:** `write_simple_string`, `write_error`, `write_integer`, `write_bulk_string`, `write_null`.
+- **Tests:** `write_simple_string`, `write_simple_string_rejects_line_break`, `write_error`, `write_integer`, `write_bulk_string`, `write_null`, `write_returns_writer_error`.
 - **Trade-off:** writing to anything that implements `Write` lets the server write straight to a `TcpStream` and the tests write to a `Vec<u8>`, at the price of returning an `io::Result` that every caller has to handle. A `Reply` enum separates what to say from how it is encoded, at the price of one more type.
 - **Builds on:** 3 (the `resp` module). Closes the protocol part: read in 1 to 3, write in 4.
 
@@ -97,7 +97,7 @@ The ten MVP lessons of the Redis-style server for Rust (see [mvp.md](../mvp.md),
 
 - **Objective:** take a bound `TcpListener` and a `Handler`, accept connections and answer `PING` with `+PONG\r\n` on each, one thread per connection.
 - **Owned files:** `src/lib.rs` (starts from the template plus `pub mod server;`), `src/server.rs` (stub), `tests/server_tcp.rs`.
-- **Tests:** `serve_answers_ping`, `serve_two_clients_at_once`, `serve_closes_on_eof`. The tests bind `127.0.0.1:0` to get a free port, so parallel tests do not collide, and run `serve(listener, handler)` in a detached thread. The accept loop ends with the test process, and each connection thread ends on EOF.
+- **Tests:** `serve_answers_ping`, `serve_two_clients_at_once`, `serve_closes_on_eof`, `serve_rejects_malformed_input`. The tests bind `127.0.0.1:0` to get a free port, so parallel tests do not collide, and run `serve(listener, handler)` in a detached thread. The accept loop ends with the test process, and each connection thread ends on EOF.
 - **Trade-off:** one OS thread per connection keeps the handler straight-line code and needs no dependency, at the price of a stack per connection and no limit on connections. An async runtime scales further and adds a dependency and a second way to write functions, so the course does not use it.
 - **Builds on:** 3 and 4 (read a command, write a reply). The `Handler` is an `Arc<dyn Fn(&[Vec<u8>]) -> Reply + Send + Sync>`, so lesson 6 can plug in a dispatcher. The lesson explains `move` closures, trait objects and why the handler is wrapped in an `Arc`.
 
@@ -105,7 +105,7 @@ The ten MVP lessons of the Redis-style server for Rust (see [mvp.md](../mvp.md),
 
 - **Objective:** look up a command by name, case-insensitively, in a command table, and answer unknown commands and wrong argument counts with an error reply. Add `ECHO`.
 - **Owned files:** `src/server.rs` (starts from the lesson 5 solution plus `pub mod dispatch;`), `src/server/dispatch.rs` (stub), `tests/server_dispatch.rs`.
-- **Tests:** `dispatch_ping`, `dispatch_echo`, `dispatch_lowercase`, `dispatch_unknown_command`, `dispatch_wrong_arg_count`.
+- **Tests:** `dispatch_ping`, `dispatch_echo`, `dispatch_lowercase`, `dispatch_unknown_command`, `dispatch_wrong_arg_count`, `dispatch_registered_command_keeps_its_state`.
 - **Trade-off:** a `HashMap` from name to command adds a command without touching the others, where a `match` is easier to read at first but grows into one long function. The table holds `Box<dyn Fn(&[Vec<u8>]) -> Reply + Send + Sync>` values and not plain `fn` pointers, so a command can capture state such as the store in lesson 7, at the price of a heap allocation and a dynamic call per command.
 - **Builds on:** 5 (the `Handler` type) and 4 (error replies). `Dispatcher::new`, `Dispatcher::register(name, command)` and `Dispatcher::handler()` (which returns a `Handler`) are the API that lesson 7 and later lessons use.
 
@@ -113,7 +113,7 @@ The ten MVP lessons of the Redis-style server for Rust (see [mvp.md](../mvp.md),
 
 - **Objective:** keep byte-string values in an in-memory `Store` and serve `SET key value` and `GET key`, with the null bulk string for a missing key.
 - **Owned files:** `src/lib.rs` (starts from the lesson 5 solution plus `pub mod store;`), `src/store.rs` (stub, plus `pub mod shared;`), `src/store/shared.rs` (stub), `src/server.rs` (starts from the lesson 6 solution plus `pub mod kv;`), `src/server/kv.rs` (stub), `tests/store_basic.rs`, `tests/server_kv.rs`.
-- **Tests:** `store_set_get`, `store_get_missing`, `store_set_overwrites`, `get_command`, `set_command`, `kv_keeps_the_other_commands`. `Store` has `new`, `set(&mut self, key: Vec<u8>, value: Vec<u8>)`, `get(&self, key: &[u8]) -> Option<Vec<u8>>`, `len` and `is_empty` (the sweep tests of lesson 10 need `len`). `SharedStore` has the same four methods with `&self`. `SharedStore` is a cloneable handle with the same two methods that takes `&self`. `kv::register(&mut Dispatcher, SharedStore)` adds the commands.
+- **Tests:** `store_set_get`, `store_get_missing`, `store_set_overwrites`, `get_command`, `set_command`, `kv_keeps_the_other_commands`. `Store` has `new`, `set(&mut self, key: Vec<u8>, value: Vec<u8>)`, `get(&self, key: &[u8]) -> Option<Vec<u8>>`, `len` and `is_empty` (the sweep tests of lesson 10 need `len`). `SharedStore` is a cloneable handle with the same four methods, which take `&self`. `kv::register(&mut Dispatcher, SharedStore)` adds the commands.
 - **Trade-off:** `Store::set` takes `&mut self`, so the borrow checker lets only one caller change the store at a time. The server runs a thread per connection, so the commands share it through `SharedStore`, an `Arc<Mutex<Store>>` inside, and the compiler rejects the version without the lock. One `Mutex` is the simplest correct answer and makes readers wait for each other. Lesson 9 improves that without changing the API. `get` returns an owned `Vec<u8>` because a reference cannot outlive the lock guard.
 - **Builds on:** 6 (the command table, where `src/server/kv.rs` registers the commands as closures that capture the shared store).
 
@@ -140,6 +140,32 @@ The ten MVP lessons of the Redis-style server for Rust (see [mvp.md](../mvp.md),
 - **Tests:** `sweep_removes_expired_keys`, `sweep_keeps_live_keys`, `sweep_with_a_zero_interval_still_works_and_stops`, `sweep_stops_on_stop`, `sweep_stops_on_drop`. The stop tests check that the thread has finished by watching that its clone of the store is released. The tests pass an interval of 10 ms and a store with a manual clock, advance the clock past the deadline and wait for the sweep with a bounded polling loop, so they neither sleep for long nor depend on the system clock.
 - **Trade-off:** a periodic sweep bounds memory held by dead keys, but it holds the write lock while it scans and adds latency for commands. Scanning in small batches trades sweep speed for shorter pauses. The stop signal is a channel the thread waits on with `recv_timeout`, so it wakes at once on stop instead of after a full interval. Implementing `Drop` for the handle means a forgotten `stop` cannot leak the thread.
 - **Builds on:** 9 (the shared store) and 8 (the clock and deadlines). Closes the course: a server that parses, serves, stores and expires.
+
+## Difficulty review
+
+Review of the ten merged lessons against this plan and [goal.md](../goal.md) (issue #182), modelled on the [Go review](lesson-plan-go.md#difficulty-review). Method: front matter, reference solutions (`wc -l` of the `.rs` files under `src/` of the solution, blank lines included), the lines a learner writes (lines added by the solution against the starter), tests, `hints` and `failureExplanations` of each lesson, a check that every test function has a `failureExplanations` entry, and the output of `make lint-content` and `make replay`. "Concept" is the one new idea the learner has to hold, besides code they already know. "Owned" counts `ownedFiles`.
+
+| # | New concept | Solution lines | Learner writes | Owned | Tests | Hints | Explanations | Minutes | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `Result`, error enum, `&str` borrowed from the input | 42 | 3 | 2 | 2 | 3 | 2 | 5 | Fine. The smallest lesson on purpose. The error enum is in the starter. |
+| 2 | Length-prefixed bulk string, `Option` | 78 | 25 | 3 | 7 | 3 | 7 | 5 | Fine. Builds on the CRLF split of lesson 1. |
+| 3 | `BufRead` as a bound, `?` with `From`, owned `Vec<u8>` | 117 | 63 | 3 | 7 | 4 | 7 | 5 | Largest jump of the protocol part: three small Rust ideas in one function. They arrive together because the reader needs all three, and the pieces (header line, then bulk strings) are lesson 2 repeated. Kept as one lesson. Its dense third hint is split in two. |
+| 4 | Writing to a `Write`, a `Reply` enum | 98 | 30 | 3 | 7 | 4 | 7 | 5 | Fine. Mirrors the read side and repeats the trait bound of lesson 3. |
+| 5 | `thread::spawn` with `move`, `Arc<dyn Fn>` | 63 | 39 | 3 | 4 | 4 | 4 | 5 | Fine. Threads, `move` and the trait object are one idea, a handler shared by threads. The learner writes little because the `Handler` type is in the starter. |
+| 6 | Command table (`HashMap` of boxed closures) | 149 | 24 | 3 | 6 | 4 | 6 | 5 | Fine. Boxed closures reuse the trait object of lesson 5. |
+| 7 | `Store`, `&mut self`, `Mutex` behind `SharedStore` | 189 | 25 | 7 | 6 | 4 | 6 | 5 | Fine. Seven owned files, but most are stubs the learner fills with a few lines. One idea: state, and why the compiler asks for a lock. |
+| 8 | A `Clock` trait and deadlines, `SET EX` | 277 | 35 | 6 | 8 | 4 | 8 | 5 | Heaviest lesson: store, shared handle and command change, six owned files. `Clock` and `ManualClock` are in the starter, so the learner writes deadlines and argument parsing. Both halves are one idea (a key with a time to live) and the starter holds lesson 7, so it stays one lesson. Whether to split it is the open question #213, and this review does not decide it. |
+| 9 | `RwLock` and lock poisoning | 68 | 20 | 2 | 5 | 4 | 5 | 5 | Fine. Small edit of existing code, so it recovers time after lesson 8. The `Mutex` starter already passes three of the five tests, which is intended: `Mutex` is correct, and two tests (readers meet, a panic poisons the lock) need the `RwLock`. The lesson text says so. |
+| 10 | `Drop`, `recv_timeout` and joining a thread | 219 | 28 | 4 | 5 | 4 | 5 | 5 | Fine. One new lifecycle idea on top of the shared store. |
+
+Findings and changes:
+
+- Every step adds one new idea. The order of the plan holds: strings and bytes (1 to 4), network (5, 6), state and time (7, 8), shared state and threads (9, 10). Lessons 3 and 5 combine two or three Rust features that cannot be taught apart, and the concept table lists them.
+- All lessons declare 5 minutes. Lesson 3 (63 lines to write) and lesson 8 (six owned files) are the ones to watch once learner timings exist ([metrics.md](metrics.md)). Lesson 1 is the shortest and has the fewest lines to write.
+- Lesson 3 had three hints against four in lessons 4 to 10, and its last hint held two steps. The review split it into a hint for `From` and the length parse, and a hint for the bounded read.
+- Every test function in `tests/` has a `failureExplanations` entry, and every lesson has the trade-off section this plan requires, so the review added none.
+- The test lists of lessons 2 to 6 in this plan were shorter than the tests that were merged. The review synced them. It also fixed a doubled sentence about `SharedStore` in lesson 7.
+- Not changed: no lesson is split or merged, because no jump was found that needs it. The size of lesson 8 is the question of #213.
 
 ## Checks before the lessons are written
 
