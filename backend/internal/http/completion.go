@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"math/rand/v2"
 	"time"
 
 	"github.com/lib/pq"
@@ -45,19 +46,25 @@ func (s *Server) CompleteLesson(ctx context.Context, req gen.CompleteLessonReque
 	for attempt := 1; ; attempt++ {
 		res, err := s.storeCompletion(ctx, userID, target, string(req.Params.IdempotencyKey), gamification.Location(zoneName(req.Params.XTimeZone)))
 		if err != nil && attempt < maxCompletionAttempts && isRetryable(err) {
+			// Back off with jitter so the losers do not collide again in lockstep.
+			select {
+			case <-time.After(time.Duration(rand.IntN(attempt*10+1)) * time.Millisecond):
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
 			continue
 		}
 		return res, err
 	}
 }
 
-const maxCompletionAttempts = 10
+const maxCompletionAttempts = 30
 
-// isRetryable reports whether err is a Postgres serialization failure or a
-// unique violation, both of which a concurrent request causes.
+// isRetryable reports whether err is a Postgres serialization failure, a
+// deadlock or a unique violation, all of which a concurrent request causes.
 func isRetryable(err error) bool {
 	var pqErr *pq.Error
-	return errors.As(err, &pqErr) && (pqErr.Code == "40001" || pqErr.Code == "23505")
+	return errors.As(err, &pqErr) && (pqErr.Code == "40001" || pqErr.Code == "40P01" || pqErr.Code == "23505")
 }
 
 func (s *Server) storeCompletion(ctx context.Context, userID int, target *ent.Lesson, key string, loc *time.Location) (gen.CompleteLessonResponseObject, error) {
