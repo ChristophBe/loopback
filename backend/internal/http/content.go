@@ -73,16 +73,34 @@ func (s *Server) ListExercises(ctx context.Context, req gen.ListExercisesRequest
 	}
 	out := make(gen.ListExercises200JSONResponse, len(rows))
 	for i, e := range rows {
-		payload := e.Payload
-		if payload == nil {
-			payload = map[string]any{}
-		}
-		out[i] = gen.Exercise{
-			Id: e.ID, CourseId: e.Edges.Course.ID, Slug: e.Slug,
-			Type: gen.ExerciseType(e.Type), Title: e.Title, Payload: payload,
-		}
+		out[i] = toExercise(e)
 	}
 	return out, nil
+}
+
+// GetExercise returns one exercise with its payload.
+func (s *Server) GetExercise(ctx context.Context, req gen.GetExerciseRequestObject) (gen.GetExerciseResponseObject, error) {
+	e, err := s.db.Exercise.Query().Where(exercise.ID(req.Id)).WithCourse().Only(ctx)
+	if ent.IsNotFound(err) {
+		return gen.GetExercise404JSONResponse{Error: gen.NotFound}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return gen.GetExercise200JSONResponse(toExercise(e)), nil
+}
+
+// toExercise maps a stored exercise, loaded with its course, to the API type.
+// The API always sends a payload object.
+func toExercise(e *ent.Exercise) gen.Exercise {
+	payload := e.Payload
+	if payload == nil {
+		payload = map[string]any{}
+	}
+	return gen.Exercise{
+		Id: e.ID, CourseId: e.Edges.Course.ID, Slug: e.Slug,
+		Type: gen.ExerciseType(e.Type), Title: e.Title, Payload: payload,
+	}
 }
 
 // toLesson maps a stored lesson to the API type. Optional JSON columns are

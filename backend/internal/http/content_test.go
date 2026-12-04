@@ -193,6 +193,21 @@ func TestListExercises(t *testing.T) {
 	}
 }
 
+func TestGetExercise(t *testing.T) {
+	f := newContentFixture(t)
+	e := decode[gen.Exercise](t, f.get(fmt.Sprintf("/exercises/%d", f.quiz.ID), true), nethttp.StatusOK)
+	if e.Id != f.quiz.ID || e.CourseId != f.course.ID || e.Slug != "q" || e.Type != gen.ExerciseType("quiz") || e.Title != "Quiz" || e.Payload["questions"] == nil {
+		t.Errorf("exercise = %+v", e)
+	}
+}
+
+func TestGetExerciseRequiresToken(t *testing.T) {
+	f := newContentFixture(t)
+	if rec := f.get(fmt.Sprintf("/exercises/%d", f.quiz.ID), false); rec.Code != nethttp.StatusUnauthorized {
+		t.Errorf("status = %d, want 401: %s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestContentNotFoundAndInvalid(t *testing.T) {
 	f := newContentFixture(t)
 	for _, tt := range []struct {
@@ -202,6 +217,7 @@ func TestContentNotFoundAndInvalid(t *testing.T) {
 	}{
 		{"/lessons/2147483647", nethttp.StatusNotFound, gen.NotFound},
 		{"/courses/2147483647/lessons", nethttp.StatusNotFound, gen.NotFound},
+		{"/exercises/2147483647", nethttp.StatusNotFound, gen.NotFound},
 		{"/lessons/abc", nethttp.StatusBadRequest, ""},
 		{"/exercises?type=poem", nethttp.StatusBadRequest, ""},
 	} {
