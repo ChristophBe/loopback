@@ -24,6 +24,7 @@ const sets = [
     payload: { cards },
   },
   { id: 31, courseId: 7, slug: 'd', type: 'flashcard', title: 'broken cards', payload: {} },
+  { id: 50, courseId: 7, slug: 'q', type: 'quiz', title: 'a quiz', payload: {} },
 ]
 
 type Call = { path: string; body: unknown }
@@ -36,7 +37,12 @@ function setup(path: string, reply: () => Response = () => json({}, 201)) {
     if (url.pathname.endsWith('/auth/refresh')) {
       return json({ accessToken: 'a', refreshToken: 'r2', expiresIn: 900 })
     }
-    if (url.pathname.endsWith('/exercises')) return json(sets)
+    if (url.pathname.endsWith('/exercises')) return json({ error: 'unexpected list request' }, 500)
+    const one = /\/exercises\/(\d+)$/.exec(url.pathname)
+    if (one) {
+      const set = sets.find((s) => s.id === Number(one[1]))
+      return set ? json(set) : json({ error: 'not_found' }, 404)
+    }
     if (url.pathname.endsWith('/attempts')) {
       calls.push({ path: url.pathname, body: await (input as Request).json() })
       return reply()
@@ -168,6 +174,16 @@ describe('flashcard view', () => {
     await finishWithOneMiss()
     expect(await screen.findByRole('heading', { name: 'login' })).toBeInTheDocument()
   })
+
+  it.each(['/practice/flashcards/99', '/practice/flashcards/abc', '/practice/flashcards/50'])(
+    'says so when %s does not exist or is not a flashcard set',
+    async (path) => {
+      setup(path)
+      expect(
+        await screen.findByRole('heading', { name: 'flashcard not found' }),
+      ).toBeInTheDocument()
+    },
+  )
 
   it('reports a set without cards', async () => {
     setup('/practice/flashcards/31')

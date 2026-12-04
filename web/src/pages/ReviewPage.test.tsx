@@ -31,7 +31,7 @@ function setup(
   path: string,
   {
     failing = false,
-    list = [review],
+    list = [review, { ...review, id: 41, type: 'quiz' }],
     onPost = () => json({ id: 1, exerciseId: 40, createdAt: '2026-01-01T00:00:00Z' }, 201),
   }: { failing?: boolean; list?: unknown[]; onPost?: () => Response } = {},
 ) {
@@ -50,7 +50,11 @@ function setup(
     }
     requests.push(url)
     if (failing) return json({ error: 'internal' }, 500)
-    if (url.pathname.endsWith('/exercises')) return json(list)
+    const one = /\/exercises\/(\d+)$/.exec(url.pathname)
+    if (one) {
+      const found = list.find((e) => (e as { id: number }).id === Number(one[1]))
+      return found ? json(found) : json({ error: 'not_found' }, 404)
+    }
     return json({}, 404)
   }
   render(
@@ -66,11 +70,11 @@ function setup(
 beforeEach(() => localStorage.clear())
 
 describe('review page', () => {
-  it('loads the review from the exercise list and shows its code', async () => {
+  it('loads the review by id and shows its code', async () => {
     const requests = setup('/review/40')
 
     expect(await screen.findByRole('heading', { name: 'leaky handler' })).toBeInTheDocument()
-    expect(requests[0].searchParams.get('type')).toBe('review')
+    expect(requests.map((r) => r.pathname)).toEqual(['/api/v1/exercises/40'])
     expect(screen.getAllByRole('button', { name: /^line \d$/ })).toHaveLength(3)
     expect(screen.getByRole('button', { name: 'line 2' })).toHaveTextContent('b := 2')
   })
@@ -174,10 +178,13 @@ describe('review page', () => {
     expect(screen.queryByText(/missed|not a problem/)).toBeNull()
   })
 
-  it.each(['/review/99', '/review/abc'])('says so when %s does not exist', async (path) => {
-    setup(path)
-    expect(await screen.findByRole('heading', { name: 'review not found' })).toBeInTheDocument()
-  })
+  it.each(['/review/99', '/review/abc', '/review/41'])(
+    'says so when %s does not exist',
+    async (path) => {
+      setup(path)
+      expect(await screen.findByRole('heading', { name: 'review not found' })).toBeInTheDocument()
+    },
+  )
 
   it('offers a retry when the API fails', async () => {
     setup('/review/40', { failing: true })

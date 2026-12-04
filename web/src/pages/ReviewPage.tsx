@@ -7,11 +7,11 @@ import type { BadCodeReviewExercise } from '../gen/content'
 import { scoreReview, type ReviewScore } from '../reviewScore'
 import { useAttemptPost } from '../useAttemptPost'
 import { ReviewResult } from './ReviewResult'
-import { useSets } from './PracticePage'
+import { useExercise } from './PracticePage'
 
 type Exercise = components['schemas']['Exercise']
 
-/** The review payload of a list entry, or undefined when it is malformed. */
+/** The review payload of an exercise, or undefined when it is malformed. */
 function reviewOf(exercise: Exercise) {
   const p = exercise.payload as Partial<BadCodeReviewExercise>
   return typeof p.code?.source === 'string' && Array.isArray(p.flaggedLines)
@@ -27,14 +27,14 @@ export function ReviewPage() {
 
 function ReviewView({ retry }: { retry: () => void }) {
   const { id } = useParams()
-  const { sets, failed } = useSets('review')
-  const exercise = /^[1-9]\d*$/.test(id ?? '') ? sets?.find((s) => s.id === Number(id)) : undefined
+  const state = useExercise(id, 'review')
+  const exercise = state.status === 'ready' ? state.exercise : undefined
   const review = exercise && reviewOf(exercise)
 
   return (
     <main className="page">
       <p className="lb-label">practice · review</p>
-      {failed ? (
+      {state.status === 'failed' ? (
         <>
           <h1>review</h1>
           <p className="fail">✗ fail: could not reach the API</p>
@@ -42,7 +42,7 @@ function ReviewView({ retry }: { retry: () => void }) {
             retry
           </button>
         </>
-      ) : !sets ? (
+      ) : state.status === 'loading' ? (
         <p>$ loading</p>
       ) : exercise && review ? (
         <ReviewExercise key={exercise.id} id={exercise.id} title={exercise.title} review={review} />
