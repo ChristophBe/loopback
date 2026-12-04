@@ -3,8 +3,21 @@ import { readFileSync, writeFileSync } from 'node:fs'
 
 const tokens = JSON.parse(readFileSync(new URL('../../brand/tokens.json', import.meta.url), 'utf8'))
 
+const byName = new Map(tokens.color.tokens.map((t) => [t.name, t]))
+
+// A color value is either { dark, light } or a reference such as "{accent}".
+const resolve = (token, theme, seen = []) => {
+  if (typeof token.value !== 'string') return token.value[theme]
+  const ref = /^\{([\w-]+)\}$/.exec(token.value)?.[1]
+  const target = ref && byName.get(ref)
+  if (!target || seen.includes(ref)) {
+    throw new Error(`color token ${token.name}: cannot resolve ${token.value}`)
+  }
+  return resolve(target, theme, [...seen, ref])
+}
+
 const colors = (theme) =>
-  tokens.color.tokens.map((t) => `  --lb-${t.name}: ${t.value[theme]};`).join('\n')
+  tokens.color.tokens.map((t) => `  --lb-${t.name}: ${resolve(t, theme)};`).join('\n')
 
 const fixed = [
   ...Object.entries(tokens.type.families).map(([name, value]) => `  --lb-font-${name}: ${value};`),
