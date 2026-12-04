@@ -17,6 +17,7 @@ hints:
   - A simple string starts with `+` and ends with `\r\n`.
   - Strip the prefix and the trailing `\r\n`, then return what is left.
 failureExplanations:
+  TestParseSimpleString: 'Parse("+OK\r\n") must return `OK` and no error. Strip the leading `+` and the trailing `\r\n`, nothing else.'
   TestParseSimpleStringMissingPrefix: The input has no `+` prefix, so Parse must return an error instead of text.
 ---
 
@@ -29,3 +30,7 @@ Parse a RESP simple string.
 Return the text of a RESP simple string such as `+OK\r\n`.
 
 Return an error when the input has no `+` prefix.
+
+## Trade-off: a type byte and CRLF
+
+RESP frames its data with a type byte and `\r\n` instead of a fixed header. A person can read it, and `telnet` can talk to the server. The price is that the parser scans for the terminator.

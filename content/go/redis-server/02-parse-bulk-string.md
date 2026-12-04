@@ -22,6 +22,7 @@ failureExplanations:
   TestParseBulkStringWithCRLFInside: The payload contains `\r\n`. Take as many bytes as the length says instead of stopping at the next `\r\n`.
   TestParseBulkStringNull: The input `$-1\r\n` is the null bulk string. Return no error, an empty string and present set to false.
   TestParseBulkStringShortData: The input has fewer bytes than the length announces, or no closing `\r\n`. Return an error instead of slicing out of range.
+  TestParseBulkStringHugeLength: 'A length such as 9223372036854775807 is larger than the data, so return an error. Compare the length with the bytes you have before you slice or add 2 to it, because the sum can overflow.'
 ---
 
 ## Objective

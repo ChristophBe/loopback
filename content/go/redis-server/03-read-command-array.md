@@ -22,6 +22,7 @@ failureExplanations:
   TestReadCommandTwoInARow: Two commands are in the same reader. Read only the bytes of one command, so the next call finds the start of the second.
   TestReadCommandEOF: An empty reader must return `io.EOF` itself, not a wrapped or new error.
   TestReadCommandNotAnArray: A command must start with `*`. Return an error for any other first byte.
+  TestReadCommandHugeLengths: 'A huge array or bulk length must give an error and must not allocate that much memory. Check the count and the length against a limit before you make a slice or a buffer of that size.'
 ---
 
 ## Objective
