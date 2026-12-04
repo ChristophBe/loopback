@@ -30,6 +30,7 @@ pub struct ManualClock {
 //   - `ManualClock::new()` starts at `Instant::now()` with zero elapsed time.
 //   - `advance(&self, by: Duration)` adds `by` to the elapsed time behind the lock.
 //   - `Clock::now` returns `start` plus the elapsed time.
+// `Default` below already calls `new`, so it compiles once `new` exists.
 
 impl Default for ManualClock {
     fn default() -> Self {
