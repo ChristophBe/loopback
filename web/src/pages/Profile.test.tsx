@@ -17,13 +17,13 @@ const stats = {
   dailyGoal: { done: 1, target: 2 },
 }
 
-function setup(handler: (path: string) => Response) {
+function setup(handler: (path: string, init?: Request) => Response) {
   localStorage.setItem(refreshTokenKey, 'refresh-0')
   const fetchImpl = async (input: RequestInfo | URL) => {
     const path = new URL((input as Request).url).pathname
     if (path.endsWith('/auth/refresh'))
       return json({ accessToken: 'a', refreshToken: 'refresh-1', expiresIn: 900 })
-    return handler(path)
+    return handler(path, input as Request)
   }
   render(
     <MemoryRouter initialEntries={['/profile']}>
@@ -75,5 +75,35 @@ describe('profile page', () => {
 
     expect(await screen.findByRole('heading', { name: 'login' })).toBeInTheDocument()
     await waitFor(() => expect(localStorage.getItem(refreshTokenKey)).toBeNull())
+  })
+
+  it('revokes the refresh token on the server when signing out', async () => {
+    const logouts: unknown[] = []
+    setup((path, req) => {
+      if (path.endsWith('/auth/logout')) {
+        void req
+          ?.clone()
+          .json()
+          .then((b: unknown) => logouts.push(b))
+        return new Response(null, { status: 204 })
+      }
+      return path.endsWith('/me/stats') ? json(stats) : json({ id: 1, email: 'ada@example.com' })
+    })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'sign out' }))
+
+    await waitFor(() => expect(logouts).toEqual([{ refreshToken: 'refresh-1' }]))
+  })
+
+  it('signs out locally when the logout request fails', async () => {
+    setup((path) => {
+      if (path.endsWith('/auth/logout')) throw new TypeError('offline')
+      return path.endsWith('/me/stats') ? json(stats) : json({ id: 1, email: 'ada@example.com' })
+    })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'sign out' }))
+
+    expect(await screen.findByRole('heading', { name: 'login' })).toBeInTheDocument()
+    expect(localStorage.getItem(refreshTokenKey)).toBeNull()
   })
 })

@@ -93,18 +93,30 @@ export function AuthProvider({
     [session],
   )
 
-  const signOut = useCallback(() => {
+  const clearSession = useCallback(() => {
     session.setAccessToken(undefined)
     writeRefreshToken(null)
     setStatus('signedOut')
   }, [session])
+
+  // Revokes the refresh token on the server without waiting for it, so a
+  // failing request cannot keep the learner signed in.
+  const signOut = useCallback(() => {
+    const refreshToken = readRefreshToken()
+    clearSession()
+    if (refreshToken !== null) {
+      createApi(baseUrl, fetchImpl)
+        .POST('/auth/logout', { body: { refreshToken } })
+        .catch(() => undefined)
+    }
+  }, [baseUrl, fetchImpl, clearSession])
 
   const refresh = useCallback(() => {
     return session.share(() =>
       (async () => {
         const refreshToken = readRefreshToken()
         if (refreshToken === null) {
-          signOut()
+          clearSession()
           return false
         }
         try {
@@ -117,7 +129,7 @@ export function AuthProvider({
           }
           // Only a rejected token ends the session for good.
           if (response.status === 400 || response.status === 401) {
-            signOut()
+            clearSession()
             return false
           }
         } catch {
@@ -128,7 +140,7 @@ export function AuthProvider({
         return false
       })(),
     )
-  }, [baseUrl, fetchImpl, session, signIn, signOut])
+  }, [baseUrl, fetchImpl, session, signIn, clearSession])
 
   const api = useMemo(
     () =>

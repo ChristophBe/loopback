@@ -568,6 +568,27 @@ paths:
           $ref: "#/components/responses/Error"
         "401":
           $ref: "#/components/responses/Error"
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Revoke a refresh token.
+      description: |
+        Revokes the session of the refresh token, so POST /auth/refresh rejects it with invalid_grant.
+        An unknown, expired or already revoked token gets the same 204, so the response does not
+        reveal whether the token existed. Other sessions of the user stay valid.
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "204":
+          description: The session is revoked, or the token was not a live one.
+        "400":
+          $ref: "#/components/responses/Error"
 components:
   securitySchemes:
     bearerAuth:

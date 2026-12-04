@@ -167,6 +167,21 @@ class DeviceAuthTest {
     }
 
     @Test
+    fun `logout posts the refresh token and succeeds on 204`() {
+        reply(204, "")
+        assertEquals(ContentResult.Success(Unit), auth().logout("r0"))
+        assertEquals("/api/v1/auth/logout", requests.single().second)
+        assertEquals("""{"refreshToken":"r0"}""", requests.single().third)
+    }
+
+    @Test
+    fun `logout reports a rejected request and an unreachable server`() {
+        reply(400, error("invalid_request"))
+        assertIs<ContentResult.ServerError>(auth().logout("r0"))
+        assertIs<ContentResult.Offline>(auth("http://127.0.0.1:1/api/v1").logout("r0"))
+    }
+
+    @Test
     fun `provider keeps the tokens when offline or on a server error`() {
         val expired = StoredTokens("old", "r0", now - 1)
         store.tokens = expired

@@ -319,6 +319,38 @@ func TestRefreshRejects(t *testing.T) {
 	}
 }
 
+func TestRevoke(t *testing.T) {
+	db := newDB(t)
+	svc, _ := newService(t, db)
+	ctx := context.Background()
+	u := newUser(t, db)
+	tokens, err := svc.IssueTokens(ctx, u.ID, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := svc.IssueTokens(ctx, u.ID, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := svc.Revoke(ctx, tokens.RefreshToken); err != nil {
+		t.Fatalf("revoke: %v", err)
+	}
+	if _, err := svc.Refresh(ctx, tokens.RefreshToken); err != auth.ErrInvalidToken {
+		t.Errorf("refresh after revoke: %v", err)
+	}
+	// Unknown, empty and already revoked tokens succeed the same way.
+	for _, token := range []string{tokens.RefreshToken, "unknown-token", ""} {
+		if err := svc.Revoke(ctx, token); err != nil {
+			t.Errorf("revoke %q: %v", token, err)
+		}
+	}
+	// Only the one session is revoked.
+	if _, err := svc.Refresh(ctx, other.RefreshToken); err != nil {
+		t.Errorf("other session: %v", err)
+	}
+}
+
 func TestRefreshConcurrent(t *testing.T) {
 	db := newDB(t)
 	svc, _ := newService(t, db)

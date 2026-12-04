@@ -86,6 +86,19 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (Tokens, err
 	return tokens, nil
 }
 
+// Revoke revokes the session of the refresh token. A token that is unknown or
+// already revoked is not an error, so the caller cannot tell the cases apart.
+func (s *Service) Revoke(ctx context.Context, refreshToken string) error {
+	_, err := s.db.Session.Update().
+		Where(session.TokenHash(hashToken(refreshToken)), session.Revoked(false)).
+		SetRevoked(true).
+		Save(ctx)
+	if err != nil {
+		return fmt.Errorf("revoke session: %w", err)
+	}
+	return nil
+}
+
 func (s *Service) issue(ctx context.Context, db *ent.Client, userID int, device *string) (Tokens, error) {
 	access, ttl, err := s.IssueAccessToken(userID)
 	if err != nil {

@@ -28,3 +28,15 @@ func (s *Server) RefreshTokens(ctx context.Context, req gen.RefreshTokensRequest
 		ExpiresIn:    int(tokens.ExpiresIn.Seconds()),
 	}}, nil
 }
+
+// Logout revokes the session of a refresh token. Every well-formed request gets
+// 204, whether or not the token was live.
+func (s *Server) Logout(ctx context.Context, req gen.LogoutRequestObject) (gen.LogoutResponseObject, error) {
+	if req.Body == nil || req.Body.RefreshToken == "" {
+		return gen.Logout400JSONResponse{ErrorJSONResponse: gen.ErrorJSONResponse{Error: gen.InvalidRequest}}, nil
+	}
+	if err := s.auth.Revoke(ctx, req.Body.RefreshToken); err != nil {
+		return nil, err
+	}
+	return gen.Logout204Response{}, nil
+}
