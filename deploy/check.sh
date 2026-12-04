@@ -18,7 +18,7 @@ curl "${curl_retry[@]}" "$api/healthz" >/dev/null || fail "healthz"
 echo "ok healthz"
 
 # Sign in through Dex as the browser does: start the OAuth flow, submit the Dex login form,
-# follow the redirects up to the web app's callback page and trade its one-time code for tokens, with the cookie jar.
+# follow the redirects up to the web app's callback page and trade its one-time code for tokens.
 # The issuer is http://dex:5556/dex, a name only the compose network knows: --retry 10 --retry-delay 2 --retry-connrefused --connect-to reaches it
 # on the published port. The stack must use the default API_PORT 8080, the only callback Dex has registered. Redirects are followed by hand, because the last one points to the web app.
 dex_user="${DEX_USER:-dev@loopback.localhost}"
