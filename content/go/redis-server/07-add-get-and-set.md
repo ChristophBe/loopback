@@ -45,8 +45,8 @@ Implement `Store` in `store/store.go` and `KV` in `server/kv.go`.
 - Every other command, including an empty one, goes to `Dispatch`, so `PING` and `ECHO` keep working.
 - Never put what the client sent into an error reply. It may contain `\r\n` or be very long.
 
-The store is not safe for use from several goroutines yet. Lesson 9 fixes that.
+The store is not safe for use from several goroutines yet. Lesson 10 fixes that.
 
 ## Trade-off: a plain map
 
-A `map[string]string` is the simplest store and fast. The price is that a map must not be used from several goroutines at once, and the server already runs one goroutine per connection. Until lesson 9 adds a lock, two clients that send commands at the same moment can corrupt the map.
+A `map[string]string` is the simplest store and fast. The price is that a map must not be used from several goroutines at once, and the server already runs one goroutine per connection. Until lesson 10 adds a lock, two clients that send commands at the same moment can corrupt the map.

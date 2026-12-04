@@ -300,7 +300,7 @@
         "A map loses keys on overwrite"
       ],
       "answer": 0,
-      "explanation": "Two clients that send commands at the same moment can corrupt the map or crash the program. Lesson 9 adds a lock."
+      "explanation": "Two clients that send commands at the same moment can corrupt the map or crash the program. Lesson 10 adds a lock."
     },
     {
       "prompt": "What does GET return for a key whose deadline equals the current time?",
@@ -347,6 +347,17 @@
       "explanation": "Seconds must be a whole number from 1 up. A bad number is an invalid expire time, while an unknown option such as PX is a syntax error."
     },
     {
+      "prompt": "Why does SET k v PX 10 get -ERR syntax error and not +OK?",
+      "choices": [
+        "PX is only valid in lowercase",
+        "The server ignores unknown options and stores the key without a deadline, which is wrong",
+        "The command layer accepts only the shapes it understands, because ignoring PX would store a key that never expires",
+        "PX needs a clock function that the store does not have"
+      ],
+      "answer": 2,
+      "explanation": "A strict parser answers every unknown shape with a syntax error. Ignoring the option would silently store a key without the deadline the client asked for."
+    },
+    {
       "prompt": "What is the price of lazy expiry, which checks the deadline only when a key is read?",
       "choices": [
         "A timer runs for every key",
@@ -355,7 +366,7 @@
         "Expired keys are returned once more"
       ],
       "answer": 1,
-      "explanation": "Lazy expiry needs no timer and costs nothing for keys nobody reads. Lesson 10 adds the sweep for the keys that stay."
+      "explanation": "Lazy expiry needs no timer and costs nothing for keys nobody reads. Lesson 11 adds the sweep for the keys that stay."
     },
     {
       "prompt": "Which lock calls does Get take in the concurrent store?",
