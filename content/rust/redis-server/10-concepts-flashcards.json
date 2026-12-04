@@ -1,0 +1,241 @@
+{
+  "id": "rust-redis-flashcards",
+  "type": "flashcard",
+  "language": "rust",
+  "project": "redis-server",
+  "title": "Redis-style server in Rust: flashcards",
+  "cards": [
+    {
+      "front": "What does a RESP simple string look like?",
+      "back": "A + prefix, the text and \\r\\n, for example +OK\\r\\n."
+    },
+    {
+      "front": "Why does parse_simple_string return an error for a frame without the + prefix?",
+      "back": "The type byte is the only way to know the frame type. Return an error, never guess."
+    },
+    {
+      "front": "What does a Result<T, E> hold?",
+      "back": "Either Ok(value) or Err(error), so the caller has to look at it before it can use the value."
+    },
+    {
+      "front": "What does the ? operator do?",
+      "back": "It returns the error of a Result or Option early and gives you the value otherwise."
+    },
+    {
+      "front": "Why does parse_simple_string return &str?",
+      "back": "The result borrows from the input and no bytes are copied. It is tied to the lifetime of the input."
+    },
+    {
+      "front": "What is the trade-off of RESP framing with a type byte and \\r\\n?",
+      "back": "A person can read it and telnet can talk to the server, but the parser has to scan for the terminator."
+    },
+    {
+      "front": "What is the format of a bulk string?",
+      "back": "$<length>\\r\\n<data>\\r\\n, for example $5\\r\\nhello\\r\\n."
+    },
+    {
+      "front": "What is the null bulk string and what does parse_bulk_string return for it?",
+      "back": "$-1\\r\\n means no value. It returns Ok(None), not an error."
+    },
+    {
+      "front": "What does Result<Option<&[u8]>, ParseError> say?",
+      "back": "The outer Result tells whether the input was valid, and the inner Option tells whether a value is there."
+    },
+    {
+      "front": "Why is a bulk string binary-safe?",
+      "back": "The length says how many bytes to read, so the data may contain \\r\\n or bytes that are not UTF-8."
+    },
+    {
+      "front": "Why does the parser work on &[u8] and not on &str?",
+      "back": "A &str would reject bytes that are not valid UTF-8."
+    },
+    {
+      "front": "What must the parser check about the length of a bulk string?",
+      "back": "That the data is at least as long as announced, or it reads past the end and returns Incomplete."
+    },
+    {
+      "front": "How is a command sent to the server?",
+      "back": "As an array of bulk strings, for example *2\\r\\n$3\\r\\nGET\\r\\n$1\\r\\nk\\r\\n."
+    },
+    {
+      "front": "What does R: BufRead mean in a signature?",
+      "back": "The reader can be any type that implements BufRead: a file, a BufReader on a connection or a &[u8]."
+    },
+    {
+      "front": "What does read_command return at the end of the stream?",
+      "back": "Ok(None) when the stream ends before a command starts. A stream that ends inside a command is an error."
+    },
+    {
+      "front": "How does ? convert an io::Error into a ParseError?",
+      "back": "Through the From trait. One impl From<io::Error> for ParseError makes every read with ? work."
+    },
+    {
+      "front": "Why is the result of read_command an owned Vec<Vec<u8>>?",
+      "back": "The reader reuses its buffer, so a borrowed slice could not outlive the next read. Owned values can also go to other threads."
+    },
+    {
+      "front": "How does read_command avoid allocating a huge announced length?",
+      "back": "take limits the read and read_to_end grows the buffer only as bytes arrive."
+    },
+    {
+      "front": "What are the four replies the server writes besides null?",
+      "back": "Simple string +, error -, integer : and bulk string $."
+    },
+    {
+      "front": "What does Reply::Null write?",
+      "back": "The null bulk string $-1\\r\\n."
+    },
+    {
+      "front": "Why does write_reply take W: Write?",
+      "back": "The server writes to a TcpStream and the tests write to a Vec<u8>, with the same code."
+    },
+    {
+      "front": "Why reject \\r or \\n in a simple string or error text?",
+      "back": "It would end the frame early. The function writes nothing and returns an io::Error of kind InvalidInput."
+    },
+    {
+      "front": "What does a Reply enum buy?",
+      "back": "It separates what to say from how it is encoded, and the compiler makes the match handle every variant."
+    },
+    {
+      "front": "What is the cost of building a reply in memory first?",
+      "back": "The payload is copied once, so a very large value needs twice the memory briefly. In return no reply is half written."
+    },
+    {
+      "front": "Why does a spawned closure need move?",
+      "back": "The thread may outlive the function, so the closure cannot borrow. move gives it ownership of the stream and handler."
+    },
+    {
+      "front": "What is dyn Fn(&[Vec<u8>]) -> Reply?",
+      "back": "A trait object: one type that stands for every handler function, so a dispatcher can plug in."
+    },
+    {
+      "front": "Why is the Handler wrapped in an Arc?",
+      "back": "A trait object has no fixed size, and every connection thread needs shared ownership. Arc::clone copies the pointer only."
+    },
+    {
+      "front": "What does Send + Sync on the handler promise?",
+      "back": "That the handler may be used from several threads."
+    },
+    {
+      "front": "How does the server answer invalid data on a connection?",
+      "back": "It writes -ERR protocol error and closes the connection. A truncated command or a network error only closes it."
+    },
+    {
+      "front": "What is the trade-off of one OS thread per connection?",
+      "back": "Straight-line connection code, but a stack per connection, no connection limit and no timeouts."
+    },
+    {
+      "front": "Why do the tests bind 127.0.0.1:0?",
+      "back": "The operating system picks a free port, so parallel tests do not collide."
+    },
+    {
+      "front": "Why a HashMap of commands and not a match?",
+      "back": "A command is added without editing the others, where a match grows into one long function."
+    },
+    {
+      "front": "Why Box<dyn Fn> and not fn pointers in the command table?",
+      "back": "A closure can capture state. The price is a heap allocation and a dynamic call per command."
+    },
+    {
+      "front": "How does dispatch look up a command name?",
+      "back": "Ignoring case, so ping and PING find the same command."
+    },
+    {
+      "front": "What does the server reply to an unknown command?",
+      "back": "A one-line error that starts with ERR and never contains what the client sent."
+    },
+    {
+      "front": "Who checks the argument count of a command?",
+      "back": "The command itself, which replies with wrong_arg_count. That lets a later command take a variable number."
+    },
+    {
+      "front": "What does the borrow checker allow for &mut self?",
+      "back": "One &mut reference at a time and no & next to it, checked at compile time at no run-time cost."
+    },
+    {
+      "front": "Why does the shared store use Arc<Mutex<Store>>?",
+      "back": "Arc gives every thread shared ownership and the Mutex gives each thread &mut access in turn."
+    },
+    {
+      "front": "What happens if you share the Store between threads without a Mutex?",
+      "back": "The compiler refuses, because it would be a data race."
+    },
+    {
+      "front": "Why does SharedStore::get return Vec<u8> and not a reference?",
+      "back": "A reference into the map could not outlive the lock guard. The copy keeps the lock short."
+    },
+    {
+      "front": "What does GET reply for a missing key and for an empty value?",
+      "back": "A missing key is the null bulk string, an empty value is a bulk string of length 0."
+    },
+    {
+      "front": "What is the cost of one Mutex around the whole store?",
+      "back": "Every command waits for every other one, even two GET calls that could run together."
+    },
+    {
+      "front": "Why does the store own a Box<dyn Clock>?",
+      "back": "A test hands in a manual clock, so it never sleeps. The cost is one more type and a dynamic call per read."
+    },
+    {
+      "front": "What is lazy expiry?",
+      "back": "The deadline is checked when a key is read. Unread expired keys stay in memory."
+    },
+    {
+      "front": "When is a key expired?",
+      "back": "When the time is at or after its deadline, so a ttl of zero expires it at once."
+    },
+    {
+      "front": "What does a plain SET do to the deadline?",
+      "back": "It clears it, so the key lives on."
+    },
+    {
+      "front": "How does the SET command handle EX seconds?",
+      "back": "It parses with str::parse, accepts a whole number from 1 to the maximum and otherwise replies with an error and changes nothing."
+    },
+    {
+      "front": "What does an RwLock allow?",
+      "back": "Any number of readers or one writer, never both."
+    },
+    {
+      "front": "What is lock poisoning?",
+      "back": "A thread panicked while it held the write lock, so later calls return an Err to protect data that may be half-changed."
+    },
+    {
+      "front": "How does SharedStore recover from a poisoned lock?",
+      "back": "It takes the guard out of the error with PoisonError::into_inner, because its data changes in one step."
+    },
+    {
+      "front": "What is the cost of one RwLock around the whole map?",
+      "back": "A writer blocks everyone while it works. Sharding would reduce that but is not worth it at this size."
+    },
+    {
+      "front": "Why do the read and write guards need no explicit unlock?",
+      "back": "They unlock when they are dropped, so no code path can forget."
+    },
+    {
+      "front": "What does remove_expired do?",
+      "back": "It removes every key whose deadline has passed and returns how many it removed."
+    },
+    {
+      "front": "Why does the sweeper wait with recv_timeout on a channel?",
+      "back": "When the Sender is dropped the wait ends at once with Disconnected, so stop does not wait for an interval."
+    },
+    {
+      "front": "What does JoinHandle::join guarantee?",
+      "back": "The thread has finished, no code of it runs any more and its store handle is gone."
+    },
+    {
+      "front": "What does impl Drop for Sweeper buy?",
+      "back": "A forgotten stop cannot leak the thread, because drop ends it on every path."
+    },
+    {
+      "front": "Why does Drop use Option::take?",
+      "back": "drop and join consume their value, and take moves the Sender and JoinHandle out of &mut self."
+    },
+    {
+      "front": "What is the trade-off of a periodic sweep?",
+      "back": "It bounds memory held by dead keys, but it holds the write lock while it scans, so commands wait."
+    }
+  ]
+}
