@@ -115,27 +115,49 @@ func TestOAuthEndpoints(t *testing.T) {
 	if strings.Contains(rec.Header().Get("Location"), "token") || rec.Body.Len() != 0 {
 		t.Errorf("callback leaks tokens: %v %s", rec.Header(), rec.Body.String())
 	}
-	exchange := func(code string) *httptest.ResponseRecorder {
+	var binding *nethttp.Cookie
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == "oauth_binding" {
+			binding = c
+		}
+	}
+	if binding == nil || binding.Value == "" || !binding.HttpOnly || binding.Path != "/api/v1/auth/oauth/exchange" || binding.MaxAge <= 0 {
+		t.Fatalf("binding cookie = %+v in %v", binding, rec.Header()["Set-Cookie"])
+	}
+	exchange := func(code string, cookie *nethttp.Cookie) *httptest.ResponseRecorder {
 		body, _ := json.Marshal(gen.OAuthExchangeRequest{Code: code})
 		req := httptest.NewRequest(nethttp.MethodPost, "/api/v1/auth/oauth/exchange", strings.NewReader(string(body)))
 		req.Header.Set("Content-Type", "application/json")
+		if cookie != nil {
+			req.AddCookie(cookie)
+		}
 		rec := httptest.NewRecorder()
 		e.ServeHTTP(rec, req)
+		assertBindingCleared(t, rec)
 		return rec
 	}
 	oneTime := q.Get("code")
-	ex := exchange(oneTime)
+	for name, cookie := range map[string]*nethttp.Cookie{
+		"missing cookie": nil,
+		"wrong cookie":   {Name: "oauth_binding", Value: "other"}, //nolint:gosec // test request cookie
+		"state cookie":   cookies[0],
+	} {
+		if got := exchange(oneTime, cookie); got.Code != nethttp.StatusUnauthorized || !strings.Contains(got.Body.String(), "invalid_grant") {
+			t.Errorf("%s: %d %s", name, got.Code, got.Body.String())
+		}
+	}
+	ex := exchange(oneTime, binding)
 	var tokens gen.TokenResponse
 	if ex.Code != nethttp.StatusOK || json.Unmarshal(ex.Body.Bytes(), &tokens) != nil || tokens.RefreshToken == "" {
 		t.Fatalf("exchange: %d %s", ex.Code, ex.Body.String())
 	}
-	if again := exchange(oneTime); again.Code != nethttp.StatusUnauthorized || !strings.Contains(again.Body.String(), "invalid_grant") {
+	if again := exchange(oneTime, binding); again.Code != nethttp.StatusUnauthorized || !strings.Contains(again.Body.String(), "invalid_grant") {
 		t.Errorf("reused code: %d %s", again.Code, again.Body.String())
 	}
-	if unknown := exchange("nope"); unknown.Code != nethttp.StatusUnauthorized || !strings.Contains(unknown.Body.String(), "invalid_grant") {
+	if unknown := exchange("nope", binding); unknown.Code != nethttp.StatusUnauthorized || !strings.Contains(unknown.Body.String(), "invalid_grant") {
 		t.Errorf("unknown code: %d %s", unknown.Code, unknown.Body.String())
 	}
-	if empty := exchange(""); empty.Code != nethttp.StatusBadRequest {
+	if empty := exchange("", binding); empty.Code != nethttp.StatusBadRequest {
 		t.Errorf("empty code: %d", empty.Code)
 	}
 	if _, err := svc.ParseAccessToken(tokens.AccessToken); err != nil {
@@ -188,4 +210,14 @@ func assertCleared(t *testing.T, rec *httptest.ResponseRecorder) {
 		}
 	}
 	t.Errorf("oauth_state cookie not cleared: %v", rec.Header()["Set-Cookie"])
+}
+
+func assertBindingCleared(t *testing.T, rec *httptest.ResponseRecorder) {
+	t.Helper()
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == "oauth_binding" && c.Value == "" && c.MaxAge < 0 {
+			return
+		}
+	}
+	t.Errorf("oauth_binding cookie not cleared (%d): %v", rec.Code, rec.Header()["Set-Cookie"])
 }

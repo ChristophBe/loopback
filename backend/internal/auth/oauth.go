@@ -153,21 +153,22 @@ func (s *Service) WebCallbackURL(code, errCode string) string {
 // signs the account in: it uses the Identity of the provider account, links
 // the account to the user with the same email if that email is verified, or
 // creates the user. A user with an unverified email yields ErrUnverifiedAccount.
-// It returns a one-time code for ExchangeOAuthCode; no session exists before.
-func (s *Service) FinishOAuth(ctx context.Context, provider, code, state, cookieNonce string) (string, error) {
+// It returns a one-time code for ExchangeOAuthCode and the value for the
+// binding cookie that the exchange needs; no session exists before.
+func (s *Service) FinishOAuth(ctx context.Context, provider, code, state, cookieNonce string) (oneTime, binding string, err error) {
 	p, redirect, err := s.oauthProvider(provider)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if err := s.verifyState(provider, state, cookieNonce); err != nil {
-		return "", err
+		return "", "", err
 	}
 	profile, err := p.Exchange(ctx, code, redirect)
 	if err != nil {
-		return "", fmt.Errorf("exchange %s code: %w", provider, err)
+		return "", "", fmt.Errorf("exchange %s code: %w", provider, err)
 	}
 	if profile.ID == "" || profile.Email == "" || !profile.EmailVerified {
-		return "", ErrEmailUnverified
+		return "", "", ErrEmailUnverified
 	}
 	userID, err := s.upsertIdentity(ctx, identity.Provider(provider), profile)
 	if ent.IsConstraintError(err) {
@@ -175,7 +176,7 @@ func (s *Service) FinishOAuth(ctx context.Context, provider, code, state, cookie
 		userID, err = s.upsertIdentity(ctx, identity.Provider(provider), profile)
 	}
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	return s.signOAuthCode(userID)
 }
