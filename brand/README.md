@@ -34,7 +34,7 @@ Use no icon set. Use the characters `>`, `$`, `_`, `✓`, `✗`, `!`, `·` and `
 
 ## Components
 
-The components are implemented once in [`ui/`](../ui) (`@loopback/ui`, React components with `lb-` class names and their CSS built on the generated tokens). Every UI, in `web/` and in `pages/`, imports them from there and adds no local colors or sizes. If a view needs something the library lacks, add it to `ui/` first. The design system artifact is a visual reference only: <https://claude.ai/artifact/5dp6AJLGrT2i3xDkWGHVHa> (private to the owner). Rules for each:
+The components of the public site are implemented in [`ui/`](../ui) (`@loopback/ui`, React components with `lb-` class names and their CSS built on the generated tokens). `pages/` imports them from there and adds no local colors or sizes. The web app is built in its own Docker context outside the pnpm workspace, so it does not import `ui/`: it keeps the React components of the learner views in `web/src` and their CSS in [`web/src/components.css`](../web/src/components.css), which is the only source of the web app's components. Both use only the generated tokens and follow the rules below. If a view needs something the library lacks, add it to the source of that surface (`ui/` for the site, `web/src/components.css` for the app). The design system artifact is a visual reference only: <https://claude.ai/artifact/5dp6AJLGrT2i3xDkWGHVHa> (private to the owner). Rules for each:
 
 ### Button
 

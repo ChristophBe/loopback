@@ -1,3 +1,9 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   background: var(--lb-surface-0);
@@ -5,6 +11,7 @@ body {
   font-family: var(--lb-font-mono);
   font-size: var(--lb-type-body-size);
   line-height: var(--lb-type-body-line);
+  overflow-wrap: break-word;
 }
 
 .page {
