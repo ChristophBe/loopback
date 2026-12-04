@@ -25,7 +25,7 @@ export type ExerciseState =
 
 /**
  * Loads one exercise through `GET /exercises/{id}`. An id that is not a positive
- * integer, an unknown id and an exercise of another type are all `notFound`.
+ * integer, an id the API rejects as invalid, an unknown id and an exercise of another type are all `notFound`.
  */
 export function useExercise(id: string | undefined, type: SetType): ExerciseState {
   const { api } = useAuth()
@@ -41,7 +41,10 @@ export function useExercise(id: string | undefined, type: SetType): ExerciseStat
       .then(({ data, response }) => {
         if (data)
           done(data.type === type ? { status: 'ready', exercise: data } : { status: 'notFound' })
-        else done({ status: response.status === 404 ? 'notFound' : 'failed' })
+        else
+          done({
+            status: response.status === 404 || response.status === 400 ? 'notFound' : 'failed',
+          })
       })
       .catch(() => done({ status: 'failed' }))
     return () => {
