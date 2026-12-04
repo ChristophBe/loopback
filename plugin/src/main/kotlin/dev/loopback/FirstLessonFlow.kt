@@ -18,6 +18,9 @@ sealed interface FolderOutcome {
 /** Remembers the folder the learner chose for the lessons. */
 interface FolderStore {
     var folder: String?
+
+    /** The course language the template in [folder] was installed for. */
+    var language: String?
 }
 
 /**
@@ -30,7 +33,11 @@ class FirstLessonFlow(
     private val install: (String, Path) -> InstallResult = TemplateInstaller::install,
 ) {
     fun folderFor(language: String): FolderOutcome {
-        val saved = store.folder?.let(Path::of)?.takeIf(Files::isDirectory)
+        val saved =
+            store.folder
+                ?.takeIf { store.language == language }
+                ?.let(Path::of)
+                ?.takeIf(Files::isDirectory)
         val chosen = if (saved == null) choose() else null
         return when {
             saved != null -> FolderOutcome.Ready(saved)
@@ -47,6 +54,7 @@ class FirstLessonFlow(
             is InstallResult.Refused -> FolderOutcome.Refused(result.message)
             is InstallResult.Installed -> {
                 store.folder = folder.toString()
+                store.language = language
                 FolderOutcome.Ready(folder)
             }
         }

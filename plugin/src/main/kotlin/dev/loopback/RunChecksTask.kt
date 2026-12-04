@@ -23,10 +23,18 @@ class RunChecksTask(
 
     override fun run(indicator: ProgressIndicator) {
         indicator.isIndeterminate = true
-        val result = CheckRunners.run((LoopbackSettings.getInstance().folder ?: project.basePath)?.let(::File))
+        val result = CheckRunners.run(checkFolder())
         feedback = FeedbackMapper.map(result, LessonHints(lesson.hints, lesson.failureExplanations))
         this.result = result
     }
+
+    private fun checkFolder(): File? =
+        LoopbackSettings
+            .getInstance()
+            .folder
+            ?.let(::File)
+            ?.takeIf(File::isDirectory)
+            ?: project.basePath?.let(::File)
 
     /** Reports after the feedback is on screen, so a slow server never delays it. */
     private fun reportInBackground(result: CheckResult) =

@@ -82,6 +82,10 @@ class LessonNavigator(
 
     private fun applySelected() {
         val entry = picker.selectedItem as? Entry ?: return
+        if (language.isEmpty()) {
+            status.text = "✗ the course is not loaded yet"
+            return
+        }
         apply.isEnabled = false
         applying = true
         ApplicationManager.getApplication().executeOnPooledThread {
@@ -93,7 +97,7 @@ class LessonNavigator(
                         is FolderOutcome.Ready -> applyInto(entry.lesson, outcome.folder)
                     }
                 } catch (
-                    @Suppress("TooGenericExceptionCaught") e: RuntimeException,
+                    @Suppress("TooGenericExceptionCaught") e: Exception,
                 ) {
                     "✗ ${e.message ?: "could not apply the lesson"}"
                 }
