@@ -61,8 +61,8 @@ func newContentFixture(t *testing.T) *contentFixture {
 	f.course = db.Course.Create().SetLanguage("go").SetProject(project).SetTitle("Course").SaveX(ctx)
 	f.other = db.Course.Create().SetLanguage("rust").SetProject(project).SetTitle("Other").SaveX(ctx)
 	// Created out of order to prove the response is sorted by order.
-	second := db.Lesson.Create().SetCourse(f.course).SetSlug("b").SetOrder(2).SetTitle("Second").SetMinutes(5).SetXp(50).SaveX(ctx)
-	first := db.Lesson.Create().SetCourse(f.course).SetSlug("a").SetOrder(1).SetTitle("First").SetMinutes(5).SetXp(50).
+	second := db.Lesson.Create().SetCourse(f.course).SetSlug("b").SetOrder(2).SetTitle("Second").SetMinutes(5).SaveX(ctx)
+	first := db.Lesson.Create().SetCourse(f.course).SetSlug("a").SetOrder(1).SetTitle("First").SetMinutes(5).
 		SetBody("# Objective").
 		SetOwnedFiles([]string{"resp/parse.go"}).
 		SetStarterFiles(map[string]string{"resp/parse.go": "package resp"}).
@@ -123,7 +123,7 @@ func TestListCourseLessons(t *testing.T) {
 		t.Fatalf("lessons = %+v, want a then b", got)
 	}
 	l := got[0]
-	if l.CourseId != f.course.ID || l.Title != "First" || l.Body != "# Objective" || l.Minutes != 5 || l.Xp != 50 {
+	if l.CourseId != f.course.ID || l.Title != "First" || l.Body != "# Objective" || l.Minutes != 5 {
 		t.Errorf("lesson = %+v", l)
 	}
 	if l.StarterFiles["resp/parse.go"] != "package resp" || l.TestFiles["resp/parse_test.go"] != "package resp_test" ||

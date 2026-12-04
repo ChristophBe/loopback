@@ -101,12 +101,8 @@ func init() {
 	lessonDescMinutes := lessonFields[3].Descriptor()
 	// lesson.MinutesValidator is a validator for the "minutes" field. It is called by the builders before save.
 	lesson.MinutesValidator = lessonDescMinutes.Validators[0].(func(int) error)
-	// lessonDescXp is the schema descriptor for xp field.
-	lessonDescXp := lessonFields[4].Descriptor()
-	// lesson.XpValidator is a validator for the "xp" field. It is called by the builders before save.
-	lesson.XpValidator = lessonDescXp.Validators[0].(func(int) error)
 	// lessonDescBody is the schema descriptor for body field.
-	lessonDescBody := lessonFields[5].Descriptor()
+	lessonDescBody := lessonFields[4].Descriptor()
 	// lesson.DefaultBody holds the default value on creation for the body field.
 	lesson.DefaultBody = lessonDescBody.Default.(string)
 	sessionFields := schema.Session{}.Fields()

@@ -63,7 +63,7 @@ func newCompletionFixture(t *testing.T) *completionFixture {
 	f := &completionFixture{api: e, db: db, token: token, user: u}
 	newLesson := func(c *ent.Course, order int) *ent.Lesson {
 		return db.Lesson.Create().SetCourse(c).SetSlug(fmt.Sprintf("l%d", order)).SetOrder(order).
-			SetTitle("Lesson").SetMinutes(5).SetXp(50).SaveX(ctx)
+			SetTitle("Lesson").SetMinutes(5).SaveX(ctx)
 	}
 	c := db.Course.Create().SetLanguage("go").SetProject(fmt.Sprintf("p%d", n)).SetTitle("Course").SaveX(ctx)
 	// Gaps in the order must not matter: the previous lesson is the next lower one.

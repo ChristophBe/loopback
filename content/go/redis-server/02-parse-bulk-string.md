@@ -6,7 +6,6 @@ project: redis-server
 order: 2
 title: Parse a bulk string
 minutes: 5
-xp: 50
 ownedFiles:
   - resp/bulk.go
   - resp/bulk_test.go

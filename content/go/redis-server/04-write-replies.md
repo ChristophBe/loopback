@@ -6,7 +6,6 @@ project: redis-server
 order: 4
 title: Write replies
 minutes: 5
-xp: 60
 ownedFiles:
   - resp/write.go
   - resp/write_test.go

@@ -751,7 +751,7 @@ components:
           type: string
     Lesson:
       type: object
-      required: [id, courseId, slug, order, title, minutes, xp, body, ownedFiles, starterFiles, testFiles, hints, failureExplanations]
+      required: [id, courseId, slug, order, title, minutes, body, ownedFiles, starterFiles, testFiles, hints, failureExplanations]
       properties:
         id:
           type: integer
@@ -765,9 +765,6 @@ components:
         title:
           type: string
         minutes:
-          type: integer
-          minimum: 1
-        xp:
           type: integer
           minimum: 1
         body:

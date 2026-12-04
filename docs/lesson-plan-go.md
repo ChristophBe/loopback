@@ -13,19 +13,19 @@ The eleven lessons of the Redis-style server for Go (see [mvp.md](../mvp.md), In
 
 ## Overview
 
-| # | Lesson | Package | XP | Minutes |
-| --- | --- | --- | --- | --- |
-| 1 | Parse a simple string | `resp` | 50 | 5 |
-| 2 | Parse a bulk string | `resp` | 50 | 5 |
-| 3 | Read a command array | `resp` | 60 | 5 |
-| 4 | Write replies | `resp` | 60 | 5 |
-| 5 | Accept TCP connections | `server` | 70 | 5 |
-| 6 | Dispatch commands | `server` | 70 | 5 |
-| 7 | Add GET and SET | `store`, `server` | 80 | 5 |
-| 8 | Expire keys lazily with a clock | `store` | 90 | 5 |
-| 9 | Parse SET with EX | `server` | 90 | 5 |
-| 10 | Make the store safe for concurrent use | `store` | 100 | 5 |
-| 11 | Sweep expired keys and stop cleanly | `store` | 110 | 5 |
+| # | Lesson | Package | Minutes |
+| --- | --- | --- | --- |
+| 1 | Parse a simple string | `resp` | 5 |
+| 2 | Parse a bulk string | `resp` | 5 |
+| 3 | Read a command array | `resp` | 5 |
+| 4 | Write replies | `resp` | 5 |
+| 5 | Accept TCP connections | `server` | 5 |
+| 6 | Dispatch commands | `server` | 5 |
+| 7 | Add GET and SET | `store`, `server` | 5 |
+| 8 | Expire keys lazily with a clock | `store` | 5 |
+| 9 | Parse SET with EX | `server` | 5 |
+| 10 | Make the store safe for concurrent use | `store` | 5 |
+| 11 | Sweep expired keys and stop cleanly | `store` | 5 |
 
 ## Coverage
 

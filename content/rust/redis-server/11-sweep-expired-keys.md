@@ -6,7 +6,6 @@ project: redis-server
 order: 11
 title: Sweep expired keys and stop cleanly
 minutes: 5
-xp: 110
 ownedFiles:
   - src/store.rs
   - src/store/shared.rs

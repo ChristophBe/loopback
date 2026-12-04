@@ -24,7 +24,7 @@ object LessonHtml {
             (feedback?.generalHints ?: lesson.hints).joinToString("") {
                 "<div class=\"hint\"><div><b>! hint</b></div>${markdown(it)}</div>"
             }
-        val meta = "lesson ${"%02d".format(lesson.order)} · ${lesson.minutes} min · ${lesson.xp} xp"
+        val meta = "lesson ${"%02d".format(lesson.order)} · ${lesson.minutes} min"
         val title = escape(lesson.title)
         val checks = feedback?.let(CheckResultHtml::render).orEmpty()
         return page(

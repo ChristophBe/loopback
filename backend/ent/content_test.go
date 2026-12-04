@@ -21,7 +21,7 @@ func TestContentEntities(t *testing.T) {
 	cv := client.ContentVersion.Create().SetChecksum(uniq(t, "sum")).SaveX(ctx)
 	c := client.Course.Create().SetLanguage(course.LanguageGo).SetProject(project).SetTitle("KV store").SaveX(ctx)
 	l := client.Lesson.Create().
-		SetSlug("01-hello").SetOrder(1).SetTitle("Hello").SetMinutes(5).SetXp(10).
+		SetSlug("01-hello").SetOrder(1).SetTitle("Hello").SetMinutes(5).
 		SetBody("## Objective").SetOwnedFiles([]string{"main.go"}).SetHints([]string{"read the test"}).
 		SetStarterFiles(map[string]string{"main.go": "package main\n"}).SetTestFiles(map[string]string{"main_test.go": "package main\n"}).
 		SetCourse(c).SetContentVersion(cv).SaveX(ctx)
@@ -49,7 +49,7 @@ func TestContentEntities(t *testing.T) {
 	if n := cv.QueryExercises().CountX(ctx); n != 1 {
 		t.Errorf("version exercises = %d", n)
 	}
-	if _, err := client.Lesson.Create().SetSlug("01-hello").SetOrder(2).SetTitle("x").SetMinutes(1).SetXp(1).SetCourse(c).Save(ctx); !ent.IsConstraintError(err) {
+	if _, err := client.Lesson.Create().SetSlug("01-hello").SetOrder(2).SetTitle("x").SetMinutes(1).SetCourse(c).Save(ctx); !ent.IsConstraintError(err) {
 		t.Errorf("duplicate slug: err = %v", err)
 	}
 }

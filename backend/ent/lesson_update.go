@@ -100,27 +100,6 @@ func (_u *LessonUpdate) AddMinutes(v int) *LessonUpdate {
 	return _u
 }
 
-// SetXp sets the "xp" field.
-func (_u *LessonUpdate) SetXp(v int) *LessonUpdate {
-	_u.mutation.ResetXp()
-	_u.mutation.SetXp(v)
-	return _u
-}
-
-// SetNillableXp sets the "xp" field if the given value is not nil.
-func (_u *LessonUpdate) SetNillableXp(v *int) *LessonUpdate {
-	if v != nil {
-		_u.SetXp(*v)
-	}
-	return _u
-}
-
-// AddXp adds value to the "xp" field.
-func (_u *LessonUpdate) AddXp(v int) *LessonUpdate {
-	_u.mutation.AddXp(v)
-	return _u
-}
-
 // SetBody sets the "body" field.
 func (_u *LessonUpdate) SetBody(v string) *LessonUpdate {
 	_u.mutation.SetBody(v)
@@ -303,11 +282,6 @@ func (_u *LessonUpdate) check() error {
 			return &ValidationError{Name: "minutes", err: fmt.Errorf(`ent: validator failed for field "Lesson.minutes": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Xp(); ok {
-		if err := lesson.XpValidator(v); err != nil {
-			return &ValidationError{Name: "xp", err: fmt.Errorf(`ent: validator failed for field "Lesson.xp": %w`, err)}
-		}
-	}
 	if _u.mutation.CourseCleared() && len(_u.mutation.CourseIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Lesson.course"`)
 	}
@@ -343,12 +317,6 @@ func (_u *LessonUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedMinutes(); ok {
 		_spec.AddField(lesson.FieldMinutes, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.Xp(); ok {
-		_spec.SetField(lesson.FieldXp, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedXp(); ok {
-		_spec.AddField(lesson.FieldXp, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Body(); ok {
 		_spec.SetField(lesson.FieldBody, field.TypeString, value)
@@ -538,27 +506,6 @@ func (_u *LessonUpdateOne) SetNillableMinutes(v *int) *LessonUpdateOne {
 // AddMinutes adds value to the "minutes" field.
 func (_u *LessonUpdateOne) AddMinutes(v int) *LessonUpdateOne {
 	_u.mutation.AddMinutes(v)
-	return _u
-}
-
-// SetXp sets the "xp" field.
-func (_u *LessonUpdateOne) SetXp(v int) *LessonUpdateOne {
-	_u.mutation.ResetXp()
-	_u.mutation.SetXp(v)
-	return _u
-}
-
-// SetNillableXp sets the "xp" field if the given value is not nil.
-func (_u *LessonUpdateOne) SetNillableXp(v *int) *LessonUpdateOne {
-	if v != nil {
-		_u.SetXp(*v)
-	}
-	return _u
-}
-
-// AddXp adds value to the "xp" field.
-func (_u *LessonUpdateOne) AddXp(v int) *LessonUpdateOne {
-	_u.mutation.AddXp(v)
 	return _u
 }
 
@@ -757,11 +704,6 @@ func (_u *LessonUpdateOne) check() error {
 			return &ValidationError{Name: "minutes", err: fmt.Errorf(`ent: validator failed for field "Lesson.minutes": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Xp(); ok {
-		if err := lesson.XpValidator(v); err != nil {
-			return &ValidationError{Name: "xp", err: fmt.Errorf(`ent: validator failed for field "Lesson.xp": %w`, err)}
-		}
-	}
 	if _u.mutation.CourseCleared() && len(_u.mutation.CourseIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Lesson.course"`)
 	}
@@ -814,12 +756,6 @@ func (_u *LessonUpdateOne) sqlSave(ctx context.Context) (_node *Lesson, err erro
 	}
 	if value, ok := _u.mutation.AddedMinutes(); ok {
 		_spec.AddField(lesson.FieldMinutes, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.Xp(); ok {
-		_spec.SetField(lesson.FieldXp, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedXp(); ok {
-		_spec.AddField(lesson.FieldXp, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Body(); ok {
 		_spec.SetField(lesson.FieldBody, field.TypeString, value)

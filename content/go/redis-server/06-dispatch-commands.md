@@ -6,7 +6,6 @@ project: redis-server
 order: 6
 title: Dispatch commands
 minutes: 5
-xp: 70
 ownedFiles:
   - server/dispatch.go
   - server/dispatch_test.go

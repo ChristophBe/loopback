@@ -16,19 +16,19 @@ The eleven lessons of the Redis-style server for Rust (see [mvp.md](../mvp.md), 
 
 ## Overview
 
-| # | Lesson | Module | XP | Minutes |
-| --- | --- | --- | --- | --- |
-| 1 | Parse a simple string | `resp` | 50 | 5 |
-| 2 | Parse a bulk string | `resp` | 50 | 5 |
-| 3 | Read a command array | `resp` | 60 | 5 |
-| 4 | Write replies | `resp` | 60 | 5 |
-| 5 | Accept TCP connections | `server` | 70 | 5 |
-| 6 | Dispatch commands | `server` | 70 | 5 |
-| 7 | Add GET and SET | `store`, `server` | 80 | 5 |
-| 8 | Store deadlines and lazy expiry | `store` | 85 | 5 |
-| 9 | Expire keys with SET EX | `server` | 90 | 5 |
-| 10 | Share the store between threads | `store`, `server` | 100 | 5 |
-| 11 | Sweep expired keys and stop cleanly | `store` | 110 | 5 |
+| # | Lesson | Module | Minutes |
+| --- | --- | --- | --- |
+| 1 | Parse a simple string | `resp` | 5 |
+| 2 | Parse a bulk string | `resp` | 5 |
+| 3 | Read a command array | `resp` | 5 |
+| 4 | Write replies | `resp` | 5 |
+| 5 | Accept TCP connections | `server` | 5 |
+| 6 | Dispatch commands | `server` | 5 |
+| 7 | Add GET and SET | `store`, `server` | 5 |
+| 8 | Store deadlines and lazy expiry | `store` | 5 |
+| 9 | Expire keys with SET EX | `server` | 5 |
+| 10 | Share the store between threads | `store`, `server` | 5 |
+| 11 | Sweep expired keys and stop cleanly | `store` | 5 |
 
 ## Coverage
 

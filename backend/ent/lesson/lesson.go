@@ -20,8 +20,6 @@ const (
 	FieldTitle = "title"
 	// FieldMinutes holds the string denoting the minutes field in the database.
 	FieldMinutes = "minutes"
-	// FieldXp holds the string denoting the xp field in the database.
-	FieldXp = "xp"
 	// FieldBody holds the string denoting the body field in the database.
 	FieldBody = "body"
 	// FieldOwnedFiles holds the string denoting the owned_files field in the database.
@@ -63,7 +61,6 @@ var Columns = []string{
 	FieldOrder,
 	FieldTitle,
 	FieldMinutes,
-	FieldXp,
 	FieldBody,
 	FieldOwnedFiles,
 	FieldStarterFiles,
@@ -103,8 +100,6 @@ var (
 	TitleValidator func(string) error
 	// MinutesValidator is a validator for the "minutes" field. It is called by the builders before save.
 	MinutesValidator func(int) error
-	// XpValidator is a validator for the "xp" field. It is called by the builders before save.
-	XpValidator func(int) error
 	// DefaultBody holds the default value on creation for the "body" field.
 	DefaultBody string
 )
@@ -135,11 +130,6 @@ func ByTitle(opts ...sql.OrderTermOption) OrderOption {
 // ByMinutes orders the results by the minutes field.
 func ByMinutes(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMinutes, opts...).ToFunc()
-}
-
-// ByXp orders the results by the xp field.
-func ByXp(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldXp, opts...).ToFunc()
 }
 
 // ByBody orders the results by the body field.

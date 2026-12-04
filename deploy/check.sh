@@ -92,7 +92,8 @@ echo "ok courses and $count lessons"
 # streak day. The XP and streak checks therefore compare with the stats from before.
 auth=(-H "Authorization: Bearer $access")
 tz="Europe/Berlin"
-read -r lesson_id lesson_xp < <(json 'first = min(d, key=lambda l: l["order"]); print(first["id"], first["xp"])' <<<"$lessons")
+lesson_id="$(json 'print(min(d, key=lambda l: l["order"])["id"])' <<<"$lessons")"
+lesson_xp="$(curl "${curl_retry[@]}" "$api/config" | json 'print(d["gamification"]["xpPerLesson"])')" || fail "GET /config"
 before_progress="$(curl "${curl_retry[@]}" "${auth[@]}" "$api/me/progress")" || fail "GET /me/progress"
 before_xp="$(curl "${curl_retry[@]}" "${auth[@]}" -H "X-Time-Zone: $tz" "$api/me/stats" | json 'print(d["xp"])')" || fail "GET /me/stats"
 fresh="$(json "print('yes' if $lesson_id not in d['completedLessonIds'] else 'no')" <<<"$before_progress")"

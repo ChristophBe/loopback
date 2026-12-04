@@ -20,7 +20,6 @@ func (Lesson) Fields() []ent.Field {
 		field.Int("order").Positive(),
 		field.String("title").NotEmpty(),
 		field.Int("minutes").Positive(),
-		field.Int("xp").Positive(),
 		field.Text("body").Default(""),
 		field.JSON("owned_files", []string{}).Optional(),
 		// starter_files and test_files map a path relative to the learner's

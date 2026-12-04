@@ -45,12 +45,6 @@ func (_c *LessonCreate) SetMinutes(v int) *LessonCreate {
 	return _c
 }
 
-// SetXp sets the "xp" field.
-func (_c *LessonCreate) SetXp(v int) *LessonCreate {
-	_c.mutation.SetXp(v)
-	return _c
-}
-
 // SetBody sets the "body" field.
 func (_c *LessonCreate) SetBody(v string) *LessonCreate {
 	_c.mutation.SetBody(v)
@@ -200,14 +194,6 @@ func (_c *LessonCreate) check() error {
 			return &ValidationError{Name: "minutes", err: fmt.Errorf(`ent: validator failed for field "Lesson.minutes": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.Xp(); !ok {
-		return &ValidationError{Name: "xp", err: errors.New(`ent: missing required field "Lesson.xp"`)}
-	}
-	if v, ok := _c.mutation.Xp(); ok {
-		if err := lesson.XpValidator(v); err != nil {
-			return &ValidationError{Name: "xp", err: fmt.Errorf(`ent: validator failed for field "Lesson.xp": %w`, err)}
-		}
-	}
 	if _, ok := _c.mutation.Body(); !ok {
 		return &ValidationError{Name: "body", err: errors.New(`ent: missing required field "Lesson.body"`)}
 	}
@@ -255,10 +241,6 @@ func (_c *LessonCreate) createSpec() (*Lesson, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Minutes(); ok {
 		_spec.SetField(lesson.FieldMinutes, field.TypeInt, value)
 		_node.Minutes = value
-	}
-	if value, ok := _c.mutation.Xp(); ok {
-		_spec.SetField(lesson.FieldXp, field.TypeInt, value)
-		_node.Xp = value
 	}
 	if value, ok := _c.mutation.Body(); ok {
 		_spec.SetField(lesson.FieldBody, field.TypeString, value)

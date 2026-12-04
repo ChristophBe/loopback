@@ -65,7 +65,7 @@ func TestLoadSampleContent(t *testing.T) {
 			break
 		}
 	}
-	if l.Slug == "" || l.XP != 50 {
+	if l.Slug == "" {
 		t.Fatalf("lessons = %+v", b.Lessons)
 	}
 	if !strings.HasPrefix(l.Body, "## Objective") {
@@ -125,8 +125,9 @@ func TestLoadInvalid(t *testing.T) {
 	}{
 		{"no front matter", "go/redis-server/a.md", "# hi", "go/redis-server/a.md", "(front matter)"},
 		{"minutes too high", "go/redis-server/01-parse-simple-string.md", strings.Replace(sample, "minutes: 5", "minutes: 99", 1), "go/redis-server/01-parse-simple-string.md", "minutes"},
-		{"missing field", "go/redis-server/01-parse-simple-string.md", strings.Replace(sample, "xp: 50\n", "", 1), "go/redis-server/01-parse-simple-string.md", "xp"},
-		{"unknown field", "go/redis-server/01-parse-simple-string.md", strings.Replace(sample, "xp: 50\n", "xp: 50\nfoo: 1\n", 1), "go/redis-server/01-parse-simple-string.md", "foo"},
+		{"missing field", "go/redis-server/01-parse-simple-string.md", strings.Replace(sample, "minutes: 5\n", "", 1), "go/redis-server/01-parse-simple-string.md", "minutes"},
+		{"unknown field", "go/redis-server/01-parse-simple-string.md", strings.Replace(sample, "minutes: 5\n", "minutes: 5\nfoo: 1\n", 1), "go/redis-server/01-parse-simple-string.md", "foo"},
+		{"removed xp field", "go/redis-server/01-parse-simple-string.md", strings.Replace(sample, "minutes: 5\n", "minutes: 5\nxp: 50\n", 1), "go/redis-server/01-parse-simple-string.md", "xp"},
 		{"wrong type", "go/redis-server/01-parse-simple-string.md", strings.Replace(sample, "order: 1", "order: first", 1), "go/redis-server/01-parse-simple-string.md", "order"},
 		{"missing heading", "go/redis-server/01-parse-simple-string.md", strings.Replace(sample, "## Instructions", "## Steps", 1), "go/redis-server/01-parse-simple-string.md", "body"},
 		{"headings in wrong order", "go/redis-server/01-parse-simple-string.md", strings.NewReplacer("## Objective", "## TMP", "## Instructions", "## Objective", "## TMP", "## Instructions").Replace(sample), "go/redis-server/01-parse-simple-string.md", "body"},
@@ -361,7 +362,7 @@ func TestImportIsIdempotent(t *testing.T) {
 		t.Errorf("versions = %d", n)
 	}
 	l := client.Lesson.Query().OnlyX(ctx)
-	if l.Slug != "go-redis-01-parse-simple-string" || l.Xp != 50 || len(l.OwnedFiles) != 2 || l.FailureExplanations["TestParseSimpleStringMissingPrefix"] == "" {
+	if l.Slug != "go-redis-01-parse-simple-string" || len(l.OwnedFiles) != 2 || l.FailureExplanations["TestParseSimpleStringMissingPrefix"] == "" {
 		t.Errorf("lesson = %+v", l)
 	}
 	ex := client.Exercise.Query().OnlyX(ctx)
@@ -425,7 +426,7 @@ func TestImportUpdatesChangedContent(t *testing.T) {
 	}
 	p := filepath.Join(root, "go/redis-server/01-parse-simple-string.md")
 	data, _ := os.ReadFile(p) //nolint:gosec // test path
-	write(t, root, "go/redis-server/01-parse-simple-string.md", strings.Replace(string(data), "xp: 50", "xp: 60", 1))
+	write(t, root, "go/redis-server/01-parse-simple-string.md", strings.Replace(string(data), "minutes: 5", "minutes: 6", 1))
 	res, err := content.Import(ctx, client, load(t, root), "sha-2")
 	if err != nil {
 		t.Fatal(err)
@@ -434,7 +435,7 @@ func TestImportUpdatesChangedContent(t *testing.T) {
 		t.Errorf("run = %+v", res)
 	}
 	l := client.Lesson.Query().OnlyX(ctx)
-	if l.Xp != 60 || l.QueryContentVersion().OnlyX(ctx).Checksum != "sha-2" {
+	if l.Minutes != 6 || l.QueryContentVersion().OnlyX(ctx).Checksum != "sha-2" {
 		t.Errorf("lesson = %+v", l)
 	}
 	if n := client.ContentVersion.Query().CountX(ctx); n != 2 {

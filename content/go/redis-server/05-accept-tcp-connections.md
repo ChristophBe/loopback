@@ -6,7 +6,6 @@ project: redis-server
 order: 5
 title: Accept TCP connections
 minutes: 5
-xp: 70
 ownedFiles:
   - server/server.go
   - server/server_test.go

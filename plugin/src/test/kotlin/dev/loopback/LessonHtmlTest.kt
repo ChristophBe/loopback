@@ -25,7 +25,6 @@ class LessonHtmlTest {
             order = 4,
             title = "Parse <simple> strings",
             minutes = 5,
-            xp = 20,
             body = body,
             ownedFiles = emptyList(),
             starterFiles = emptyMap(),
@@ -81,7 +80,7 @@ class LessonHtmlTest {
     @Test
     fun `lesson page shows meta line, escaped title, body and hints`() {
         val html = LessonHtml.render(lesson("Body text", listOf("Try `strings.Cut`")), isDark = true)
-        assertTrue("lesson 04 · 5 min · 20 xp" in html, html)
+        assertTrue("lesson 04 · 5 min" in html, html)
         assertTrue("Parse &lt;simple&gt; strings" in html, html)
         assertTrue("Body text" in html, html)
         assertTrue("class=\"hint\"><div><b>! hint</b></div>" in html && "<code>strings.Cut</code>" in html, html)

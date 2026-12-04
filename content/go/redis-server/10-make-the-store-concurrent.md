@@ -6,7 +6,6 @@ project: redis-server
 order: 10
 title: Make the store safe for concurrent use
 minutes: 5
-xp: 100
 ownedFiles:
   - store/store.go
   - store/expiry.go

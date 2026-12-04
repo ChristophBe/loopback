@@ -6,7 +6,6 @@ project: redis-server
 order: 6
 title: Dispatch commands
 minutes: 5
-xp: 70
 ownedFiles:
   - src/server.rs
   - src/server/dispatch.rs

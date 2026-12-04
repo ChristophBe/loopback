@@ -177,7 +177,6 @@ var (
 		{Name: "order", Type: field.TypeInt},
 		{Name: "title", Type: field.TypeString},
 		{Name: "minutes", Type: field.TypeInt},
-		{Name: "xp", Type: field.TypeInt},
 		{Name: "body", Type: field.TypeString, Size: 2147483647, Default: ""},
 		{Name: "owned_files", Type: field.TypeJSON, Nullable: true},
 		{Name: "starter_files", Type: field.TypeJSON, Nullable: true},
@@ -195,13 +194,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "lessons_content_versions_lessons",
-				Columns:    []*schema.Column{LessonsColumns[12]},
+				Columns:    []*schema.Column{LessonsColumns[11]},
 				RefColumns: []*schema.Column{ContentVersionsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "lessons_courses_lessons",
-				Columns:    []*schema.Column{LessonsColumns[13]},
+				Columns:    []*schema.Column{LessonsColumns[12]},
 				RefColumns: []*schema.Column{CoursesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -210,12 +209,12 @@ var (
 			{
 				Name:    "lesson_slug_course_lessons",
 				Unique:  true,
-				Columns: []*schema.Column{LessonsColumns[1], LessonsColumns[13]},
+				Columns: []*schema.Column{LessonsColumns[1], LessonsColumns[12]},
 			},
 			{
 				Name:    "lesson_order_course_lessons",
 				Unique:  true,
-				Columns: []*schema.Column{LessonsColumns[2], LessonsColumns[13]},
+				Columns: []*schema.Column{LessonsColumns[2], LessonsColumns[12]},
 			},
 		},
 	}

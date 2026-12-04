@@ -50,7 +50,7 @@ Headings: `Context`, `Acceptance criteria`, `Out of scope`, `Interface impact`, 
 Headings: `Context`, `Learning objective`, `Lesson details`, `Acceptance criteria`, `Pages impact`, `Dependencies`.
 
 - **Learning objective:** the one thing the learner can do afterwards.
-- **Lesson details:** language, project, lesson number, owned files, XP and minutes (about 5), starter code, tests, hints and the explanation for each likely failure.
+- **Lesson details:** language, project, lesson number, owned files and minutes (about 5), starter code, tests, hints and the explanation for each likely failure.
 - **Pages impact:** as for features. New lessons or projects usually change `content/features.ts`, `content/projects.ts` or `content/roadmap.ts`.
 - **Acceptance criteria:** include that the content lint passes and that the lesson works with the reference solution of the lessons before it.
 

@@ -6,7 +6,6 @@ project: redis-server
 order: 7
 title: Add GET and SET
 minutes: 5
-xp: 80
 ownedFiles:
   - store/store.go
   - store/store_test.go

@@ -19,7 +19,6 @@ class LessonApplierTest {
         order = 1,
         title = "L",
         minutes = 5,
-        xp = 10,
         body = "",
         ownedFiles = owned,
         starterFiles = starter,

@@ -48,7 +48,6 @@ type Lesson struct {
 	Order               int
 	Title               string
 	Minutes             int
-	XP                  int
 	Body                string
 	OwnedFiles          []string
 	StarterFiles        map[string]string // path in the project -> content
@@ -272,7 +271,7 @@ func parseLesson(f *file, fsys fs.FS, data []byte, dirLang, dirProject string) (
 		f.add("(front matter)", "is not valid YAML: "+err.Error())
 		return Lesson{}, false
 	}
-	required := []string{"id", "type", "language", "project", "order", "title", "minutes", "xp", "ownedFiles"}
+	required := []string{"id", "type", "language", "project", "order", "title", "minutes", "ownedFiles"}
 	if !f.shape("", doc, required, "hints", "failureExplanations", "referenceSolution", "starterFiles", "testFiles") {
 		return Lesson{}, false
 	}
@@ -286,9 +285,6 @@ func parseLesson(f *file, fsys fs.FS, data []byte, dirLang, dirProject string) (
 	}
 	if fm.Minutes < 1 || fm.Minutes > 15 {
 		f.add("minutes", "must be between 1 and 15")
-	}
-	if fm.Xp < 1 {
-		f.add("xp", "must be 1 or more")
 	}
 	checkStrings(f, "ownedFiles", fm.OwnedFiles, true)
 	checkDir(f, "referenceSolution", fm.ReferenceSolution)
@@ -313,7 +309,6 @@ func parseLesson(f *file, fsys fs.FS, data []byte, dirLang, dirProject string) (
 		Order:               fm.Order,
 		Title:               fm.Title,
 		Minutes:             fm.Minutes,
-		XP:                  fm.Xp,
 		Body:                strings.TrimSpace(body),
 		OwnedFiles:          fm.OwnedFiles,
 		StarterFiles:        starterFiles,

@@ -6,7 +6,6 @@ project: redis-server
 order: 8
 title: Store deadlines and lazy expiry
 minutes: 5
-xp: 85
 ownedFiles:
   - src/store.rs
   - src/store/expiry.rs

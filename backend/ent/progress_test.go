@@ -22,7 +22,7 @@ import (
 func progressFixture(ctx context.Context, t *testing.T, client *ent.Client) (*ent.Lesson, *ent.Exercise) {
 	t.Helper()
 	c := client.Course.Create().SetLanguage(course.LanguageGo).SetProject(uniq(t, "project")).SetTitle("Progress").SaveX(ctx)
-	l := client.Lesson.Create().SetSlug("01-hello").SetOrder(1).SetTitle("Hello").SetMinutes(5).SetXp(10).SetCourse(c).SaveX(ctx)
+	l := client.Lesson.Create().SetSlug("01-hello").SetOrder(1).SetTitle("Hello").SetMinutes(5).SetCourse(c).SaveX(ctx)
 	e := client.Exercise.Create().SetSlug("quiz").SetType(exercise.TypeQuiz).SetTitle("Quiz").
 		SetPayload(map[string]any{}).SetCourse(c).SaveX(ctx)
 	return l, e

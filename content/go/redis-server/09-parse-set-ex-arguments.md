@@ -6,7 +6,6 @@ project: redis-server
 order: 9
 title: Parse SET with EX
 minutes: 5
-xp: 90
 ownedFiles:
   - server/kv.go
   - server/kv_test.go

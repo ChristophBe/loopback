@@ -27,8 +27,6 @@ type Lesson struct {
 	Title string `json:"title,omitempty"`
 	// Minutes holds the value of the "minutes" field.
 	Minutes int `json:"minutes,omitempty"`
-	// Xp holds the value of the "xp" field.
-	Xp int `json:"xp,omitempty"`
 	// Body holds the value of the "body" field.
 	Body string `json:"body,omitempty"`
 	// OwnedFiles holds the value of the "owned_files" field.
@@ -89,7 +87,7 @@ func (*Lesson) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case lesson.FieldOwnedFiles, lesson.FieldStarterFiles, lesson.FieldTestFiles, lesson.FieldHints, lesson.FieldFailureExplanations:
 			values[i] = new([]byte)
-		case lesson.FieldID, lesson.FieldOrder, lesson.FieldMinutes, lesson.FieldXp:
+		case lesson.FieldID, lesson.FieldOrder, lesson.FieldMinutes:
 			values[i] = new(sql.NullInt64)
 		case lesson.FieldSlug, lesson.FieldTitle, lesson.FieldBody:
 			values[i] = new(sql.NullString)
@@ -141,12 +139,6 @@ func (_m *Lesson) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field minutes", values[i])
 			} else if value.Valid {
 				_m.Minutes = int(value.Int64)
-			}
-		case lesson.FieldXp:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field xp", values[i])
-			} else if value.Valid {
-				_m.Xp = int(value.Int64)
 			}
 		case lesson.FieldBody:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -265,9 +257,6 @@ func (_m *Lesson) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("minutes=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Minutes))
-	builder.WriteString(", ")
-	builder.WriteString("xp=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Xp))
 	builder.WriteString(", ")
 	builder.WriteString("body=")
 	builder.WriteString(_m.Body)

@@ -6,7 +6,6 @@ project: redis-server
 order: 4
 title: Write replies
 minutes: 5
-xp: 60
 ownedFiles:
   - src/resp.rs
   - src/resp/write.rs
