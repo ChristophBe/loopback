@@ -23,7 +23,7 @@
     },
     {
       "line": 30,
-      "note": "The buffer is as large as the length the client announces, so one 20-byte command can claim 512 MB. Cap the length and read through io.LimitReader so memory grows with the data that really arrives."
+      "note": "The buffer is as large as the length the client announces, so one 20-byte command can claim 512 MB. Reject a length above a constant first, then read through io.LimitReader so memory grows with the data that really arrives."
     },
     {
       "line": 34,
