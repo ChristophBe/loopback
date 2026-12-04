@@ -35,7 +35,7 @@ Edit `store/store.go` and `store/expiry.go`.
 - Add a `sync.RWMutex` to `Store` and guard every access to `values` and `deadlines`.
 - `Set` and `SetEx` take the write lock. `Get` and `Len` take the read lock.
 - A helper that is called with the lock held, such as `expired`, does not lock itself.
-- Keep the behavior of lessons 7 and 8: their tests run too.
+- Keep the behavior of lessons 7 to 9: their tests run too.
 
 Run the tests with the race detector:
 

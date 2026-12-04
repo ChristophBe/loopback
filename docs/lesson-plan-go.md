@@ -115,7 +115,7 @@ The eleven lessons of the Redis-style server for Go (see [mvp.md](../mvp.md), In
 ### 10. Make the store safe for concurrent use
 
 - **Objective:** protect the store with a `sync.RWMutex` so that parallel `GET` and `SET` calls pass `go test -race`.
-- **Owned files:** `store/store.go` and `store/expiry.go` (start from the lesson 8 solution), `store/race_test.go`.
+- **Owned files:** `store/store.go` and `store/expiry.go` (start from the lesson 8 solution, which lesson 9 leaves unchanged), `store/race_test.go`.
 - **Tests:** `TestStoreConcurrentSetGet` (run with `-race`), `TestStoreConcurrentExpiry`.
 - **Trade-off:** one `RWMutex` around the whole map is easy to prove correct and lets reads run in parallel, but writers block everyone. Sharding the map reduces that and is not worth the complexity at this size.
 - **Builds on:** 8 (the store with expiry). The check runner runs this lesson's tests with `-race`.
