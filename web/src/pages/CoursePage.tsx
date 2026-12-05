@@ -124,10 +124,12 @@ function CourseLessons({ courseId }: { courseId: number }) {
                   <p className="lb-steps__no">{String(lesson.order).padStart(2, '0')}</p>
                   <p className="lb-label">{lesson.minutes} min</p>
                   <h2 className="lb-lesson__title">{lesson.title}</h2>
-                  <p className={finished ? 'lb-lesson__xp--done' : undefined}>
-                    {finished ? '✓ done' : ''}
-                    {current ? ' · current' : ''}
-                  </p>
+                  {(finished || current) && (
+                    <p className={finished ? 'lb-lesson__xp--done' : undefined}>
+                      {finished ? '✓ done' : ''}
+                      {current ? ' · current' : ''}
+                    </p>
+                  )}
                   <button
                     type="button"
                     className={current ? 'lb-btn lb-btn--primary' : 'lb-btn'}

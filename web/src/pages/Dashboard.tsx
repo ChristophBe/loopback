@@ -64,7 +64,7 @@ export function Dashboard() {
       <section className="lb-band lb-hue--accent" aria-labelledby="today-title">
         <div className="lb-band__head">
           <span className="lb-band__rule" />
-          <p className="lb-label">{today()}</p>
+          <p className="lb-label">{todayIso()}</p>
           <h1 id="today-title" className="lb-display">
             today
           </h1>
@@ -108,7 +108,7 @@ export function Dashboard() {
 }
 
 /** Today's date as YYYY-MM-DD in the learner's time zone, the same on every locale. */
-function today() {
+function todayIso() {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
