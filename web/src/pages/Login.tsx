@@ -4,6 +4,7 @@ import { Navigate, useLocation, type Location } from 'react-router'
 import { apiBaseUrl } from '../api'
 import { useAuth } from '../auth'
 import { authErrorMessage, errorCode, unreachable } from './authErrors'
+import { HeroFrame } from './HeroFrame'
 
 // The local Dex sign-in exists in the dev stack only, so the button is limited to DEV builds.
 const providersFor = (dev: boolean) => (dev ? ['github', 'google', 'dex'] : ['github', 'google'])
@@ -43,11 +44,8 @@ export function Login() {
   }
 
   return (
-    <main className="page">
-      <p className="label">sign in</p>
-      <h1>login</h1>
-
-      <p className="label">continue with</p>
+    <HeroFrame label="sign in" title="login">
+      <p className="lb-label">continue with</p>
       <p className="login-row">
         {providersFor(import.meta.env.DEV).map((provider) => (
           <a key={provider} className="lb-btn" href={`${apiBaseUrl}/auth/oauth/${provider}`}>
@@ -90,6 +88,6 @@ export function Login() {
           {notice.text}
         </p>
       )}
-    </main>
+    </HeroFrame>
   )
 }

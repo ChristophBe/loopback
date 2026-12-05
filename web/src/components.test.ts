@@ -60,11 +60,15 @@ describe('brand components', () => {
     const marketing = /\blb-(?:band|dotgrid|glow|display|typing|reveal|hue|sticky|steps)/
     // The overview pages (dashboard and course path) are not quiet screens: they may use bands,
     // hues, display sizes and step cards, but no dot grid, glow, typing, reveal or sticky header.
-    const overview = /^(Dashboard|CoursePage)(\.test)?\.tsx$/
-    const overviewBans = /\blb-(?:dotgrid|glow|typing|reveal|sticky)/
+    // The account screens (sign-in, device, profile) get the same bands and the glow from
+    // HeroFrame, the only page file besides the overview pages that may use them.
+    const overview = /^(Dashboard|CoursePage|HeroFrame)(\.test)?\.tsx$|^(Auth|Profile)\.test\.tsx$/
+    const overviewBans = /\blb-(?:dotgrid|typing|reveal|sticky)/
     for (const file of readdirSync('src/pages').filter((name) => /\.tsx$/.test(name))) {
       const source = readFileSync(`src/pages/${file}`, 'utf8')
       expect(source, file).not.toMatch(overview.test(file) ? overviewBans : marketing)
+      if (/^(Dashboard|CoursePage)(\.test)?\.tsx$/.test(file))
+        expect(source, file).not.toMatch(/\blb-glow/)
     }
   })
 })

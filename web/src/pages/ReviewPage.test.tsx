@@ -163,7 +163,7 @@ describe('review page', () => {
     setup('/review/40')
     await userEvent.click(await screen.findByRole('button', { name: 'submit' }))
 
-    expect(screen.getByText('✗ 0 / 2 bad lines found')).toBeInTheDocument()
+    expect(screen.getByText('✗ 0 / 2 bad lines found')).toHaveClass('fail')
     expect(screen.getByText('✓ found: none')).toBeInTheDocument()
     expect(screen.getByText('✗ missed: 2, 3')).toBeInTheDocument()
   })
@@ -174,7 +174,7 @@ describe('review page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'line 3' }))
     await userEvent.click(screen.getByRole('button', { name: 'submit' }))
 
-    expect(screen.getByText('✓ 2 / 2 bad lines found')).toBeInTheDocument()
+    expect(screen.getByText('✓ 2 / 2 bad lines found')).toHaveClass('pass')
     expect(screen.queryByText(/missed|not a problem/)).toBeNull()
   })
 

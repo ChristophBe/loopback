@@ -26,13 +26,13 @@ export function ReviewResult({
   for (const n of [...score.wrong, ...score.missed]) marks[n] = 'wrong'
   const notes = Object.fromEntries(review.flaggedLines.map((f) => [f.line, f.note]))
   const total = score.correct.length + score.missed.length
+  const perfect = score.correct.length === total && score.wrong.length === 0
 
   return (
     <>
       <h1>{title}</h1>
-      <p>
-        {score.correct.length === total && score.wrong.length === 0 ? '✓' : '✗'}{' '}
-        {score.correct.length} / {total} bad lines found
+      <p className={perfect ? 'pass' : 'fail'}>
+        {perfect ? '✓' : '✗'} {score.correct.length} / {total} bad lines found
       </p>
       <ul className="review-score">
         <li>✓ found: {score.correct.length ? lines(score.correct) : 'none'}</li>

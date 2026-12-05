@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 
 import { useAuth } from '../auth'
 import { authErrorMessage, errorCode, unreachable } from './authErrors'
+import { HeroFrame } from './HeroFrame'
 
 type Result = { kind: 'approved' } | { kind: 'error'; text: string }
 
@@ -37,9 +38,7 @@ export function Device() {
   }
 
   return (
-    <main className="page">
-      <p className="label">sign in</p>
-      <h1>device</h1>
+    <HeroFrame label="sign in" title="device">
       {result?.kind === 'approved' ? (
         <p role="status">✓ approved: return to your IDE, it signs in on its own</p>
       ) : (
@@ -75,6 +74,6 @@ export function Device() {
           </p>
         </form>
       )}
-    </main>
+    </HeroFrame>
   )
 }
