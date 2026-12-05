@@ -60,16 +60,16 @@ export function FlashcardView({ set }: { set: components['schemas']['Exercise'] 
 
   return (
     <>
-      <p className="lb-label">{done ? 'done' : `card ${index + 1} of ${deck.length}`}</p>
+      <p className="lb-label">{done ? '✓ done' : `▸ card ${index + 1} of ${deck.length}`}</p>
       <h1>{set.title}</h1>
       {done ? (
         <section aria-label="result">
-          <p>
-            <span>✓ {deck.length - missed.length} known</span> ·{' '}
-            <span className={missed.length ? 'fail' : undefined}>
+          <div className="lb-check">
+            <div className="lb-check__row">✓ {deck.length - missed.length} known</div>
+            <div className={`lb-check__row${missed.length ? ' lb-check__row--fail' : ''}`}>
               {missed.length ? '✗' : '✓'} {missed.length} not known
-            </span>
-          </p>
+            </div>
+          </div>
           <AttemptStatusLine status={attempt.status} onRetry={attempt.retry} />
           <div className="login-row">
             {missed.length > 0 && (

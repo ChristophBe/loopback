@@ -96,6 +96,14 @@ describe('practice list', () => {
     )
   })
 
+  it('shows every set in a card with a label meta line', async () => {
+    setup('/practice')
+    const kv = await screen.findByRole('region', { name: 'Build kv' })
+    const card = within(kv).getByRole('article')
+    expect(card).toHaveClass('lb-card')
+    expect(card).toHaveTextContent('quiz · go')
+  })
+
   it('opens the set view when a set is selected', async () => {
     setup('/practice')
     await userEvent.click(await screen.findByRole('link', { name: 'open resp cards' }))
