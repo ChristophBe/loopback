@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 
 import { useAuth } from '../auth'
 import type { components } from '../gen/api'
@@ -59,33 +60,58 @@ export function Dashboard() {
   }
 
   return (
-    <main className="page">
-      <p className="lb-label">dashboard</p>
-      <h1>today</h1>
-      {state.status === 'loading' && <p role="status">$ loading</p>}
-      {state.status === 'error' && (
-        <div role="alert">
-          <p className="fail">✗ fail: could not load your progress</p>
-          <button type="button" className="lb-btn" onClick={retry}>
-            retry
-          </button>
+    <main>
+      <section className="lb-band lb-hue--accent" aria-labelledby="today-title">
+        <div className="lb-band__head">
+          <span className="lb-band__rule" />
+          <p className="lb-label">{today()}</p>
+          <h1 id="today-title" className="lb-display">
+            today
+          </h1>
         </div>
-      )}
+        <div className="lb-band__body">
+          {state.status === 'loading' && <p role="status">$ loading</p>}
+          {state.status === 'error' && (
+            <div role="alert">
+              <p className="fail">✗ fail: could not load your progress</p>
+              <button type="button" className="lb-btn" onClick={retry}>
+                retry
+              </button>
+            </div>
+          )}
+          {state.status === 'ready' && <TodayCard today={state.today} />}
+        </div>
+      </section>
       {state.status === 'ready' && (
-        <div style={{ display: 'grid', gap: 'var(--lb-space-6)' }}>
-          <TodayCard today={state.today} />
-          <XpBar
-            level={state.stats.level}
-            xp={state.stats.xpIntoLevel}
-            target={state.stats.xpForNextLevel}
-            streak={state.stats.streakDays}
-            goalDone={state.stats.dailyGoal.done}
-            goalTarget={state.stats.dailyGoal.target}
-          />
-        </div>
+        <section className="lb-band lb-hue--keyword" aria-labelledby="progress-title">
+          <div className="lb-band__head">
+            <span className="lb-band__rule" />
+            <p className="lb-label">level and streak</p>
+            <h2 id="progress-title" className="lb-display">
+              progress
+            </h2>
+          </div>
+          <div className="lb-band__body">
+            <XpBar
+              level={state.stats.level}
+              xp={state.stats.xpIntoLevel}
+              target={state.stats.xpForNextLevel}
+              streak={state.stats.streakDays}
+              goalDone={state.stats.dailyGoal.done}
+              goalTarget={state.stats.dailyGoal.target}
+            />
+          </div>
+        </section>
       )}
     </main>
   )
+}
+
+/** Today's date as YYYY-MM-DD in the learner's time zone, the same on every locale. */
+function today() {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
 function TodayCard({ today }: { today: Today }) {
@@ -112,6 +138,9 @@ function TodayCard({ today }: { today: Today }) {
       <p className="lb-lesson__body">Open this lesson in the plugin to start it.</p>
       <div className="lb-lesson__foot">
         <span>$ open in the plugin</span>
+        <Link className="lb-btn lb-btn--primary" to={`/course/${course.id}`}>
+          see the course path
+        </Link>
       </div>
     </article>
   )

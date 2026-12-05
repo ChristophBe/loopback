@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 
@@ -77,6 +77,44 @@ describe('dashboard', () => {
     expect(screen.queryByText('50 xp')).not.toBeInTheDocument()
     expect(screen.getByText(/open this lesson in the plugin/i)).toBeInTheDocument()
     expect(document.querySelector('.lb-lesson--current')).not.toBeNull()
+  })
+
+  it('shows a hero band with the date, the lesson card and a link to the course path', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 5, 12))
+    try {
+      setup(ok(9))
+
+      await screen.findByRole('heading', { name: 'parse a simple string' })
+      const hero = screen
+        .getByRole('heading', { level: 1, name: 'today' })
+        .closest('.lb-band') as HTMLElement
+      expect(screen.getByRole('heading', { level: 1 })).toHaveClass('lb-display')
+      expect(hero).toHaveTextContent('2026-12-05')
+      expect(hero.querySelector('.lb-lesson--current')).not.toBeNull()
+      expect(within(hero).getByRole('link', { name: 'see the course path' })).toHaveAttribute(
+        'href',
+        '/course/2',
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('puts the XP bar in its own progress band and uses tokens only', async () => {
+    setup(ok(9))
+
+    const band = (await screen.findByRole('heading', { name: 'progress' })).closest('.lb-band')
+    expect(band?.querySelector('.lb-xp')).not.toBeNull()
+    expect(document.querySelectorAll('.lb-band')).toHaveLength(2)
+    expect(document.querySelector('[style]')).toBeNull()
+  })
+
+  it('offers no course link without a lesson to do', async () => {
+    setup(ok(null, false))
+
+    await screen.findByText(/open a course in the plugin/i)
+    expect(screen.queryByRole('link', { name: 'see the course path' })).not.toBeInTheDocument()
   })
 
   it('shows level, xp, streak and daily goal from the stats', async () => {

@@ -58,7 +58,12 @@ describe('brand components', () => {
 
   it('keeps the marketing classes off the lesson, quiz and review screens', () => {
     const marketing = /\blb-(?:band|dotgrid|glow|display|typing|reveal|hue|sticky|steps)/
-    for (const file of readdirSync('src/pages').filter((name) => /\.tsx$/.test(name))) {
+    // The overview pages (dashboard and course path) may use them; they are not quiet screens.
+    const overview = /^(Dashboard|CoursePage)(\.test)?\.tsx$/
+    const screens = readdirSync('src/pages').filter(
+      (name) => /\.tsx$/.test(name) && !overview.test(name),
+    )
+    for (const file of screens) {
       expect(readFileSync(`src/pages/${file}`, 'utf8'), file).not.toMatch(marketing)
     }
   })
