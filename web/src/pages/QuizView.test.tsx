@@ -76,6 +76,7 @@ describe('QuizView', () => {
   it('shows pass with the explanation, then the next question', async () => {
     const user = userEvent.setup()
     renderQuiz({ questions })
+    expect(screen.getByText('▸ question 1 of 2')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'len(nil)?' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^\$ 0$/ }))
     expect(screen.getByText(/✓ pass: A nil slice has length 0/)).toBeInTheDocument()
@@ -100,6 +101,7 @@ describe('QuizView', () => {
     await user.click(screen.getByRole('button', { name: /^\$ 1$/ }))
     await user.click(screen.getByRole('button', { name: 'finish' }))
     expect(screen.getByText('score: 1 / 2')).toBeInTheDocument()
+    expect(screen.getByText('score: 1 / 2').parentElement).toHaveClass('lb-check__row--warn')
     await user.click(screen.getByRole('button', { name: 'retry' }))
     expect(screen.getByRole('heading', { name: 'len(nil)?' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^\$ 0$/ }))

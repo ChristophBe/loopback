@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 
@@ -95,6 +95,7 @@ describe('flashcard view', () => {
     const result = screen.getByRole('region', { name: 'result' })
     expect(result).toHaveTextContent('✓ 1 known')
     expect(result).toHaveTextContent('✗ 2 not known')
+    expect(within(result).getByText('✗ 2 not known')).toHaveClass('lb-check__row--fail')
   })
 
   it('repeats only the not-known cards', async () => {

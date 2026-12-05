@@ -127,11 +127,15 @@ export function PracticePage() {
             <ul style={{ display: 'grid', gap: 'var(--lb-space-4)', padding: 0 }}>
               {sets.map((set) => (
                 <li key={set.id} style={{ listStyle: 'none' }}>
-                  <article className="lb-lesson">
-                    <p className="lb-label">{set.type}</p>
-                    <h3 className="lb-lesson__title">{set.title}</h3>
-                    <div className="lb-lesson__foot">
-                      <span />
+                  <article
+                    className="lb-card"
+                    style={{ display: 'grid', gap: 'var(--lb-space-3)' }}
+                  >
+                    <p className="lb-label">
+                      {set.type} · {course.language}
+                    </p>
+                    <h3 style={{ margin: 0 }}>{set.title}</h3>
+                    <div>
                       <Link
                         className="lb-btn"
                         to={`/practice/${setPath(set.type)}/${set.id}`}

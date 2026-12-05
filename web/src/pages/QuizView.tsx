@@ -66,9 +66,17 @@ export function QuizView({
     return (
       <>
         <h1>{title}</h1>
-        <p role="status">
-          score: {score} / {questions.length}
-        </p>
+        <div className="lb-check">
+          <div
+            className={`lb-check__row${score === questions.length ? '' : ' lb-check__row--warn'}`}
+            role="status"
+          >
+            <span aria-hidden="true">{score === questions.length ? '✓ ' : '▸ '}</span>
+            <span>
+              score: {score} / {questions.length}
+            </span>
+          </div>
+        </div>
         <AttemptStatusLine status={attempt.status} onRetry={attempt.retry} />
         <button type="button" className="lb-btn lb-btn--primary" onClick={restart}>
           retry
@@ -99,7 +107,7 @@ export function QuizView({
     <>
       <h1>{title}</h1>
       <p className="lb-label">
-        question {index + 1} / {questions.length}
+        ▸ question {index + 1} of {questions.length}
       </p>
       <h2>{question.prompt}</h2>
       <ul style={{ display: 'grid', gap: 'var(--lb-space-2)', padding: 0 }}>
