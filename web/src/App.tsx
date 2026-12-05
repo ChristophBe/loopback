@@ -21,9 +21,9 @@ const ComponentsPage = import.meta.env.DEV
 export function App() {
   return (
     <Routes>
-      <Route path="/auth/callback" element={<AuthCallback />} />
-      <Route path="/auth/verify" element={<AuthCallback />} />
       <Route element={<Shell />}>
+        <Route path="/auth/callback" element={<AuthCallback />} />
+        <Route path="/auth/verify" element={<AuthCallback />} />
         <Route path="/login" element={<Login />} />
         <Route element={<RequireAuth />}>
           <Route path="/" element={<Dashboard />} />

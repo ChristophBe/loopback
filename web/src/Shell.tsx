@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 
 import { useAuth } from './auth'
 import { ThemeToggle } from './ThemeToggle'
@@ -31,14 +31,14 @@ export function Shell() {
   return (
     <div className={quiet.test(pathname) ? 'lb-shell' : 'lb-shell lb-glow lb-hue--accent'}>
       <header className={scrolled ? 'lb-sticky lb-sticky--scrolled' : 'lb-sticky'}>
-        <NavLink className="lb-site-name" to="/">
+        <Link className="lb-site-name" to="/">
           <span className="lb-prompt__glyph" aria-hidden="true">
             &gt;
           </span>
           loopback
           <span className="lb-cursor" aria-hidden="true" />
-        </NavLink>
-        {status === 'signedIn' && (
+        </Link>
+        {status !== 'signedOut' && (
           <nav className="lb-shell__nav" aria-label="main">
             {links.map((l) => (
               <NavLink key={l.to} className="lb-nav__link" to={l.to} end={l.end}>

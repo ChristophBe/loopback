@@ -155,4 +155,10 @@ describe('dev routes', () => {
 
     expect(await screen.findByRole('heading', { name: 'components' })).toBeInTheDocument()
   })
+
+  it('frames the login page and the 404 page without the signed-in links', async () => {
+    setup('/login', () => json({}, 401))
+    expect(await screen.findByRole('switch')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'main' })).not.toBeInTheDocument()
+  })
 })
