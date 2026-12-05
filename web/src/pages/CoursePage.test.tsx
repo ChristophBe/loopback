@@ -83,9 +83,30 @@ describe('course page', () => {
     expect(items[1]).toHaveTextContent('✓ done')
     expect(items[2]).not.toHaveTextContent('✓')
     expect(items[2]).toHaveTextContent('current')
-    expect(within(items[2]).getByRole('article')).toHaveAttribute('aria-current', 'step')
+    expect(items[2]).toHaveAttribute('aria-current', 'step')
+    expect(items[0]).not.toHaveAttribute('aria-current')
+    expect(items[1]).not.toHaveAttribute('aria-current')
     expect(screen.queryByText('fourth')).not.toBeInTheDocument()
     expect(screen.getByText('2 more lessons to come')).toBeInTheDocument()
+  })
+
+  it('shows the path as numbered step cards with a hue per state and tokens only', async () => {
+    setup('/course/7')
+    await screen.findByRole('heading', { name: 'Build redis-lite' })
+
+    const items = within(screen.getByRole('list', { name: 'lessons' })).getAllByRole('listitem')
+    expect(items.map((i) => i.querySelector('.lb-steps__no')?.textContent)).toEqual([
+      '01',
+      '02',
+      '03',
+    ])
+    expect(items.every((i) => i.classList.contains('lb-steps__item'))).toBe(true)
+    expect(items[0]).toHaveClass('lb-hue--string')
+    expect(items[2]).toHaveClass('lb-hue--accent')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass('lb-display')
+    expect(document.querySelector('.lb-band')).not.toBeNull()
+    expect(document.querySelector('[style]')).toBeNull()
+    expect(document.querySelector('.lb-lesson')).toBeNull()
   })
 
   it('starts at the first open lesson without recorded progress', async () => {
@@ -131,7 +152,7 @@ describe('course page', () => {
     const panel = screen.getByRole('region', { name: 'second' })
     expect(panel).toHaveTextContent(/open this lesson in the loopback plugin/i)
     await userEvent.click(screen.getByRole('button', { name: 'hide second' }))
-    expect(screen.queryByRole('region')).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'second' })).not.toBeInTheDocument()
   })
 
   it('shows a not-found message for an unknown course', async () => {

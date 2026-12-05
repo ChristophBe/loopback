@@ -100,29 +100,34 @@ function CourseLessons({ courseId }: { courseId: number }) {
   const label = course ? `${course.language} · ${course.project}` : 'course'
 
   return (
-    <main className="page">
-      <p className="lb-label">{label}</p>
-      <h1>{course?.title ?? 'course'}</h1>
-      <ol aria-label="lessons" style={{ display: 'grid', gap: 'var(--lb-space-4)', padding: 0 }}>
-        {shown.map((lesson) => {
-          const finished = done.has(lesson.id)
-          const current = lesson.id === currentId
-          const open = lesson.id === selectedId
-          return (
-            <li key={lesson.id} style={{ listStyle: 'none' }}>
-              <article
-                className={current ? 'lb-lesson lb-lesson--current' : 'lb-lesson'}
-                aria-current={current ? 'step' : undefined}
-              >
-                <p className="lb-label">
-                  lesson {String(lesson.order).padStart(2, '0')} · {lesson.minutes} min
-                </p>
-                <h2 className="lb-lesson__title">{lesson.title}</h2>
-                <div className="lb-lesson__foot">
-                  <span className={finished ? 'lb-lesson__xp--done' : undefined}>
+    <main>
+      <section className="lb-band lb-hue--accent" aria-labelledby="course-title">
+        <div className="lb-band__head">
+          <span className="lb-band__rule" />
+          <p className="lb-label">{label}</p>
+          <h1 id="course-title" className="lb-display">
+            {course?.title ?? 'course'}
+          </h1>
+        </div>
+        <div className="lb-band__body">
+          <ol className="lb-steps" aria-label="lessons">
+            {shown.map((lesson) => {
+              const finished = done.has(lesson.id)
+              const current = lesson.id === currentId
+              const open = lesson.id === selectedId
+              return (
+                <li
+                  key={lesson.id}
+                  className={`lb-steps__item ${finished ? 'lb-hue--string' : 'lb-hue--accent'}`}
+                  aria-current={current ? 'step' : undefined}
+                >
+                  <p className="lb-steps__no">{String(lesson.order).padStart(2, '0')}</p>
+                  <p className="lb-label">{lesson.minutes} min</p>
+                  <h2 className="lb-lesson__title">{lesson.title}</h2>
+                  <p className={finished ? 'lb-lesson__xp--done' : undefined}>
                     {finished ? '✓ done' : ''}
                     {current ? ' · current' : ''}
-                  </span>
+                  </p>
                   <button
                     type="button"
                     className={current ? 'lb-btn lb-btn--primary' : 'lb-btn'}
@@ -132,29 +137,25 @@ function CourseLessons({ courseId }: { courseId: number }) {
                   >
                     {open ? 'hide' : 'select'}
                   </button>
-                </div>
-              </article>
-            </li>
-          )
-        })}
-      </ol>
-      {upcoming > 0 && <p className="lb-label">{upcoming} more lessons to come</p>}
-      {selected && (
-        <section
-          aria-labelledby="selected-lesson"
-          className="lb-card"
-          style={{ marginTop: 'var(--lb-space-4)' }}
-        >
-          <p className="lb-label">selected lesson</p>
-          <h2 id="selected-lesson" className="lb-lesson__title">
-            {selected.title}
-          </h2>
-          <p>
-            <span className="lb-prompt__glyph">$</span> Open this lesson in the loopback plugin in
-            your IDE to solve it.
-          </p>
-        </section>
-      )}
+                </li>
+              )
+            })}
+          </ol>
+          {upcoming > 0 && <p className="lb-label">{upcoming} more lessons to come</p>}
+          {selected && (
+            <section aria-labelledby="selected-lesson" className="lb-card">
+              <p className="lb-label">selected lesson</p>
+              <h2 id="selected-lesson" className="lb-lesson__title">
+                {selected.title}
+              </h2>
+              <p>
+                <span className="lb-prompt__glyph">$</span> Open this lesson in the loopback plugin
+                in your IDE to solve it.
+              </p>
+            </section>
+          )}
+        </div>
+      </section>
     </main>
   )
 }
