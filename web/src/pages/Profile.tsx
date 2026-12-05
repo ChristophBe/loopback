@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { useAuth } from '../auth'
 import type { components } from '../gen/api'
+import { HeroFrame } from './HeroFrame'
 
 type Me = components['schemas']['Me']
 type Stats = components['schemas']['Stats']
@@ -34,9 +35,7 @@ export function Profile() {
   }, [api])
 
   return (
-    <main className="page">
-      <p className="label">account</p>
-      <h1>profile</h1>
+    <HeroFrame label="account" title="profile">
       {state.status === 'loading' && <p>$ loading</p>}
       {state.status === 'error' && <p className="fail">✗ fail: could not load your profile</p>}
       {state.status === 'ready' && <Details me={state.me} stats={state.stats} />}
@@ -45,7 +44,7 @@ export function Profile() {
           sign out
         </button>
       </p>
-    </main>
+    </HeroFrame>
   )
 }
 
@@ -56,6 +55,10 @@ function Details({ me, stats }: { me: Me; stats: Stats }) {
   return (
     <>
       <p>{me.email}</p>
+      <p className="profile-chips">
+        <span className="lb-chip">{stats.xp} xp total</span>
+        <span className="lb-chip lb-chip--streak">{stats.streakDays}-day streak</span>
+      </p>
       <div className="lb-xp">
         <span className="lb-label">level {stats.level}</span>
         <div className="lb-xp__track" aria-hidden="true">
@@ -67,8 +70,6 @@ function Details({ me, stats }: { me: Me; stats: Stats }) {
           <span>
             {stats.xpIntoLevel} / {stats.xpForNextLevel} xp
           </span>
-          <span>{stats.xp} xp total</span>
-          <span>{stats.streakDays}-day streak</span>
           <span>
             {done >= target ? '✓ ' : ''}daily goal {done} / {target} lessons
           </span>

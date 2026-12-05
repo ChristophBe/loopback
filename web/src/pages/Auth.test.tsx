@@ -94,6 +94,18 @@ describe('login', () => {
     expect(screen.queryByRole('link', { name: 'dex' })).toBeNull()
   })
 
+  it.each([
+    ['/login', 'login'],
+    ['/device', 'device'],
+    ['/auth/callback', 'auth callback'],
+  ])('frames %s as a hero with a display title', async (path, name) => {
+    setup(path, home, path === '/device')
+
+    const heading = await screen.findByRole('heading', { name })
+    expect(heading).toHaveClass('lb-display')
+    expect(heading.closest('section')).toHaveClass('lb-band')
+  })
+
   it('redirects a signed-in learner away from the login page', async () => {
     setup('/login', home, true)
 
