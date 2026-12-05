@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 
 import { RequireAuth } from './RequireAuth'
+import { Shell } from './Shell'
 import { Dashboard } from './pages/Dashboard'
 import { CoursePage } from './pages/CoursePage'
 import { Profile } from './pages/Profile'
@@ -20,18 +21,21 @@ const ComponentsPage = import.meta.env.DEV
 export function App() {
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       <Route path="/auth/verify" element={<AuthCallback />} />
-      <Route element={<RequireAuth />}>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/device" element={<Device />} />
-        <Route path="/course/:id" element={<CoursePage />} />
-        <Route path="/practice" element={<PracticePage />} />
-        <Route path="/practice/quiz/:id" element={<PracticeSet type="quiz" />} />
-        <Route path="/practice/flashcards/:id" element={<PracticeSet type="flashcard" />} />
-        <Route path="/review/:id" element={<ReviewPage />} />
-        <Route path="/profile" element={<Profile />} />
+      <Route element={<Shell />}>
+        <Route path="/login" element={<Login />} />
+        <Route element={<RequireAuth />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/device" element={<Device />} />
+          <Route path="/course/:id" element={<CoursePage />} />
+          <Route path="/practice" element={<PracticePage />} />
+          <Route path="/practice/quiz/:id" element={<PracticeSet type="quiz" />} />
+          <Route path="/practice/flashcards/:id" element={<PracticeSet type="flashcard" />} />
+          <Route path="/review/:id" element={<ReviewPage />} />
+          <Route path="/profile" element={<Profile />} />
+        </Route>
+        <Route path="*" element={<NotFound />} />
       </Route>
       {ComponentsPage && (
         <Route
@@ -43,7 +47,6 @@ export function App() {
           }
         />
       )}
-      <Route path="*" element={<NotFound />} />
     </Routes>
   )
 }

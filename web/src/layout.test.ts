@@ -35,4 +35,10 @@ describe('phone-width layout', () => {
     expect(rule(styles, 'body')).toContain('overflow-wrap: break-word')
     expect(rule(components, '.lb-input')).toContain('min-width: 0')
   })
+
+  it('lets the shell header wrap and the body shrink at phone width', () => {
+    expect(rule(components, '.lb-sticky')).toContain('flex-wrap: wrap')
+    expect(rule(components, '.lb-shell__nav')).toContain('flex-wrap: wrap')
+    expect(rule(components, '.lb-shell__body')).toContain('min-width: 0')
+  })
 })

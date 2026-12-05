@@ -605,3 +605,127 @@
     translate: 0 var(--lb-space-6);
   }
 }
+
+/* App shell: the frame of every page (web/src/Shell.tsx). */
+.lb-shell {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.lb-shell__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.lb-shell__nav {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--lb-space-4);
+}
+
+.lb-shell__actions {
+  display: flex;
+  margin-left: auto;
+}
+
+.lb-shell__footer {
+  padding: var(--lb-space-6) var(--lb-space-4);
+}
+
+.lb-shell__footer .lb-label {
+  margin: 0;
+}
+
+.lb-site-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lb-space-1);
+  color: var(--lb-ink);
+  font-size: var(--lb-type-subheading-size);
+  font-weight: var(--lb-type-subheading-weight);
+  text-decoration: none;
+}
+
+.lb-site-name .lb-cursor {
+  margin-left: var(--lb-space-1);
+}
+
+.lb-nav__link {
+  color: var(--lb-ink-muted);
+  font-size: var(--lb-type-label-size);
+  text-decoration: none;
+}
+
+.lb-nav__link::before {
+  content: '';
+  display: inline-block;
+  width: 1.5ch;
+  color: var(--lb-accent);
+}
+
+.lb-nav__link:hover,
+.lb-nav__link[aria-current] {
+  color: var(--lb-ink);
+}
+
+.lb-nav__link[aria-current]::before {
+  content: '>';
+}
+
+/* Theme switch: a square track, a block over the active icon, moon left and sun right. */
+.lb-switch {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  width: 3.5rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--lb-line-strong);
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-surface-0);
+  color: var(--lb-ink-muted);
+  cursor: pointer;
+}
+
+.lb-switch:hover {
+  background: var(--lb-surface-2);
+}
+
+.lb-switch__icon {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.lb-switch[aria-checked='false'] .lb-switch__icon:first-of-type,
+.lb-switch[aria-checked='true'] .lb-switch__icon:nth-of-type(2) {
+  color: var(--lb-accent);
+}
+
+.lb-switch__thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border: 1px solid var(--lb-accent);
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-accent-subtle);
+}
+
+.lb-switch[aria-checked='true'] .lb-switch__thumb {
+  translate: 100% 0;
+}
