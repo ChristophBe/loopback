@@ -3,6 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router'
 
 import { useAuth } from '../auth'
 import { authErrorMessage, errorCode, unreachable } from './authErrors'
+import { HeroFrame } from './HeroFrame'
 
 /**
  * Finishes a sign-in. The OAuth redirect brings `code` (or `error`), the emailed
@@ -43,9 +44,7 @@ export function AuthCallback() {
       : failure
 
   return (
-    <main className="page">
-      <p className="label">sign in</p>
-      <h1>auth callback</h1>
+    <HeroFrame label="sign in" title="auth callback">
       {text ? (
         <>
           <p role="alert" className="fail">
@@ -60,6 +59,6 @@ export function AuthCallback() {
       ) : (
         <p>$ signing in</p>
       )}
-    </main>
+    </HeroFrame>
   )
 }

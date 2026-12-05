@@ -50,6 +50,17 @@ describe('profile page', () => {
     expect(screen.getByText('daily goal 1 / 2 lessons')).toBeInTheDocument()
   })
 
+  it('shows xp and streak as chips and the level on the xp bar', async () => {
+    setup((path) =>
+      path.endsWith('/me/stats') ? json(stats) : json({ id: 1, email: 'ada@example.com' }),
+    )
+
+    expect(await screen.findByText('340 xp total')).toHaveClass('lb-chip')
+    expect(screen.getByText('7-day streak')).toHaveClass('lb-chip', 'lb-chip--streak')
+    expect(screen.getByText('level 3').closest('.lb-xp')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'profile' })).toHaveClass('lb-display')
+  })
+
   it('marks a reached daily goal', async () => {
     setup((path) =>
       path.endsWith('/me/stats')
